@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>通道配置 · v4.1.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>.btn-cta{background:#0f766e}.btn-cta:hover{background:#0d9488}</style>
+</head>
+<body class="bg-slate-50" data-page="robot" data-title="通道配置">
+  <div id="app-root"></div>
+  <div id="page-main" class="hidden max-w-3xl space-y-4">
+    <p class="text-xs text-slate-500 leading-relaxed">
+      推送分两种通道：<strong>群消息</strong>（仅 Webhook）与<strong>智能机器人</strong>（向计划负责人个人发送，需企业 ID / 应用 ID / 密钥）。某类消息在「消息模板」中勾选使用哪些通道。
+    </p>
+
+    <!-- 群消息 -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.04)] overflow-hidden">
+      <div class="px-5 py-3 border-b bg-slate-50 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 inline-flex items-center justify-center"><i class="fa-solid fa-users"></i></span>
+          <div>
+            <p class="text-sm font-semibold text-slate-900">群消息</p>
+            <p class="text-[11px] text-slate-400">标准群机器人 · 只需 Webhook</p>
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs text-slate-600">
+          <input id="gEnabled" type="checkbox" class="rounded border-slate-300" />启用通道
+        </label>
+      </div>
+      <div class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">名称</label>
+          <input id="gName" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">Webhook <span class="text-red-500">*</span></label>
+          <input id="gHook" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-mono text-xs" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=..." />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">备注</label>
+          <input id="gRemark" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+        <button type="button" onclick="saveGroup()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存群消息</button>
+      </div>
+    </div>
+
+    <!-- 智能机器人 -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.04)] overflow-hidden">
+      <div class="px-5 py-3 border-b bg-slate-50 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 inline-flex items-center justify-center"><i class="fa-solid fa-robot"></i></span>
+          <div>
+            <p class="text-sm font-semibold text-slate-900">智能机器人</p>
+            <p class="text-[11px] text-slate-400">给相应个人发消息 · 需 ID / 密钥</p>
+          </div>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs text-slate-600">
+          <input id="sEnabled" type="checkbox" class="rounded border-slate-300" />启用通道
+        </label>
+      </div>
+      <div class="p-5 space-y-3">
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">名称</label>
+          <input id="sName" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">企业 ID（CorpID） <span class="text-red-500">*</span></label>
+            <input id="sCorp" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-mono text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">应用 ID（AgentId） <span class="text-red-500">*</span></label>
+            <input id="sAgent" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-mono text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">密钥（Secret） <span class="text-red-500">*</span></label>
+          <input id="sSecret" type="password" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-mono text-xs" autocomplete="off" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">备注</label>
+          <input id="sRemark" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+        <button type="button" onclick="saveSmart()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存智能机器人</button>
+      </div>
+    </div>
+
+    <div class="flex gap-2">
+      <button type="button" onclick="resetAll()" class="text-sm text-slate-500 px-3 py-2">恢复默认配置</button>
+    </div>
+  </div>
+  <script src="../assets/wecom-push.js"></script>
+  <script src="../assets/common.js"></script>
+  <script>
+    function load() {
+      const d = BMS410.get();
+      document.getElementById('gEnabled').checked = !!d.group.enabled;
+      document.getElementById('gName').value = d.group.name || '';
+      document.getElementById('gHook').value = d.group.webhook || '';
+      document.getElementById('gRemark').value = d.group.remark || '';
+      document.getElementById('sEnabled').checked = !!d.smart.enabled;
+      document.getElementById('sName').value = d.smart.name || '';
+      document.getElementById('sCorp').value = d.smart.corpId || '';
+      document.getElementById('sAgent').value = d.smart.agentId || '';
+      document.getElementById('sSecret').value = d.smart.secret || '';
+      document.getElementById('sRemark').value = d.smart.remark || '';
+    }
+    function saveGroup() {
+      const webhook = document.getElementById('gHook').value.trim();
+      const enabled = document.getElementById('gEnabled').checked;
+      if (enabled && !webhook) { BMSUI.toast('启用群消息时请填写 Webhook', 'error'); return; }
+      BMS410.saveGroup({
+        enabled,
+        name: document.getElementById('gName').value.trim() || '催办群机器人',
+        webhook,
+        remark: document.getElementById('gRemark').value.trim(),
+      });
+      BMSUI.toast('群消息通道已保存');
+    }
+    function saveSmart() {
+      const enabled = document.getElementById('sEnabled').checked;
+      const corpId = document.getElementById('sCorp').value.trim();
+      const agentId = document.getElementById('sAgent').value.trim();
+      const secret = document.getElementById('sSecret').value.trim();
+      if (enabled && (!corpId || !agentId || !secret)) {
+        BMSUI.toast('启用智能机器人时请填写企业 ID、应用 ID、密钥', 'error');
+        return;
+      }
+      BMS410.saveSmart({
+        enabled,
+        name: document.getElementById('sName').value.trim() || '催办智能机器人',
+        corpId, agentId, secret,
+        remark: document.getElementById('sRemark').value.trim(),
+      });
+      BMSUI.toast('智能机器人通道已保存');
+    }
+    function resetAll() {
+      if (!confirm('确认恢复默认配置？')) return;
+      BMS410.reset();
+      load();
+      BMSUI.toast('已恢复默认');
+    }
+    load();
+  </script>
+</body>
+</html>

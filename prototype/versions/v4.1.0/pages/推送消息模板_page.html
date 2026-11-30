@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>消息模板 · v4.1.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    .btn-cta{background:#0f766e}.btn-cta:hover{background:#0d9488}
+    .tpl-table th,.tpl-table td{vertical-align:top}
+    .tpl-table tbody tr:hover{background:#f8fafc}
+    .tpl-body{min-height:7.5rem;max-height:12rem;resize:vertical}
+  </style>
+</head>
+<body class="bg-slate-50" data-page="tpl" data-title="消息模板">
+  <div id="app-root"></div>
+  <div id="page-main" class="hidden w-full max-w-none space-y-4">
+    <p class="text-xs text-slate-500">
+      本期消息：<strong>M01、M02、M04–M11</strong>（不含 M03）。周报 / 月报 / 临期天数在「触发说明」列直接配置；与正文一并点「保存」。
+    </p>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.04)] overflow-hidden w-full">
+      <div class="overflow-x-auto w-full">
+        <table class="tpl-table w-full text-sm table-fixed">
+          <colgroup>
+            <col style="width:4.5rem" />
+            <col style="width:8.5rem" />
+            <col style="width:3.5rem" />
+            <col style="width:16rem" />
+            <col style="width:3.5rem" />
+            <col style="width:7.5rem" />
+            <col />
+            <col style="width:6.5rem" />
+          </colgroup>
+          <thead class="bg-slate-50 text-slate-500 text-xs">
+            <tr>
+              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">编码</th>
+              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">名称</th>
+              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">优先级</th>
+              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">触发说明</th>
+              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">启用</th>
+              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">推送方式</th>
+              <th class="px-4 py-3 text-left font-medium">消息内容</th>
+              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tplBody" class="text-slate-800"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-500 leading-relaxed">
+      <p class="mb-2 text-slate-600 font-medium">占位符</p>
+      <div class="flex flex-wrap gap-2">
+        <code class="text-slate-700">{姓名}</code>
+        <code class="text-slate-700">{部门}</code>
+        <code class="text-slate-700">{标题}</code>
+        <code class="text-slate-700">{关联}</code>
+        <code class="text-slate-700">{要求说明}</code>
+        <code class="text-slate-700">{期望日}</code>
+        <code class="text-slate-700">{截止日}</code>
+        <code class="text-slate-700">{剩余天数}</code>
+        <code class="text-slate-700">{周次}</code>
+        <code class="text-slate-700">{月份}</code>
+        <code class="text-slate-700">{发起人}</code>
+        <code class="text-slate-700">{对象姓名}</code>
+        <code class="text-slate-700">{原责任人}</code>
+        <code class="text-slate-700">{链接}</code>
+      </div>
+    </div>
+  </div>
+  <script src="../assets/wecom-push.js"></script>
+  <script src="../assets/common.js"></script>
+  <script>
+    const SAMPLE = {
+      姓名: '刘伟松',
+      部门: '生产运营部',
+      标题: '卸船周期偏差纠偏',
+      关联: 'Q3 装卸效率提升',
+      要求说明: '请反馈未完成原因、纠偏措施与可兑现节点',
+      期望日: '2026-11-22',
+      截止日: '2026-11-25',
+      剩余天数: '3',
+      周次: '2026年第47周',
+      月份: '2026年11月',
+      发起人: '张凯',
+      对象姓名: '余彪',
+      原责任人: '洪佳伟',
+      链接: 'https://bms.example.com/todo/demo',
+    };
+
+    const WEEK_OPTS = [
+      { v: '1', l: '周一' }, { v: '2', l: '周二' }, { v: '3', l: '周三' },
+      { v: '4', l: '周四' }, { v: '5', l: '周五' }, { v: '6', l: '周六' }, { v: '0', l: '周日' },
+    ];
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function triggerCellHtml(code, t, schedule) {
+      const kind = t.triggerKind || 'none';
+      const tip = escapeHtml(t.trigger || '');
+      if (kind === 'week') {
+        const opts = WEEK_OPTS.map((o) =>
+          `<option value="${o.v}" ${String(schedule.weekDay) === o.v ? 'selected' : ''}>${o.l}</option>`
+        ).join('');
+        return `
+          <div class="space-y-2 text-xs text-slate-600">
+            <p class="text-slate-500 leading-snug">${tip}</p>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-slate-400 shrink-0">每周</span>
+              <select class="tpl-week-day border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white" data-code="${code}">${opts}</select>
+              <input type="time" class="tpl-week-time border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white" data-code="${code}" value="${escapeHtml(schedule.weekTime || '17:00')}" />
+            </div>
+          </div>`;
+      }
+      if (kind === 'month') {
+        return `
+          <div class="space-y-2 text-xs text-slate-600">
+            <p class="text-slate-500 leading-snug">${tip}</p>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-slate-400 shrink-0">月末最后</span>
+              <input type="number" min="1" max="15" class="tpl-month-days w-14 border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white" data-code="${code}" value="${schedule.monthLastDays}" />
+              <span class="text-slate-400">天提醒</span>
+            </div>
+          </div>`;
+      }
+      if (kind === 'near') {
+        return `
+          <div class="space-y-2 text-xs text-slate-600">
+            <p class="text-slate-500 leading-snug">${tip}</p>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-slate-400 shrink-0">提前</span>
+              <input type="number" min="1" max="30" class="tpl-near-days w-14 border border-slate-200 rounded-lg px-2 py-1 text-xs bg-white" data-code="${code}" value="${schedule.nearDueDays}" />
+              <span class="text-slate-400">天进入临期</span>
+            </div>
+          </div>`;
+      }
+      if (kind === 'overdue') {
+        return `<div class="text-xs text-slate-500 leading-snug">${tip}<p class="mt-1 text-slate-400">超期后触发，无需配置提前天数</p></div>`;
+      }
+      return `<div class="text-xs text-slate-500 break-words leading-snug">${tip}</div>`;
+    }
+
+    function render() {
+      const data = BMS410.get();
+      const tpls = data.templates;
+      const schedule = data.schedule || BMS410.getSchedule();
+      document.getElementById('tplBody').innerHTML = BMS410.TPL_CODES.map((code) => {
+        const t = tpls[code];
+        const ch = t.channels || {};
+        const pri = t.priority || '';
+        const priCls = pri === 'P0' ? 'bg-slate-200 text-slate-700' : 'bg-slate-100 text-slate-500';
+        return `
+          <tr class="border-t border-slate-100" data-code="${code}">
+            <td class="px-4 py-3 font-mono text-xs text-slate-600 whitespace-nowrap">${t.code}</td>
+            <td class="px-4 py-3 font-medium whitespace-nowrap">${escapeHtml(t.name)}</td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <span class="text-[10px] px-1.5 py-0.5 rounded ${priCls}">${pri}</span>
+            </td>
+            <td class="px-4 py-3">${triggerCellHtml(code, t, schedule)}</td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <label class="inline-flex items-center gap-1.5 text-xs text-slate-600">
+                <input type="checkbox" class="tpl-en rounded border-slate-300" data-code="${code}" ${t.enabled ? 'checked' : ''} />
+              </label>
+            </td>
+            <td class="px-4 py-3">
+              <div class="flex flex-col gap-1.5 text-xs text-slate-700">
+                <label class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <input type="checkbox" class="tpl-ch-group rounded border-slate-300" data-code="${code}" ${ch.group ? 'checked' : ''} />群消息
+                </label>
+                <label class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <input type="checkbox" class="tpl-ch-smart rounded border-slate-300" data-code="${code}" ${ch.smart ? 'checked' : ''} />智能机器人
+                </label>
+              </div>
+            </td>
+            <td class="px-4 py-3">
+              <textarea class="tpl-body w-full min-w-0 border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono leading-relaxed bg-white overflow-y-auto" data-code="${code}">${escapeHtml(t.body)}</textarea>
+              <pre id="prev-${code}" class="hidden mt-2 text-[11px] bg-slate-50 border border-slate-100 rounded-xl p-3 whitespace-pre-wrap text-slate-600"></pre>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <div class="flex flex-col gap-2 items-start">
+                <button type="button" class="btn-cta text-white text-xs px-2.5 py-1 rounded-lg" onclick="saveTpl('${code}')">保存</button>
+                <button type="button" class="text-teal-700 hover:underline text-xs" onclick="previewTpl('${code}')">预览填充</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function collectSchedulePatch(code) {
+      const kind = (BMS410.get().templates[code] || {}).triggerKind || 'none';
+      const patch = {};
+      if (kind === 'week') {
+        const day = document.querySelector(`select.tpl-week-day[data-code="${code}"]`);
+        const time = document.querySelector(`input.tpl-week-time[data-code="${code}"]`);
+        if (day) patch.weekDay = day.value;
+        if (time) patch.weekTime = time.value || '17:00';
+      }
+      if (kind === 'month') {
+        const el = document.querySelector(`input.tpl-month-days[data-code="${code}"]`);
+        if (el) patch.monthLastDays = Math.max(1, Math.min(15, Number(el.value) || 3));
+      }
+      if (kind === 'near') {
+        const el = document.querySelector(`input.tpl-near-days[data-code="${code}"]`);
+        if (el) patch.nearDueDays = Math.max(1, Math.min(30, Number(el.value) || 3));
+      }
+      return patch;
+    }
+
+    function collectRow(code) {
+      const en = document.querySelector(`input.tpl-en[data-code="${code}"]`);
+      const g = document.querySelector(`input.tpl-ch-group[data-code="${code}"]`);
+      const s = document.querySelector(`input.tpl-ch-smart[data-code="${code}"]`);
+      const ta = document.querySelector(`textarea.tpl-body[data-code="${code}"]`);
+      const schedule = collectSchedulePatch(code);
+      const row = {
+        enabled: !!(en && en.checked),
+        channels: {
+          group: !!(g && g.checked),
+          smart: !!(s && s.checked),
+        },
+        body: ta ? ta.value : '',
+      };
+      if (Object.keys(schedule).length) row.schedule = schedule;
+      return row;
+    }
+
+    function saveTpl(code) {
+      const row = collectRow(code);
+      if (!String(row.body || '').trim()) {
+        BMSUI.toast('文案不能为空', 'error');
+        return;
+      }
+      if (row.enabled && !row.channels.group && !row.channels.smart) {
+        BMSUI.toast('启用消息时请至少勾选一种推送方式', 'warn');
+        return;
+      }
+      BMS410.saveTemplate(code, row);
+      /* 临期天数全局共用：保存后刷新其它临期行展示 */
+      if (row.schedule && row.schedule.nearDueDays != null) render();
+      else if (row.schedule && (row.schedule.weekDay != null || row.schedule.monthLastDays != null)) {
+        /* 周报/月报仅本行，不必整表重绘；仍刷新以同步提示 */
+        render();
+      }
+      BMSUI.toast(code + ' 已保存');
+      const prev = document.getElementById('prev-' + code);
+      if (prev) prev.classList.add('hidden');
+    }
+
+    function previewTpl(code) {
+      const ta = document.querySelector(`textarea.tpl-body[data-code="${code}"]`);
+      const el = document.getElementById('prev-' + code);
+      if (!ta || !el) return;
+      el.textContent = BMS410.fill(ta.value, SAMPLE);
+      el.classList.remove('hidden');
+    }
+
+    render();
+  </script>
+</body>
+</html>

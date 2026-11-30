@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>v4.1.0 · 企微推送 · PC 原型</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <div class="max-w-3xl mx-auto px-6 py-16">
+    <p class="text-sm text-slate-500 mb-2">当前版本：v4.1.0 · 基线 V4.0.0</p>
+    <h1 class="text-2xl font-semibold text-slate-900 mb-2">企微推送配置</h1>
+    <p class="text-sm text-slate-600 leading-relaxed mb-8">
+      两种通道：<strong>群消息</strong>（Webhook）与<strong>智能机器人</strong>（企业 ID / 应用 ID / 密钥，推给对应责任人）。
+      消息模板：<strong>M01、M02、M04–M11</strong>（不含 M03），每条可勾选推送方式；周报/月报/临期触发参数写在「触发说明」列。模板与双通道默认开启。只提醒、不打开企微；不记流水、无演示页。
+    </p>
+    <div class="flex flex-wrap gap-3 mb-8">
+      <a href="pages/企微机器人配置_page.html" class="px-4 py-2.5 rounded-xl text-white text-sm" style="background:#0f766e">通道配置</a>
+      <a href="pages/推送消息模板_page.html" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">消息模板</a>
+      <a href="../../index.html" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">返回版本大厅</a>
+    </div>
+  </div>
+</body>
+</html>
