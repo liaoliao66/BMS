@@ -23,14 +23,48 @@
       color: #64748b; cursor: pointer;
     }
     .dim-btn.active { background: #fff; color: #0f766e; font-weight: 600; box-shadow: 0 1px 2px rgba(15,23,42,.06); }
+    /* 作业登记：1:1 正方形弹窗（加大） */
+    .vol-square {
+      width: min(820px, 92vw, 92vh);
+      height: min(820px, 92vw, 92vh);
+      max-width: none;
+      max-height: none;
+    }
+    .vol-label { display:block; font-size:11px; color:#64748b; margin-bottom:4px; font-weight:500; }
+    .vol-input {
+      width:100%; border:1px solid #e2e8f0; border-radius:0.75rem; padding:0.5rem 0.75rem;
+      font-size:13px; background:#fff; color:#0f172a;
+    }
+    .vol-input:focus { outline:none; border-color:#99f6e4; box-shadow:0 0 0 3px rgba(15,118,110,.12); }
+    .vol-input[readonly] { background:#f8fafc; color:#475569; }
+    .vol-sec {
+      border:1px solid #e2e8f0; border-radius:0.875rem; background:#fff; padding:0.75rem 0.85rem;
+    }
+    .vol-sec-title {
+      font-size:11px; font-weight:600; color:#64748b; letter-spacing:0.02em;
+      margin-bottom:0.65rem; display:flex; align-items:center; gap:0.4rem;
+    }
+    .vol-sec-title::before {
+      content:""; width:3px; height:12px; border-radius:2px; background:#0f766e; display:inline-block;
+    }
+    .vol-ie-group { display:flex; gap:0.4rem; }
+    .vol-ie-group label {
+      flex:1; text-align:center; font-size:12px; padding:0.45rem 0.25rem; border-radius:0.65rem;
+      border:1px solid #e2e8f0; background:#f8fafc; color:#64748b; cursor:pointer; user-select:none;
+    }
+    .vol-ie-group input { display:none; }
+    .vol-ie-group input:checked + span,
+    .vol-ie-group label:has(input:checked) {
+      background:#f0fdfa; border-color:#99f6e4; color:#0f766e; font-weight:600;
+    }
   </style>
 </head>
 <body class="bg-slate-50" data-page="ops-volume" data-title="作业量管理">
   <div id="app-root"></div>
   <div id="page-main">
     <p class="text-xs text-slate-500 mb-4">
-      以<strong>业务日</strong>登记散货 / 件杂 / 集装箱作业量；<strong>必须关联合同</strong>。营收 = 作业量 × 合同计费；改计费后自动重算。
-      汇总默认<strong>客户</strong>维度，可切换<strong>客户组</strong>。供经营总览引用。
+      本页登记<strong>作业单</strong>，再点<strong>发起结算</strong>推送到结算页自动算额并确认。
+      <strong>预付款</strong>一单一结；<strong>月结</strong>按合同+自然月合并多张作业单。开票 / 收款以结算单为依据。
     </p>
 
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -45,20 +79,34 @@
 
     <!-- 日明细 -->
     <div id="view-daily">
-      <div class="flex flex-wrap gap-2 mb-4">
+      <div class="flex flex-wrap items-center gap-2 mb-4">
         <input type="date" id="fDateFrom" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" value="2026-08-01" />
         <span class="text-slate-400 self-center text-sm">至</span>
         <input type="date" id="fDateTo" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" value="2026-08-31" />
-        <select id="fCargo" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="renderDaily()">
-          <option value="">全部货类</option><option>散货</option><option>件杂货</option><option>集装箱</option>
+        <div class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-1">
+          <select id="fCargo" class="border-0 bg-transparent text-sm px-2 py-1 focus:outline-none" onchange="onFilterCargoChange()">
+            <option value="">全部货类</option>
+            <option value="散货">散货</option>
+            <option value="件杂货">件杂货</option>
+            <option value="集装箱">集装箱</option>
+          </select>
+          <span class="text-slate-300 text-xs">/</span>
+          <select id="fKind" class="border-0 bg-transparent text-sm px-2 py-1 focus:outline-none min-w-[6.5rem]" onchange="renderDaily()" disabled>
+            <option value="">全部货种</option>
+          </select>
+        </div>
+        <select id="fIe" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="renderDaily()">
+          <option value="">全部进出口</option><option>进口</option><option>出口</option><option>进出口</option>
         </select>
-        <select id="fCustomer" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="renderDaily()">
-          <option value="">全部客户</option>
-        </select>
-        <select id="fGroup" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="renderDaily()">
-          <option value="">全部客户组</option>
-          <option>散货潜力</option><option>船东重点</option><option>战略钢厂</option><option>未分组</option>
-        </select>
+        <div class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-1.5 py-1">
+          <select id="fGroup" class="border-0 bg-transparent text-sm px-2 py-1 focus:outline-none" onchange="onFilterGroupChange()">
+            <option value="">全部客户组</option>
+          </select>
+          <span class="text-slate-300 text-xs">/</span>
+          <select id="fCustomer" class="border-0 bg-transparent text-sm px-2 py-1 focus:outline-none min-w-[8rem]" onchange="renderDaily()">
+            <option value="">全部客户</option>
+          </select>
+        </div>
         <button type="button" onclick="renderDaily()" class="bg-slate-800 text-white text-sm px-4 py-2 rounded-xl">查询</button>
       </div>
 
@@ -86,15 +134,15 @@
           <table class="w-full text-sm min-w-[960px]">
             <thead class="bg-slate-50 text-slate-500">
               <tr>
-                <th class="px-4 py-3 text-left">业务日</th>
+                <th class="px-4 py-3 text-left">作业单号</th>
+                <th class="px-3 py-3 text-left">业务日</th>
                 <th class="px-3 py-3 text-left">货类</th>
                 <th class="px-3 py-3 text-left">货种</th>
+                <th class="px-3 py-3 text-left">进出口</th>
                 <th class="px-3 py-3 text-left">客户</th>
                 <th class="px-3 py-3 text-left">客户组</th>
-                <th class="px-3 py-3 text-right">进口</th>
-                <th class="px-3 py-3 text-right">出口</th>
-                <th class="px-3 py-3 text-right">合计</th>
-                <th class="px-3 py-3 text-left">口径</th>
+                <th class="px-3 py-3 text-right">作业量</th>
+                <th class="px-3 py-3 text-left">状态</th>
                 <th class="px-4 py-3 text-left">操作</th>
               </tr>
             </thead>
@@ -142,88 +190,118 @@
       </div>
     </div>
 
-    <!-- 登记弹窗 -->
+    <!-- 登记弹窗 · 1:1 正方形 -->
     <div id="modal-vol" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
-      <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-vol')"></div>
-      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-xl max-h-[90vh] overflow-hidden flex flex-col">
-        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-center">
-          <h3 class="text-lg font-semibold" id="volFormTitle">按日登记作业量</h3>
-          <button type="button" onclick="BMS.closeModal('modal-vol')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
-        </div>
-        <div class="flex-1 overflow-y-auto px-6 py-5 space-y-3">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-sm text-slate-600 mb-1">业务日期 <span class="text-red-500">*</span></label>
-              <input type="date" id="vDate" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="2026-08-12" />
-            </div>
-            <div>
-              <label class="block text-sm text-slate-600 mb-1">货类 <span class="text-red-500">*</span></label>
-              <select id="vCargo" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" onchange="onCargoChange()">
-                <option value="散货">散货</option>
-                <option value="件杂货">件杂货</option>
-                <option value="集装箱">集装箱</option>
-              </select>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-sm text-slate-600 mb-1">货种 <span class="text-red-500">*</span></label>
-              <input id="vKind" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="粮食" />
-            </div>
-            <div>
-              <label class="block text-sm text-slate-600 mb-1">客户 <span class="text-red-500">*</span></label>
-              <select id="vCustomer" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" onchange="syncCustomerGroup(); fillContractOptions()"></select>
-              <p class="text-xs text-slate-400 mt-1">所属客户组：<span id="vGroupLabel">—</span></p>
-            </div>
-          </div>
+      <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px]" onclick="BMS.closeModal('modal-vol')"></div>
+      <div class="vol-square relative bg-white rounded-2xl border border-slate-200 shadow-[0_12px_40px_rgba(15,23,42,0.12)] overflow-hidden flex flex-col">
+        <!-- 顶栏 -->
+        <div class="shrink-0 px-5 py-3.5 border-b border-slate-100 flex justify-between items-center bg-slate-50/80">
           <div>
-            <label class="block text-sm text-slate-600 mb-1">关联合同 <span class="text-red-500">*</span></label>
-            <select id="vContract" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"></select>
-            <p class="text-xs text-amber-700 mt-1">必选。保存后按合同计费规则生成营收；修改计费将重算。</p>
+            <h3 class="text-base font-semibold text-slate-900" id="volFormTitle">按日登记作业量</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">结算金额不在本页录入</p>
           </div>
-
-          <!-- 散货 / 件杂 -->
-          <div id="blockBulk" class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-sm text-slate-600 mb-1">进口（万吨）</label>
-              <input type="number" step="0.1" id="vImpTon" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="12" />
-            </div>
-            <div>
-              <label class="block text-sm text-slate-600 mb-1">出口（万吨）</label>
-              <input type="number" step="0.1" id="vExpTon" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="6" />
-            </div>
-          </div>
-
-          <!-- 集装箱：先 TEU，再折合吨 -->
-          <div id="blockTeu" class="hidden space-y-3">
-            <div class="rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2 text-xs text-slate-500">① 先录入 TEU，② 再录入折合万吨</div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-sm text-slate-600 mb-1">进口（TEU） <span class="text-red-500">*</span></label>
-                <input type="number" id="vImpTeu" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="800" />
-              </div>
-              <div>
-                <label class="block text-sm text-slate-600 mb-1">出口（TEU） <span class="text-red-500">*</span></label>
-                <input type="number" id="vExpTeu" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="500" />
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-sm text-slate-600 mb-1">折合进口（万吨） <span class="text-red-500">*</span></label>
-                <input type="number" step="0.01" id="vImpConv" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="0.8" />
-              </div>
-              <div>
-                <label class="block text-sm text-slate-600 mb-1">折合出口（万吨） <span class="text-red-500">*</span></label>
-                <input type="number" step="0.01" id="vExpConv" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="0.5" />
-              </div>
-            </div>
-          </div>
-
-          <p class="text-xs text-slate-400">唯一键：业务日 + 货类 + 货种 + 客户 + 合同。重复提交需确认覆盖。</p>
+          <button type="button" class="w-8 h-8 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-white" onclick="BMS.closeModal('modal-vol')">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </div>
-        <div class="shrink-0 px-6 py-4 border-t flex gap-3">
-          <button type="button" onclick="saveVol()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存并计费</button>
-          <button type="button" onclick="BMS.closeModal('modal-vol')" class="text-sm text-slate-500 px-3">取消</button>
+
+        <!-- 中部滚动 -->
+        <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3 bg-slate-50/40">
+          <!-- 最上：客户、合同各一行 -->
+          <section class="vol-sec">
+            <div class="vol-sec-title">客户与合同</div>
+            <div>
+              <label class="vol-label">客户 <span class="text-red-500">*</span></label>
+              <select id="vCustomer" class="vol-input" onchange="syncCustomerGroup(); fillContractOptions()"></select>
+              <p class="text-[10px] text-slate-400 mt-1">客户组 · <span id="vGroupLabel">—</span></p>
+            </div>
+            <div class="mt-2.5">
+              <label class="vol-label">关联合同 <span class="text-red-500">*</span></label>
+              <select id="vContract" class="vol-input" onchange="onContractMeta()"></select>
+              <p class="text-[10px] text-slate-500 mt-1">
+                <span id="vPayType" class="text-teal-700 font-medium">—</span>
+                <span class="text-slate-300 mx-1">·</span>
+                <span id="vUnitPrice">—</span> 元/吨
+              </p>
+            </div>
+            <div id="wrapPrepaid" class="hidden mt-2.5">
+              <label class="vol-label">预付金额（元） <span class="text-red-500">*</span></label>
+              <input type="number" step="0.01" id="vPrepaid" class="vol-input" placeholder="预付款合同必填" />
+            </div>
+          </section>
+
+          <!-- 基础：单号 / 日期 / 货类货种 -->
+          <section class="vol-sec">
+            <div class="vol-sec-title">基础信息</div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="vol-label">作业单号</label>
+                <input id="vWorkNo" class="vol-input font-mono text-[11px]" readonly title="系统自动生成" />
+              </div>
+              <div>
+                <label class="vol-label">业务日期 <span class="text-red-500">*</span></label>
+                <input type="date" id="vDate" class="vol-input" value="2026-08-12" onchange="onBizDateChange()" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 mt-2.5">
+              <div>
+                <label class="vol-label">货类 <span class="text-red-500">*</span></label>
+                <select id="vCargo" class="vol-input" onchange="onCargoChange()">
+                  <option value="散货">散货</option>
+                  <option value="件杂货">件杂货</option>
+                  <option value="集装箱">集装箱</option>
+                </select>
+              </div>
+              <div>
+                <label class="vol-label">货种 <span class="text-red-500">*</span></label>
+                <select id="vKind" class="vol-input"></select>
+              </div>
+            </div>
+          </section>
+
+          <!-- 进出口 + 单一作业量同区 -->
+          <section class="vol-sec">
+            <div class="vol-sec-title">进出口与作业量</div>
+            <div>
+              <label class="vol-label">进出口类型 <span class="text-red-500">*</span></label>
+              <select id="vIe" class="vol-input" onchange="onIeChange()">
+                <option value="进口">进口</option>
+                <option value="出口">出口</option>
+                <option value="进出口">进出口</option>
+              </select>
+              <p class="text-[10px] text-slate-400 mt-1" id="vIeHint">进口：作业量记入进口侧</p>
+            </div>
+            <div id="blockBulk" class="mt-2.5">
+              <label class="vol-label">作业量（万吨） <span class="text-red-500">*</span></label>
+              <input type="number" step="0.1" id="vQtyTon" class="vol-input" value="12" placeholder="本笔作业量" />
+            </div>
+            <div id="blockTeu" class="hidden mt-2.5 space-y-2.5">
+              <div>
+                <label class="vol-label">作业量（TEU） <span class="text-red-500">*</span></label>
+                <input type="number" id="vQtyTeu" class="vol-input" value="800" />
+              </div>
+              <div>
+                <label class="vol-label">折合作业量（万吨） <span class="text-red-500">*</span></label>
+                <input type="number" step="0.01" id="vQtyConv" class="vol-input" value="0.8" />
+              </div>
+            </div>
+            <!-- 兼容旧逻辑隐藏字段 -->
+            <input type="hidden" id="vImpTon" value="0" />
+            <input type="hidden" id="vExpTon" value="0" />
+            <input type="hidden" id="vImpTeu" value="0" />
+            <input type="hidden" id="vExpTeu" value="0" />
+            <input type="hidden" id="vImpConv" value="0" />
+            <input type="hidden" id="vExpConv" value="0" />
+            <p class="mt-3 text-[11px] text-slate-500 leading-relaxed">
+              保存仅生成<strong>作业单</strong>。结算请在列表点<strong>发起结算</strong>，推送到结算页确认金额后对账 / 开票 / 收款。
+            </p>
+          </section>
+        </div>
+
+        <!-- 底栏 -->
+        <div class="shrink-0 px-5 py-3 border-t border-slate-100 bg-white flex items-center gap-2">
+          <button type="button" onclick="saveVol()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl flex-1 font-medium">保存并计费</button>
+          <button type="button" onclick="BMS.closeModal('modal-vol')" class="text-sm text-slate-500 px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50">取消</button>
         </div>
       </div>
     </div>
@@ -231,17 +309,61 @@
 
   <script src="../assets/fee-config.js"></script>
   <script src="../assets/biz-data.js"></script>
+  <script src="../assets/settle-ar.js"></script>
   <script src="../assets/common.js"></script>
   <script>
     BMSBizData.ensureSeeded();
+    if (window.BMSSettleAR) BMSSettleAR.ensureSeeded();
     const CUSTOMERS = BMSBizData.customerNames();
     let DAILY = BMSBizData.getWorkload();
 
     let editingKey = null;
     let sumDim = 'customer';
     let currentView = 'daily';
+    let currentUnitPrice = 0;
+    let currentPayType = '';
+    let editingWorkNo = '';
+
+    const KIND_MAP = {
+      '散货': ['粮食', '煤炭', '磷矿石', '硫磺', '石油焦', '铁矿'],
+      '件杂货': ['钢材', '氧化钙', '设备'],
+      '集装箱': ['重箱', '空箱'],
+    };
+
+    function fillKindOptions(preferred) {
+      const cargo = document.getElementById('vCargo').value;
+      let list = (KIND_MAP[cargo] || []).slice();
+      const cur = preferred || '';
+      if (cur && list.indexOf(cur) < 0) list = [cur].concat(list);
+      const sel = document.getElementById('vKind');
+      sel.innerHTML = list.map(function (k) {
+        return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + k + '</option>';
+      }).join('');
+      if (list.length && list.indexOf(sel.value) < 0) sel.value = list[0];
+    }
 
     function groupOf(name) { return BMSBizData.groupOf(name); }
+    function statusBadge(st) {
+      const map = {
+        none: 'bg-slate-100 text-slate-500',
+        pending: 'bg-amber-50 text-amber-700',
+        reconciled: 'bg-sky-50 text-sky-700',
+        invoiced: 'bg-violet-50 text-violet-700',
+        paid: 'bg-emerald-50 text-emerald-700',
+      };
+      return map[st] || map.none;
+    }
+    function ensureWorkNos() {
+      let changed = false;
+      DAILY.forEach(function (r) {
+        if (!r.workOrderNo) {
+          r.workOrderNo = BMSSettleAR.nextWorkOrderNo(r.date || '2026-01-01');
+          changed = true;
+        }
+        if (!r.ieType) r.ieType = inferIeType(r);
+      });
+      if (changed) persistDaily();
+    }
     function contractsOfCustomer(name) {
       try {
         const list = JSON.parse(localStorage.getItem('bms_v5_contracts') || '[]');
@@ -256,16 +378,54 @@
         try { list = JSON.parse(localStorage.getItem('bms_v5_contracts') || '[]') || []; } catch (e) { list = []; }
       }
       sel.innerHTML = '<option value="">请选择合同</option>' + list.map(function (c) {
-        return '<option value="' + c.code + '"' + (c.code === selected ? ' selected' : '') + '>' + c.code + ' · ' + c.name + '</option>';
+        const pay = c.payType || '';
+        const price = c.unitPrice != null ? c.unitPrice : '';
+        return '<option value="' + c.code + '" data-pay="' + pay + '" data-price="' + price + '"' +
+          (c.code === selected ? ' selected' : '') + '>' + c.code + ' · ' + c.name + (pay ? ' · ' + pay : '') + '</option>';
       }).join('');
+      onContractMeta();
     }
+    function onContractMeta() {
+      const sel = document.getElementById('vContract');
+      const opt = sel.options[sel.selectedIndex];
+      currentPayType = opt && opt.value ? (opt.getAttribute('data-pay') || '') : '';
+      currentUnitPrice = opt && opt.value ? (Number(opt.getAttribute('data-price')) || 0) : 0;
+      document.getElementById('vPayType').textContent = currentPayType || '—';
+      document.getElementById('vUnitPrice').textContent = currentUnitPrice || '—';
+      const isPre = currentPayType === '预付款';
+      document.getElementById('wrapPrepaid').classList.toggle('hidden', !isPre);
+      if (!isPre) document.getElementById('vPrepaid').value = '';
+    }
+    function calcSettleTonFromForm() {
+      const q = readFormQty();
+      const cargo = document.getElementById('vCargo').value;
+      const wan = cargo === '集装箱' ? q.qtyConv : q.qtyTon;
+      return Math.round(wan * 10000 * 100) / 100;
+    }
+    function onBizDateChange() {
+      if (editingWorkNo) return;
+      const d = document.getElementById('vDate').value;
+      document.getElementById('vWorkNo').value = BMSSettleAR.nextWorkOrderNo(d);
+    }
+    function maybeFillSettleTon() { /* 单一作业量，无需分侧回填 */ }
 
     function rowTon(r) {
+      const ie = inferIeType(r);
+      if (ie === '进出口') {
+        if (r.cargo === '集装箱') {
+          if (r.qtyConv != null) return Number(r.qtyConv) || 0;
+          if (r.settleTon) return (Number(r.settleTon) || 0) / 10000;
+        } else {
+          if (r.qtyTon != null) return Number(r.qtyTon) || 0;
+          if (r.settleTon) return (Number(r.settleTon) || 0) / 10000;
+        }
+      }
       if (r.cargo === '集装箱') return (Number(r.impConv) || 0) + (Number(r.expConv) || 0);
       return (Number(r.impTon) || 0) + (Number(r.expTon) || 0);
     }
     function rowTeu(r) {
       if (r.cargo !== '集装箱') return 0;
+      if (inferIeType(r) === '进出口' && r.qtyTeu != null) return Number(r.qtyTeu) || 0;
       return (Number(r.impTeu) || 0) + (Number(r.expTeu) || 0);
     }
     function uniqueKey(r) {
@@ -289,13 +449,58 @@
     function fillCustomerSelects() {
       const opts = CUSTOMERS.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
       document.getElementById('vCustomer').innerHTML = opts;
-      document.getElementById('fCustomer').innerHTML = '<option value="">全部客户</option>' + opts;
       const groups = [];
       BMSBizData.getCustomers().forEach(function (c) {
         if (groups.indexOf(c.group) < 0) groups.push(c.group);
       });
       document.getElementById('fGroup').innerHTML = '<option value="">全部客户组</option>' +
         groups.map(function (g) { return '<option value="' + g + '">' + g + '</option>'; }).join('');
+      fillFilterCustomerOptions();
+      fillFilterKindOptions();
+    }
+
+    function fillFilterKindOptions() {
+      const cargo = document.getElementById('fCargo').value;
+      const kindSel = document.getElementById('fKind');
+      if (!cargo) {
+        kindSel.innerHTML = '<option value="">全部货种</option>';
+        kindSel.value = '';
+        kindSel.disabled = true;
+        return;
+      }
+      const list = KIND_MAP[cargo] || [];
+      kindSel.disabled = false;
+      const keep = kindSel.value;
+      kindSel.innerHTML = '<option value="">全部货种</option>' +
+        list.map(function (k) { return '<option value="' + k + '">' + k + '</option>'; }).join('');
+      if (keep && list.indexOf(keep) >= 0) kindSel.value = keep;
+      else kindSel.value = '';
+    }
+
+    function onFilterCargoChange() {
+      fillFilterKindOptions();
+      renderDaily();
+    }
+
+    function fillFilterCustomerOptions(preferred) {
+      const group = document.getElementById('fGroup').value;
+      const custSel = document.getElementById('fCustomer');
+      let names = CUSTOMERS.slice();
+      if (group) {
+        names = BMSBizData.getCustomers()
+          .filter(function (c) { return c.group === group; })
+          .map(function (c) { return c.name; });
+      }
+      const keep = preferred != null ? preferred : custSel.value;
+      custSel.innerHTML = '<option value="">全部客户</option>' +
+        names.map(function (n) { return '<option value="' + n + '">' + n + '</option>'; }).join('');
+      if (keep && names.indexOf(keep) >= 0) custSel.value = keep;
+      else custSel.value = '';
+    }
+
+    function onFilterGroupChange() {
+      fillFilterCustomerOptions('');
+      renderDaily();
     }
 
     function syncCustomerGroup() {
@@ -303,33 +508,116 @@
       document.getElementById('vGroupLabel').textContent = groupOf(c);
     }
 
-    function onCargoChange() {
+    function onCargoChange(keepKind) {
       const isTeu = document.getElementById('vCargo').value === '集装箱';
       document.getElementById('blockBulk').classList.toggle('hidden', isTeu);
       document.getElementById('blockTeu').classList.toggle('hidden', !isTeu);
-      if (isTeu && !document.getElementById('vKind').value) document.getElementById('vKind').value = '重箱';
-      if (!isTeu && document.getElementById('vKind').value === '重箱') document.getElementById('vKind').value = '粮食';
+      fillKindOptions(keepKind ? document.getElementById('vKind').value : undefined);
+      onIeChange();
+    }
+
+    function onIeChange() {
+      const ie = document.getElementById('vIe').value;
+      const hint = document.getElementById('vIeHint');
+      if (!hint) return;
+      if (ie === '进口') hint.textContent = '进口：作业量记入进口侧';
+      else if (ie === '出口') hint.textContent = '出口：作业量记入出口侧';
+      else hint.textContent = '进出口：作业量记入合计，进/出口分量为 0，以类型区分';
+    }
+
+    /** 按进出口类型把单一作业量写入进/出口字段 */
+    function applyQtyByIe(ie, cargo, qtyTon, qtyTeu, qtyConv) {
+      const out = { impTon: 0, expTon: 0, impTeu: 0, expTeu: 0, impConv: 0, expConv: 0 };
+      if (cargo === '集装箱') {
+        if (ie === '进口') { out.impTeu = qtyTeu; out.impConv = qtyConv; }
+        else if (ie === '出口') { out.expTeu = qtyTeu; out.expConv = qtyConv; }
+        // 进出口：分量记 0，合计用类型区分；折合吨仍写入 settleTon
+      } else {
+        if (ie === '进口') out.impTon = qtyTon;
+        else if (ie === '出口') out.expTon = qtyTon;
+        // 进出口：分量记 0
+      }
+      return out;
+    }
+
+    function readFormQty() {
+      const cargo = document.getElementById('vCargo').value;
+      if (cargo === '集装箱') {
+        return {
+          qtyTon: Number(document.getElementById('vQtyConv').value) || 0,
+          qtyTeu: Number(document.getElementById('vQtyTeu').value) || 0,
+          qtyConv: Number(document.getElementById('vQtyConv').value) || 0,
+        };
+      }
+      const t = Number(document.getElementById('vQtyTon').value) || 0;
+      return { qtyTon: t, qtyTeu: 0, qtyConv: 0 };
+    }
+
+    function loadFormQtyFromRow(row) {
+      const ie = inferIeType(row);
+      if (row.cargo === '集装箱') {
+        let teu = 0, conv = 0;
+        if (ie === '进口') { teu = Number(row.impTeu) || 0; conv = Number(row.impConv) || 0; }
+        else if (ie === '出口') { teu = Number(row.expTeu) || 0; conv = Number(row.expConv) || 0; }
+        else {
+          teu = (Number(row.impTeu) || 0) + (Number(row.expTeu) || 0);
+          conv = (Number(row.impConv) || 0) + (Number(row.expConv) || 0);
+          if (!teu && row.settleTon) conv = Number(row.settleTon) / 10000;
+        }
+        document.getElementById('vQtyTeu').value = teu;
+        document.getElementById('vQtyConv').value = conv;
+      } else {
+        let ton = 0;
+        if (ie === '进口') ton = Number(row.impTon) || 0;
+        else if (ie === '出口') ton = Number(row.expTon) || 0;
+        else {
+          ton = (Number(row.impTon) || 0) + (Number(row.expTon) || 0);
+          if (!ton && row.settleTon) ton = Number(row.settleTon) / 10000;
+        }
+        document.getElementById('vQtyTon').value = ton;
+      }
+    }
+
+    function inferIeType(r) {
+      if (r.ieType === '进口' || r.ieType === '出口' || r.ieType === '进出口') return r.ieType;
+      const hasImp = r.cargo === '集装箱'
+        ? ((Number(r.impTeu) || 0) + (Number(r.impConv) || 0)) > 0
+        : (Number(r.impTon) || 0) > 0;
+      const hasExp = r.cargo === '集装箱'
+        ? ((Number(r.expTeu) || 0) + (Number(r.expConv) || 0)) > 0
+        : (Number(r.expTon) || 0) > 0;
+      if (hasImp && hasExp) return '进出口';
+      if (hasExp) return '出口';
+      return '进口';
     }
 
     function openVolForm(row) {
       editingKey = row ? uniqueKey(row) : null;
       document.getElementById('volFormTitle').textContent = row ? '编辑日作业量' : '按日登记作业量';
       if (row) {
+        editingWorkNo = row.workOrderNo || '';
+        document.getElementById('vWorkNo').value = editingWorkNo || BMSSettleAR.nextWorkOrderNo(row.date);
         document.getElementById('vDate').value = row.date;
         document.getElementById('vCargo').value = row.cargo;
-        document.getElementById('vKind').value = row.kind;
+        fillKindOptions(row.kind);
         document.getElementById('vCustomer').value = row.customer;
-        document.getElementById('vImpTon').value = row.impTon || 0;
-        document.getElementById('vExpTon').value = row.expTon || 0;
-        document.getElementById('vImpTeu').value = row.impTeu || 0;
-        document.getElementById('vExpTeu').value = row.expTeu || 0;
-        document.getElementById('vImpConv').value = row.impConv || 0;
-        document.getElementById('vExpConv').value = row.expConv || 0;
+        document.getElementById('vIe').value = inferIeType(row);
+        document.getElementById('vPrepaid').value = row.prepaidAmount || 0;
         fillContractOptions(row.contractCode);
+        loadFormQtyFromRow(row);
       } else {
+        editingWorkNo = '';
+        document.getElementById('vCargo').value = '散货';
+        document.getElementById('vIe').value = '进口';
+        document.getElementById('vQtyTon').value = '12';
+        document.getElementById('vQtyTeu').value = '800';
+        document.getElementById('vQtyConv').value = '0.8';
+        document.getElementById('vPrepaid').value = '';
+        fillKindOptions('粮食');
         fillContractOptions('');
+        onBizDateChange();
       }
-      onCargoChange();
+      onCargoChange(true);
       syncCustomerGroup();
       BMS.openModal('modal-vol');
     }
@@ -353,46 +641,135 @@
         BMS.toast('必须关联合同', 'warn');
         return;
       }
-      if (cargo === '集装箱') {
-        row.impTeu = Number(document.getElementById('vImpTeu').value) || 0;
-        row.expTeu = Number(document.getElementById('vExpTeu').value) || 0;
-        row.impConv = Number(document.getElementById('vImpConv').value) || 0;
-        row.expConv = Number(document.getElementById('vExpConv').value) || 0;
-        if (row.impTeu + row.expTeu <= 0) {
-          BMS.toast('请先录入 TEU', 'warn');
-          return;
-        }
-        if (row.impConv + row.expConv <= 0) {
-          BMS.toast('请再录入折合万吨', 'warn');
-          return;
-        }
-      } else {
-        row.impTon = Number(document.getElementById('vImpTon').value) || 0;
-        row.expTon = Number(document.getElementById('vExpTon').value) || 0;
+      const ie = document.getElementById('vIe').value;
+      row.ieType = ie;
+      row.workOrderNo = document.getElementById('vWorkNo').value || BMSSettleAR.nextWorkOrderNo(row.date);
+      row.prepaidAmount = currentPayType === '预付款' ? (Number(document.getElementById('vPrepaid').value) || 0) : 0;
+      if (currentPayType === '预付款' && row.prepaidAmount <= 0) {
+        BMS.toast('预付款合同须录入预付金额', 'warn');
+        return;
       }
+      const q = readFormQty();
+      if (cargo === '集装箱') {
+        if (q.qtyTeu <= 0) { BMS.toast('请录入作业量 TEU', 'warn'); return; }
+        if (q.qtyConv <= 0) { BMS.toast('请录入折合作业量（万吨）', 'warn'); return; }
+      } else {
+        if (q.qtyTon <= 0) { BMS.toast('请录入作业量（万吨）', 'warn'); return; }
+      }
+      const sides = applyQtyByIe(ie, cargo, q.qtyTon, q.qtyTeu, q.qtyConv);
+      row.impTon = sides.impTon;
+      row.expTon = sides.expTon;
+      row.impTeu = sides.impTeu;
+      row.expTeu = sides.expTeu;
+      row.impConv = sides.impConv;
+      row.expConv = sides.expConv;
+      row.qtyTon = q.qtyTon;
+      row.qtyTeu = q.qtyTeu;
+      row.qtyConv = q.qtyConv;
+      row.settleTon = calcSettleTonFromForm();
+      // 进出口类型：分量可为 0，合计吨写入 settleTon；列表用类型+作业量展示
+      document.getElementById('vImpTon').value = row.impTon;
+      document.getElementById('vExpTon').value = row.expTon;
+      document.getElementById('vImpTeu').value = row.impTeu;
+      document.getElementById('vExpTeu').value = row.expTeu;
+      document.getElementById('vImpConv').value = row.impConv;
+      document.getElementById('vExpConv').value = row.expConv;
       const key = uniqueKey(row);
       const idx = DAILY.findIndex(function (r) { return uniqueKey(r) === key; });
       if (idx >= 0 && editingKey !== key) {
         if (!confirm('同一业务日 + 货类 + 货种 + 客户 + 合同已存在，确认覆盖？')) return;
         row.id = DAILY[idx].id || row.id;
+        row.workOrderNo = DAILY[idx].workOrderNo || row.workOrderNo;
         DAILY[idx] = row;
       } else if (editingKey && editingKey !== key) {
         const old = DAILY.find(function (r) { return uniqueKey(r) === editingKey; });
-        if (old) row.id = old.id;
+        if (old) {
+          row.id = old.id;
+          row.workOrderNo = old.workOrderNo || row.workOrderNo;
+        }
         DAILY = DAILY.filter(function (r) { return uniqueKey(r) !== editingKey; });
         const exist = DAILY.findIndex(function (r) { return uniqueKey(r) === key; });
         if (exist >= 0) DAILY[exist] = row; else DAILY.push(row);
       } else if (idx >= 0) {
         row.id = DAILY[idx].id || row.id;
+        row.workOrderNo = DAILY[idx].workOrderNo || row.workOrderNo;
         DAILY[idx] = row;
       } else {
         DAILY.push(row);
       }
       persistDaily();
-      BMS.toast('作业量已保存，营收已按合同计费重算');
+
+      BMS.toast('作业单已保存 ' + (row.workOrderNo || '') + '（结算请点「发起结算」）');
       BMS.closeModal('modal-vol');
       renderDaily();
       if (currentView === 'summary') renderSummary();
+    }
+
+    function unitPriceOfRow(row) {
+      if (!row || !row.contractCode || !window.BMSSettleAR) return 0;
+      const c = BMSSettleAR.getContract(row.contractCode);
+      return c ? (Number(c.unitPrice) || 0) : 0;
+    }
+
+    function payTypeOfRow(row) {
+      if (!row || !row.contractCode || !window.BMSSettleAR) return '';
+      const c = BMSSettleAR.getContract(row.contractCode);
+      return (c && c.payType) || '';
+    }
+
+    function toSettleInput(row) {
+      return {
+        bizDate: row.date,
+        contractCode: row.contractCode,
+        customer: row.customer,
+        cargo: row.cargo,
+        kind: row.kind,
+        ieType: row.ieType || inferIeType(row),
+        settleTon: row.settleTon,
+        unitPrice: unitPriceOfRow(row),
+        prepaidAmount: row.prepaidAmount,
+        workloadId: row.id,
+        workOrderNo: row.workOrderNo,
+      };
+    }
+
+    /** 发起结算：预付款单条；月结带上同合同同月尚未锁定的作业单 */
+    function initiateSettle(key) {
+      if (!window.BMSSettleAR) { BMS.toast('结算模块未加载', 'error'); return; }
+      const row = DAILY.find(function (r) { return uniqueKey(r) === key; });
+      if (!row) return;
+      if (!row.workOrderNo) { BMS.toast('缺少作业单号', 'error'); return; }
+      if (!row.contractCode) { BMS.toast('请先挂合同后再发起结算', 'error'); return; }
+      if (!(Number(row.settleTon) > 0)) { BMS.toast('结算吨位须大于 0', 'error'); return; }
+
+      const st = BMSSettleAR.workloadStatus(row.id, row.workOrderNo);
+      if (st.code === 'reconciled' || st.code === 'invoiced' || st.code === 'paid') {
+        location.href = '合同收款_结算订单_page.html?focus=' + encodeURIComponent(st.settleId);
+        return;
+      }
+
+      const payType = payTypeOfRow(row);
+      let inputs = [toSettleInput(row)];
+      if (payType === '月结') {
+        const month = (row.date || '').slice(0, 7);
+        inputs = DAILY.filter(function (r) {
+          if (r.contractCode !== row.contractCode) return false;
+          if ((r.date || '').slice(0, 7) !== month) return false;
+          if (!(Number(r.settleTon) > 0)) return false;
+          if (!r.workOrderNo) return false;
+          const s = BMSSettleAR.workloadStatus(r.id, r.workOrderNo);
+          return s.code === 'none' || s.code === 'pending';
+        }).map(toSettleInput);
+        if (!inputs.length) inputs = [toSettleInput(row)];
+      }
+
+      const r = BMSSettleAR.pushFromWorkloads(inputs);
+      if (!r.ok) { BMS.toast(r.reason || '发起结算失败', 'error'); return; }
+      renderDaily();
+      BMS.toast('已推送结算：' + (r.tip || r.order.orderNo));
+      setTimeout(function () {
+        location.href = '合同收款_结算订单_page.html?focus=' + encodeURIComponent(r.order.id);
+      }, 400);
     }
 
     function deleteVol(key) {
@@ -408,12 +785,16 @@
       const from = document.getElementById('fDateFrom').value;
       const to = document.getElementById('fDateTo').value;
       const cargo = document.getElementById('fCargo').value;
+      const kind = document.getElementById('fKind').value;
+      const ie = document.getElementById('fIe').value;
       const customer = document.getElementById('fCustomer').value;
       const group = document.getElementById('fGroup').value;
       return DAILY.filter(function (r) {
         if (from && r.date < from) return false;
         if (to && r.date > to) return false;
         if (cargo && r.cargo !== cargo) return false;
+        if (kind && r.kind !== kind) return false;
+        if (ie && inferIeType(r) !== ie) return false;
         if (customer && r.customer !== customer) return false;
         if (group && groupOf(r.customer) !== group) return false;
         return true;
@@ -442,31 +823,37 @@
       } else {
         body.innerHTML = rows.map(function (r) {
           const g = groupOf(r.customer);
-          let imp, exp, total, unit;
+          const ie = inferIeType(r);
+          let qty;
           if (r.cargo === '集装箱') {
-            imp = (r.impTeu || 0).toLocaleString() + ' TEU / ' + round2(r.impConv) + ' 万吨';
-            exp = (r.expTeu || 0).toLocaleString() + ' TEU / ' + round2(r.expConv) + ' 万吨';
-            total = rowTeu(r).toLocaleString() + ' TEU · ' + round2(rowTon(r)) + ' 万吨';
-            unit = 'TEU + 折合';
+            qty = rowTeu(r).toLocaleString() + ' TEU · ' + round2(rowTon(r)) + ' 万吨';
           } else {
-            imp = round2(r.impTon);
-            exp = round2(r.expTon);
-            total = round2(rowTon(r));
-            unit = '万吨';
+            qty = round2(rowTon(r)) + ' 万吨';
           }
+          const st = window.BMSSettleAR ? BMSSettleAR.workloadStatus(r.id, r.workOrderNo) : { code: 'none', label: '未发起结算' };
           const key = uniqueKey(r);
+          let settleBtn = '';
+          if (st.code === 'none') {
+            settleBtn = '<button type="button" class="text-teal-700 hover:underline font-medium" data-key="' + encodeURIComponent(key) + '" onclick="settleByKey(this)">发起结算</button>';
+          } else if (st.code === 'pending') {
+            settleBtn = '<button type="button" class="text-teal-700 hover:underline" data-key="' + encodeURIComponent(key) + '" onclick="settleByKey(this)">再次推送</button>'
+              + ' <a class="text-slate-500 hover:underline" href="合同收款_结算订单_page.html?focus=' + encodeURIComponent(st.settleId || '') + '">去确认</a>';
+          } else {
+            settleBtn = '<a class="text-teal-700 hover:underline" href="合同收款_结算订单_page.html?focus=' + encodeURIComponent(st.settleId || '') + '">查看结算单</a>';
+          }
           return '<tr class="border-t row-hover">' +
-            '<td class="px-4 py-3">' + r.date + '</td>' +
+            '<td class="px-4 py-3 font-mono text-xs whitespace-nowrap">' + (r.workOrderNo || '—') + '</td>' +
+            '<td class="px-3 py-3 whitespace-nowrap">' + r.date + '</td>' +
             '<td class="px-3 py-3">' + r.cargo + '</td>' +
             '<td class="px-3 py-3">' + r.kind + '</td>' +
+            '<td class="px-3 py-3"><span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">' + ie + '</span></td>' +
             '<td class="px-3 py-3">' + r.customer + '<div class="text-[10px] text-teal-700 mt-0.5">' + (r.contractCode || '未挂合同') + '</div></td>' +
             '<td class="px-3 py-3"><span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">' + g + '</span></td>' +
-            '<td class="px-3 py-3 text-right text-xs">' + imp + '</td>' +
-            '<td class="px-3 py-3 text-right text-xs">' + exp + '</td>' +
-            '<td class="px-3 py-3 text-right font-medium text-xs">' + total + '</td>' +
-            '<td class="px-3 py-3 text-slate-500 text-xs">' + unit + '</td>' +
+            '<td class="px-3 py-3 text-right font-medium text-xs">' + qty + '</td>' +
+            '<td class="px-3 py-3"><span class="text-xs px-2 py-0.5 rounded-full ' + statusBadge(st.code) + '">' + st.label + '</span></td>' +
             '<td class="px-4 py-3 space-x-2 whitespace-nowrap">' +
-            '<button type="button" class="text-teal-700 hover:underline" data-key="' + encodeURIComponent(key) + '" onclick="editByKey(this)">编辑</button>' +
+            settleBtn +
+            '<button type="button" class="text-slate-600 hover:underline" data-key="' + encodeURIComponent(key) + '" onclick="editByKey(this)">编辑</button>' +
             '<button type="button" class="text-slate-400 hover:text-red-600" data-key="' + encodeURIComponent(key) + '" onclick="delByKey(this)">删除</button>' +
             '</td></tr>';
         }).join('');
@@ -481,6 +868,9 @@
     }
     function delByKey(el) {
       deleteVol(decodeURIComponent(el.getAttribute('data-key')));
+    }
+    function settleByKey(el) {
+      initiateSettle(decodeURIComponent(el.getAttribute('data-key')));
     }
 
     function round2(n) {
@@ -582,10 +972,12 @@
       switchView('daily');
       if (sumDim === 'group') {
         document.getElementById('fGroup').value = name;
-        document.getElementById('fCustomer').value = '';
+        fillFilterCustomerOptions('');
       } else {
+        const g = groupOf(name);
+        document.getElementById('fGroup').value = g || '';
+        fillFilterCustomerOptions(name);
         document.getElementById('fCustomer').value = name;
-        document.getElementById('fGroup').value = '';
       }
       const type = document.getElementById('sumPeriodType').value;
       const value = document.getElementById('sumPeriodValue').value;
@@ -610,8 +1002,10 @@
       fillCustomerSelects();
       fillContractOptions('');
       fillSumPeriodValues();
-      onCargoChange();
+      fillKindOptions('粮食');
+      onCargoChange(true);
       syncCustomerGroup();
+      ensureWorkNos();
       renderDaily();
     });
   </script>

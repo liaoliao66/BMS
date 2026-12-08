@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>结算订单 · 经营管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>.btn-cta{background:#0f766e}.btn-cta:hover{background:#0d9488}.row-hover:hover{background:#f8fafc}</style>
+</head>
+<body class="bg-slate-50" data-page="settle-orders" data-title="结算订单">
+  <div id="app-root"></div>
+  <div id="page-main" class="hidden space-y-4">
+    <p class="text-xs text-slate-500">
+      结算<strong>依据作业单</strong>：在作业量页发起后推送到本页，系统自动算额，人工确认后对账。
+      <strong>预付款</strong>一作业单一结算单；<strong>月结</strong>按合同+自然月合并，一张结算单可含多张作业单。
+      开票 / 收款均以本结算单为依据。
+    </p>
+
+    <div class="flex flex-wrap gap-2 justify-between">
+      <div class="flex flex-wrap gap-2">
+        <select id="fStatus" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="render()">
+          <option value="">全部结算状态</option>
+          <option>待结算</option>
+          <option>已确认</option>
+        </select>
+        <select id="fPay" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="render()">
+          <option value="">全部付款方式</option>
+          <option>月结</option>
+          <option>预付款</option>
+        </select>
+        <select id="fCustomer" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="render()">
+          <option value="">全部客户</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="生产作业_作业量管理_page.html" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">去作业量发起结算</a>
+        <a href="合同收款_应收台账_page.html" class="border bg-white text-sm px-4 py-2 rounded-xl">应收台账</a>
+        <button type="button" onclick="resetDemo()" class="text-sm text-slate-500 px-2">恢复演示数据</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200"><div class="text-xs text-slate-500">结算单笔数</div><div class="text-xl font-semibold mt-1" id="kpiN">—</div></div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200"><div class="text-xs text-slate-500">确认结算合计（元）</div><div class="text-xl font-semibold mt-1" id="kpiSettle">—</div></div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200"><div class="text-xs text-slate-500">待确认</div><div class="text-xl font-semibold mt-1 text-amber-700" id="kpiWait">—</div></div>
+      <div class="bg-white rounded-2xl p-4 border border-slate-200"><div class="text-xs text-slate-500">总应收（元）</div><div class="text-xl font-semibold mt-1 text-rose-700" id="kpiAr">—</div></div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-[0_4px_12px_rgba(0,0,0,0.04)]">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[1180px]">
+          <thead class="bg-slate-50 text-slate-500 text-xs">
+            <tr>
+              <th class="px-3 py-3 text-left">作业单号</th>
+              <th class="px-3 py-3 text-left">结算单号</th>
+              <th class="px-3 py-3 text-left">结算月</th>
+              <th class="px-3 py-3 text-left">客户 / 合同</th>
+              <th class="px-3 py-3 text-left">货物</th>
+              <th class="px-3 py-3 text-right">吨位</th>
+              <th class="px-3 py-3 text-right">自动额</th>
+              <th class="px-3 py-3 text-right">确认额</th>
+              <th class="px-3 py-3 text-left">付款</th>
+              <th class="px-3 py-3 text-left">对账</th>
+              <th class="px-3 py-3 text-left">开票</th>
+              <th class="px-3 py-3 text-left">回款</th>
+              <th class="px-3 py-3 text-left">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 作业明细 + 改确认额 -->
+  <div id="modal-edit" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-edit')"></div>
+    <div class="relative bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col shadow-[0_12px_40px_rgba(0,0,0,0.12)]">
+      <div class="px-5 py-4 border-b flex justify-between">
+        <h3 class="font-semibold" id="editTitle">确认结算金额</h3>
+        <button type="button" onclick="BMS.closeModal('modal-edit')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3 text-sm">
+        <input type="hidden" id="eId" />
+        <div class="bg-slate-50 rounded-xl p-3 text-slate-600 space-y-1">
+          <div>结算单：<span id="eOrderNo" class="font-mono text-teal-800">—</span> · <span id="ePayType">—</span></div>
+          <div>客户 / 合同：<span id="eCust">—</span></div>
+          <div>自动额：<span id="eAutoShow">—</span> 元（按作业单吨×单价汇总）</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500 mb-2">依据作业单</div>
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 text-slate-500">
+                <tr>
+                  <th class="px-3 py-2 text-left">作业单号</th>
+                  <th class="px-3 py-2 text-left">业务日</th>
+                  <th class="px-3 py-2 text-left">货种</th>
+                  <th class="px-3 py-2 text-right">吨位</th>
+                  <th class="px-3 py-2 text-right">行金额</th>
+                </tr>
+              </thead>
+              <tbody id="eLines"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-600 mb-1">确认结算金额（元）*</label>
+          <input type="number" step="0.01" id="eConfirm" class="w-full border rounded-xl px-3 py-2" />
+          <p class="text-xs text-slate-400 mt-1">默认等于自动额；确认后作为对账结算金额。</p>
+        </div>
+        <div id="prepaidBlock" class="grid grid-cols-2 gap-3 hidden">
+          <div><label class="block text-slate-600 mb-1">预付金额（元）</label><input type="number" step="0.01" id="ePrepaid" class="w-full border rounded-xl px-3 py-2" readonly /></div>
+          <div><label class="block text-slate-600 mb-1">预付退补（元）</label><input type="number" step="0.01" id="eRefund" class="w-full border rounded-xl px-3 py-2" /></div>
+        </div>
+        <div><label class="block text-slate-600 mb-1">备注</label><textarea id="eRemark" class="w-full border rounded-xl px-3 py-2 h-16"></textarea></div>
+      </div>
+      <div class="px-5 py-3 border-t flex gap-2">
+        <button type="button" class="btn-cta text-white text-sm px-4 py-2 rounded-xl" onclick="saveEdit()">保存确认额</button>
+        <button type="button" class="text-sm text-slate-500" onclick="BMS.closeModal('modal-edit')">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-rec" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-rec')"></div>
+    <div class="relative bg-white rounded-2xl w-full max-w-md p-5 shadow-lg">
+      <h3 class="font-semibold mb-3">确认对账</h3>
+      <p class="text-sm text-slate-600 mb-3" id="recHint">—</p>
+      <input type="hidden" id="recId" />
+      <label class="block text-sm text-slate-600 mb-1">对结日期</label>
+      <input type="date" id="recDate" class="w-full border rounded-xl px-3 py-2 mb-4" />
+      <div class="flex gap-2">
+        <button type="button" class="btn-cta text-white text-sm px-4 py-2 rounded-xl" onclick="doReconcile()">确认对账</button>
+        <button type="button" class="text-sm text-slate-500" onclick="BMS.closeModal('modal-rec')">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-inv" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-inv')"></div>
+    <div class="relative bg-white rounded-2xl w-full max-w-md p-5">
+      <h3 class="font-semibold mb-3">按结算单开票</h3>
+      <p class="text-sm text-slate-600 mb-3" id="invHint">—</p>
+      <input type="hidden" id="invId" />
+      <div class="space-y-3 text-sm">
+        <div><label class="block text-slate-600 mb-1">发票号 *</label><input id="invNo" class="w-full border rounded-xl px-3 py-2" /></div>
+        <div><label class="block text-slate-600 mb-1">开票日期 *</label><input type="date" id="invDate" class="w-full border rounded-xl px-3 py-2" /></div>
+        <div><label class="block text-slate-600 mb-1">开票金额（元）*</label><input type="number" step="0.01" id="invAmt" class="w-full border rounded-xl px-3 py-2" /></div>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button type="button" class="btn-cta text-white text-sm px-4 py-2 rounded-xl" onclick="doInvoice()">保存开票</button>
+        <button type="button" class="text-sm text-slate-500" onclick="BMS.closeModal('modal-inv')">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-pay" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-pay')"></div>
+    <div class="relative bg-white rounded-2xl w-full max-w-md p-5">
+      <h3 class="font-semibold mb-3">按结算单回款</h3>
+      <p class="text-sm text-slate-600 mb-3" id="payHint">—</p>
+      <input type="hidden" id="payId" />
+      <div class="space-y-3 text-sm">
+        <div><label class="block text-slate-600 mb-1">回款日期 *</label><input type="date" id="payDate" class="w-full border rounded-xl px-3 py-2" /></div>
+        <div><label class="block text-slate-600 mb-1">回款金额（元）*</label><input type="number" step="0.01" id="payAmt" class="w-full border rounded-xl px-3 py-2" /></div>
+        <div id="payPrepaidWrap" class="grid grid-cols-2 gap-2">
+          <div><label class="block text-slate-600 mb-1">预付金额</label><input type="number" step="0.01" id="payPrepaid" class="w-full border rounded-xl px-3 py-2" /></div>
+          <div><label class="block text-slate-600 mb-1">退补金额</label><input type="number" step="0.01" id="payRefund" class="w-full border rounded-xl px-3 py-2" /></div>
+        </div>
+        <div><label class="block text-slate-600 mb-1">备注</label><textarea id="payRemark" class="w-full border rounded-xl px-3 py-2 h-16"></textarea></div>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button type="button" class="btn-cta text-white text-sm px-4 py-2 rounded-xl" onclick="doReceipt()">保存回款</button>
+        <button type="button" class="text-sm text-slate-500" onclick="BMS.closeModal('modal-pay')">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/fee-config.js"></script>
+  <script src="../assets/biz-data.js"></script>
+  <script src="../assets/settle-ar.js"></script>
+  <script src="../assets/common.js"></script>
+  <script>
+    BMSSettleAR.ensureSeeded();
+
+    function money(n) {
+      return (Number(n) || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function workNoCell(o) {
+      const n = BMSSettleAR.workOrderCount(o);
+      const text = o.workOrderNo || '—';
+      if (n <= 1) return '<span class="font-mono text-xs text-teal-800">' + text + '</span>';
+      const short = (o.workOrders || []).slice(0, 2).map(function (l) { return l.workOrderNo; }).join('、');
+      return '<span class="font-mono text-xs text-teal-800">' + short + (n > 2 ? '…' : '') + '</span>'
+        + '<div class="text-[10px] text-slate-400 mt-0.5">共 ' + n + ' 张作业单</div>';
+    }
+
+    function fillFilters() {
+      const custs = [];
+      BMSSettleAR.getOrders().forEach(function (o) {
+        if (custs.indexOf(o.customer) < 0) custs.push(o.customer);
+      });
+      document.getElementById('fCustomer').innerHTML = '<option value="">全部客户</option>' +
+        custs.map(function (c) { return '<option>' + c + '</option>'; }).join('');
+    }
+
+    function render() {
+      const st = document.getElementById('fStatus').value;
+      const pay = document.getElementById('fPay').value;
+      const cust = document.getElementById('fCustomer').value;
+      let rows = BMSSettleAR.getOrders();
+      if (st) rows = rows.filter(function (o) { return o.reconcileStatus === st; });
+      if (pay) rows = rows.filter(function (o) { return o.payType === pay; });
+      if (cust) rows = rows.filter(function (o) { return o.customer === cust; });
+
+      let settleSum = 0, wait = 0, ar = 0;
+      rows.forEach(function (o) {
+        const d = BMSSettleAR.derive(o);
+        settleSum += d.settleAmount;
+        if (o.reconcileStatus !== '已确认') wait += 1;
+        ar += d.arTotal;
+      });
+      document.getElementById('kpiN').textContent = rows.length;
+      document.getElementById('kpiSettle').textContent = money(settleSum);
+      document.getElementById('kpiWait').textContent = wait;
+      document.getElementById('kpiAr').textContent = money(ar);
+
+      const focus = new URLSearchParams(location.search).get('focus');
+
+      document.getElementById('tbody').innerHTML = rows.map(function (o) {
+        const d = BMSSettleAR.derive(o);
+        const recBadge = o.reconcileStatus === '已确认'
+          ? '<span class="text-emerald-700 text-xs">已确认</span>'
+          : '<span class="text-amber-700 text-xs">待结算</span>';
+        const invBadge = o.invoiceStatus === '已开票'
+          ? '<span class="text-xs text-violet-700">已开票<br/>' + money(o.invoiceAmount) + '</span>'
+          : '<span class="text-xs text-slate-400">未开票</span>';
+        const payBadge = '<span class="text-xs">' + d.receiptStatus + '<br/>' + money(o.receiptAmount || 0) + '</span>';
+        const hl = focus && focus === o.id ? ' bg-teal-50/60' : '';
+        return '<tr class="border-t row-hover align-top' + hl + '" id="row-' + o.id + '">' +
+          '<td class="px-3 py-3">' + workNoCell(o) + '</td>' +
+          '<td class="px-3 py-3 font-mono text-xs">' + o.orderNo + '</td>' +
+          '<td class="px-3 py-3 text-xs whitespace-nowrap">' + (o.bizMonth || '—') + '<div class="text-slate-400">' + (o.bizDate || '') + '</div></td>' +
+          '<td class="px-3 py-3"><div class="font-medium">' + o.customer + '</div><div class="text-xs text-slate-500">' + o.contractCode + '</div></td>' +
+          '<td class="px-3 py-3 text-xs">' + o.cargo + ' · ' + o.kind + '<div class="text-slate-400">' + o.ieType + '</div></td>' +
+          '<td class="px-3 py-3 text-right text-xs">' + money(o.settleTon) + '</td>' +
+          '<td class="px-3 py-3 text-right text-xs text-slate-500">' + money(o.autoAmount) + '</td>' +
+          '<td class="px-3 py-3 text-right text-xs font-medium">' + money(o.confirmAmount) + '</td>' +
+          '<td class="px-3 py-3 text-xs">' + o.payType + '</td>' +
+          '<td class="px-3 py-3">' + recBadge + (o.reconcileDate ? '<div class="text-[10px] text-slate-400">' + o.reconcileDate + '</div>' : '') + '</td>' +
+          '<td class="px-3 py-3">' + invBadge + '</td>' +
+          '<td class="px-3 py-3">' + payBadge + '</td>' +
+          '<td class="px-3 py-3 text-xs space-y-1 whitespace-nowrap">' +
+            (o.reconcileStatus !== '已确认' ? '<button class="text-teal-700 hover:underline block" onclick="openEdit(\'' + o.id + '\')">确认金额</button>' : '') +
+            (o.reconcileStatus !== '已确认' ? '<button class="text-teal-700 hover:underline block" onclick="openRec(\'' + o.id + '\')">对账</button>' : '') +
+            (o.reconcileStatus === '已确认' && o.invoiceStatus !== '已开票' ? '<button class="text-teal-700 hover:underline block" onclick="openInv(\'' + o.id + '\')">开票</button>' : '') +
+            (o.reconcileStatus === '已确认' ? '<button class="text-teal-700 hover:underline block" onclick="openPay(\'' + o.id + '\')">回款</button>' : '') +
+            '<button class="text-slate-500 hover:underline block" onclick="openEdit(\'' + o.id + '\')">查看作业单</button>' +
+          '</td></tr>';
+      }).join('') || '<tr><td colspan="13" class="px-4 py-10 text-center text-slate-400">暂无结算单。请到「作业量管理」按作业单发起结算。</td></tr>';
+
+      if (focus) {
+        const el = document.getElementById('row-' + focus);
+        if (el) setTimeout(function () { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 80);
+      }
+    }
+
+    function openEdit(id) {
+      const o = BMSSettleAR.getOrders().find(function (x) { return x.id === id; });
+      if (!o) return;
+      document.getElementById('editTitle').textContent = o.reconcileStatus === '已确认' ? '查看结算 · ' + o.orderNo : '确认结算金额 · ' + o.orderNo;
+      document.getElementById('eId').value = o.id;
+      document.getElementById('eOrderNo').textContent = o.orderNo;
+      document.getElementById('ePayType').textContent = o.payType;
+      document.getElementById('eCust').textContent = o.customer + ' / ' + o.contractCode;
+      document.getElementById('eAutoShow').textContent = money(o.autoAmount);
+      document.getElementById('eConfirm').value = o.confirmAmount;
+      document.getElementById('eConfirm').disabled = o.reconcileStatus === '已确认';
+      document.getElementById('ePrepaid').value = o.prepaidAmount || 0;
+      document.getElementById('eRefund').value = o.prepaidRefund || 0;
+      document.getElementById('eRemark').value = o.remark || '';
+      document.getElementById('prepaidBlock').classList.toggle('hidden', o.payType !== '预付款');
+      const lines = o.workOrders || [];
+      document.getElementById('eLines').innerHTML = lines.map(function (l) {
+        return '<tr class="border-t"><td class="px-3 py-2 font-mono">' + (l.workOrderNo || '—') + '</td>'
+          + '<td class="px-3 py-2">' + (l.bizDate || '—') + '</td>'
+          + '<td class="px-3 py-2">' + (l.kind || l.cargo || '—') + '</td>'
+          + '<td class="px-3 py-2 text-right">' + money(l.settleTon) + '</td>'
+          + '<td class="px-3 py-2 text-right">' + money(l.lineAmount) + '</td></tr>';
+      }).join('') || '<tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">无作业单明细</td></tr>';
+      BMS.openModal('modal-edit');
+    }
+
+    function saveEdit() {
+      const id = document.getElementById('eId').value;
+      const amt = document.getElementById('eConfirm').value;
+      const r = BMSSettleAR.updateConfirmAmount(id, amt);
+      if (!r.ok) { BMS.toast(r.reason, 'warn'); return; }
+      const list = BMSSettleAR.getOrders();
+      const o = list.find(function (x) { return x.id === id; });
+      if (o) {
+        o.prepaidRefund = Number(document.getElementById('eRefund').value) || 0;
+        o.remark = document.getElementById('eRemark').value || '';
+        BMSSettleAR.saveOrders(list);
+      }
+      BMS.closeModal('modal-edit');
+      BMS.toast('确认额已保存，可继续对账');
+      render();
+    }
+
+    function openRec(id) {
+      const o = BMSSettleAR.getOrders().find(function (x) { return x.id === id; });
+      if (!o) return;
+      document.getElementById('recId').value = id;
+      document.getElementById('recHint').textContent = o.orderNo + ' · 作业单 ' + (o.workOrderNo || '—') + ' · 确认额 ' + money(o.confirmAmount) + ' 元将对账锁定';
+      document.getElementById('recDate').value = o.reconcileDate || new Date().toISOString().slice(0, 10);
+      BMS.openModal('modal-rec');
+    }
+    function doReconcile() {
+      const r = BMSSettleAR.reconcile(document.getElementById('recId').value, document.getElementById('recDate').value);
+      if (!r.ok) { BMS.toast(r.reason, 'warn'); return; }
+      BMS.closeModal('modal-rec');
+      BMS.toast('对账已确认，可开票 / 收款');
+      render();
+    }
+
+    function openInv(id) {
+      const o = BMSSettleAR.getOrders().find(function (x) { return x.id === id; });
+      if (!o) return;
+      document.getElementById('invId').value = id;
+      document.getElementById('invHint').textContent = o.orderNo + ' · 作业单 ' + (o.workOrderNo || '—') + ' · 结算 ' + money(o.confirmAmount) + ' 元';
+      document.getElementById('invNo').value = 'FP-' + o.orderNo;
+      document.getElementById('invDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('invAmt').value = o.confirmAmount;
+      BMS.openModal('modal-inv');
+    }
+    function doInvoice() {
+      const r = BMSSettleAR.invoice(document.getElementById('invId').value, {
+        no: document.getElementById('invNo').value,
+        date: document.getElementById('invDate').value,
+        amount: document.getElementById('invAmt').value,
+      });
+      if (!r.ok) { BMS.toast(r.reason, 'warn'); return; }
+      BMS.closeModal('modal-inv');
+      BMS.toast('开票已挂到该结算单');
+      render();
+    }
+
+    function openPay(id) {
+      const o = BMSSettleAR.getOrders().find(function (x) { return x.id === id; });
+      if (!o) return;
+      document.getElementById('payId').value = id;
+      document.getElementById('payHint').textContent = o.orderNo + ' · 作业单 ' + (o.workOrderNo || '—') + ' · ' + o.payType;
+      document.getElementById('payDate').value = o.receiptDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('payAmt').value = o.receiptAmount || o.confirmAmount;
+      document.getElementById('payPrepaid').value = o.prepaidAmount || 0;
+      document.getElementById('payRefund').value = o.prepaidRefund || 0;
+      document.getElementById('payRemark').value = o.remark || '';
+      document.getElementById('payPrepaidWrap').classList.toggle('hidden', o.payType !== '预付款');
+      BMS.openModal('modal-pay');
+    }
+    function doReceipt() {
+      const r = BMSSettleAR.receipt(document.getElementById('payId').value, {
+        date: document.getElementById('payDate').value,
+        amount: document.getElementById('payAmt').value,
+        prepaidAmount: document.getElementById('payPrepaid').value,
+        prepaidRefund: document.getElementById('payRefund').value,
+        remark: document.getElementById('payRemark').value,
+      });
+      if (!r.ok) { BMS.toast(r.reason, 'warn'); return; }
+      BMS.closeModal('modal-pay');
+      BMS.toast('回款已挂到该结算单');
+      render();
+    }
+
+    function resetDemo() {
+      BMSSettleAR.resetDemo();
+      fillFilters();
+      render();
+      BMS.toast('已恢复演示数据');
+    }
+
+    fillFilters();
+    render();
+  </script>
+</body>
+</html>

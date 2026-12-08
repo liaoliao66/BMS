@@ -119,6 +119,7 @@
           <td class="px-5 py-3 space-x-2">
             <button type="button" class="hover:text-teal-700" onclick="openUnitForm('${u.code}')">编辑</button>
             <button type="button" class="hover:text-teal-700" onclick="toggleUnit('${u.code}')">${u.status === '启用' ? '停用' : '启用'}</button>
+            <button type="button" class="text-rose-600 hover:underline" onclick="deleteUnit('${u.code}')">删除</button>
           </td>
         </tr>`).join('') || `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">暂无数据</td></tr>`;
       document.getElementById('unitCount').textContent = '共 ' + list.length + ' 条';
@@ -164,6 +165,16 @@
       units = units.map((u) => u.code === code ? { ...u, status: u.status === '启用' ? '停用' : '启用' } : u);
       BMSFeeConfig.saveUnits(units);
       BMS.toast('状态已更新');
+      render();
+    }
+
+    function deleteUnit(code) {
+      const u = units.find((x) => x.code === code);
+      if (!u) return;
+      if (!confirm('确认删除计量单位「' + u.name + '」（' + code + '）？')) return;
+      units = units.filter((x) => x.code !== code);
+      BMSFeeConfig.saveUnits(units);
+      BMS.toast('计量单位已删除');
       render();
     }
 

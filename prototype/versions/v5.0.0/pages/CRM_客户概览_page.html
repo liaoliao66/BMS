@@ -88,15 +88,30 @@
       </div>
       <table class="w-full text-sm">
         <thead class="text-slate-500 border-b"><tr><th class="text-left py-2 font-medium">时间</th><th class="text-left py-2 font-medium">客户</th><th class="text-left py-2 font-medium">方式</th><th class="text-left py-2 font-medium">内容摘要</th><th class="text-left py-2 font-medium">负责人</th></tr></thead>
-        <tbody class="divide-y divide-slate-50">
-          <tr class="hover:bg-slate-50 cursor-pointer" onclick="location.href='CRM_客户列表_page.html?modal=customer-detail'"><td class="py-3">08-27 14:30</td><td>宝钢股份</td><td><span class="px-2 py-0.5 bg-slate-100 rounded text-xs">拜访</span></td><td class="text-slate-600 max-w-xs truncate">讨论 Q4 铁矿卸船量及铁水联运比例调整…</td><td>张明</td></tr>
-          <tr class="hover:bg-slate-50 cursor-pointer" onclick="location.href='CRM_客户列表_page.html?modal=customer-detail'"><td class="py-3">08-26 10:15</td><td>首钢集团</td><td><span class="px-2 py-0.5 bg-slate-100 rounded text-xs">电话</span></td><td class="text-slate-600 max-w-xs truncate">确认堆存费免费天数及装卸单价…</td><td>李华</td></tr>
-          <tr class="hover:bg-slate-50 cursor-pointer" onclick="location.href='CRM_客户列表_page.html?modal=customer-detail'"><td class="py-3">08-25 16:00</td><td>中远海运</td><td><span class="px-2 py-0.5 bg-slate-100 rounded text-xs">会议</span></td><td class="text-slate-600 max-w-xs truncate">年度框架合同续签商务条款初步沟通…</td><td>王芳</td></tr>
-        </tbody>
+        <tbody id="overviewTalkBody" class="divide-y divide-slate-50"></tbody>
       </table>
     </div>
   </div>
+  <script src="../assets/biz-data.js"></script>
   <script src="../assets/crm-modals.js"></script>
   <script src="../assets/common.js"></script>
+  <script>
+    BMSBizData.ensureSeeded();
+    (function () {
+      const talks = BMSBizData.getTalks().slice().sort(function (a, b) {
+        return String(b.time).localeCompare(String(a.time));
+      }).slice(0, 5);
+      const body = document.getElementById('overviewTalkBody');
+      if (!body) return;
+      body.innerHTML = talks.map(function (t) {
+        const time = String(t.time || '').replace('T', ' ').slice(5, 16);
+        return '<tr class="hover:bg-slate-50 cursor-pointer" onclick="location.href=\'CRM_洽谈列表_page.html?customer=' +
+          encodeURIComponent(t.customer) + '\'"><td class="py-3">' + time + '</td><td>' + t.customer +
+          '</td><td><span class="px-2 py-0.5 bg-slate-100 rounded text-xs">' + (t.method || '') +
+          '</span></td><td class="text-slate-600 max-w-xs truncate">' + (t.content || '') +
+          '</td><td>' + (t.owner || '') + '</td></tr>';
+      }).join('') || '<tr><td colspan="5" class="py-6 text-center text-slate-400">暂无洽谈</td></tr>';
+    })();
+  </script>
 </body>
 </html>

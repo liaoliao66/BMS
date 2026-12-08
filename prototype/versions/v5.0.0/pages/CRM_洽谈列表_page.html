@@ -6,83 +6,514 @@
   <title>洽谈记录 · 经营管理系统</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <style>body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f8fafc; }</style>
+  <style>
+    .btn-cta { background:#0f766e }
+    .btn-cta:hover { background:#0d9488 }
+    [data-modal].hidden { display: none !important; pointer-events: none !important; }
+    [data-modal].flex { display: flex !important; }
+    [data-modal] { z-index: 200; }
+    .cust-dd { max-height: 220px; overflow-y: auto; }
+    .cust-dd button:hover, .cust-dd button.active { background: #f0fdfa; }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800" data-page="crm-talks" data-title="洽谈记录">
   <div id="app-root"></div>
   <div id="page-main">
     <header class="flex justify-between items-center mb-6">
-      <div><h1 class="text-2xl font-bold">洽谈记录</h1><p class="text-slate-500 text-sm mt-1">PC 端录入 · 共 312 条</p></div>
-      <button type="button" onclick="CRM_MODALS.talkCreate()" class="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-sm font-medium active:scale-95"><i class="fa-solid fa-plus mr-2"></i>新建洽谈</button>
+      <div>
+        <h1 class="text-2xl font-bold">洽谈记录</h1>
+        <p class="text-slate-500 text-sm mt-1" id="headerSub">支持新建 / 编辑 / 删除；客户可搜简称与全称</p>
+      </div>
+      <button type="button" onclick="openTalkForm()" class="px-4 py-2.5 btn-cta text-white rounded-xl text-sm font-medium">
+        <i class="fa-solid fa-plus mr-2"></i>新建洽谈
+      </button>
     </header>
+
+    <div class="bg-white rounded-2xl p-4 mb-4 shadow-sm border border-slate-100 flex flex-wrap gap-3 items-end">
+      <div>
+        <label class="text-xs text-slate-500 block mb-1">客户</label>
+        <select id="fCustomer" class="border border-slate-200 rounded-xl px-3 py-2 text-sm w-56"></select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-500 block mb-1">方式</label>
+        <select id="fMethod" class="border border-slate-200 rounded-xl px-3 py-2 text-sm w-32">
+          <option value="">全部</option><option>拜访</option><option>电话</option><option>会议</option><option>邮件</option>
+        </select>
+      </div>
+      <button type="button" onclick="renderTalks()" class="px-4 py-2 bg-slate-800 text-white rounded-xl text-sm">查询</button>
+      <button type="button" onclick="resetFilter()" class="px-4 py-2 border border-slate-200 rounded-xl text-sm">重置</button>
+    </div>
 
     <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
       <table class="w-full text-sm">
-        <thead class="bg-slate-50 text-slate-600"><tr>
-          <th class="px-4 py-3 text-left font-medium">洽谈时间</th>
-          <th class="px-4 py-3 text-left font-medium">客户</th>
-          <th class="px-4 py-3 text-left font-medium">方式</th>
-          <th class="px-4 py-3 text-left font-medium">洽谈内容</th>
-          <th class="px-4 py-3 text-left font-medium">下次计划</th>
-          <th class="px-4 py-3 text-left font-medium">负责人</th>
-        </tr></thead>
-        <tbody class="divide-y divide-slate-100">
-          <tr class="hover:bg-slate-50 cursor-pointer" onclick="CRM_MODALS.talkDetail()">
-            <td class="px-4 py-3">2026-08-27 14:30</td>
-            <td class="px-4 py-3 text-teal-700">宝钢股份</td>
-            <td class="px-4 py-3"><span class="px-2 py-0.5 bg-slate-100 rounded text-xs">拜访</span></td>
-            <td class="px-4 py-3 text-slate-600 max-w-md truncate">讨论 Q4 铁矿卸船量及铁水联运比例调整…</td>
-            <td class="px-4 py-3">2026-09-03</td>
-            <td class="px-4 py-3">张明</td>
+        <thead class="bg-slate-50 text-slate-600">
+          <tr>
+            <th class="px-4 py-3 text-left font-medium">洽谈时间</th>
+            <th class="px-4 py-3 text-left font-medium">客户简称</th>
+            <th class="px-4 py-3 text-left font-medium">方式</th>
+            <th class="px-4 py-3 text-left font-medium">洽谈内容</th>
+            <th class="px-4 py-3 text-left font-medium">下次计划</th>
+            <th class="px-4 py-3 text-left font-medium">负责人</th>
+            <th class="px-4 py-3 text-left font-medium">操作</th>
           </tr>
-          <tr class="hover:bg-slate-50 cursor-pointer" onclick="CRM_MODALS.talkDetail()">
-            <td class="px-4 py-3">2026-08-26 10:15</td>
-            <td class="px-4 py-3 text-teal-700">首钢集团</td>
-            <td class="px-4 py-3"><span class="px-2 py-0.5 bg-slate-100 rounded text-xs">电话</span></td>
-            <td class="px-4 py-3 text-slate-600 max-w-md truncate">确认合同续签中堆存费计费标准…</td>
-            <td class="px-4 py-3">—</td>
-            <td class="px-4 py-3">李华</td>
-          </tr>
-        </tbody>
+        </thead>
+        <tbody id="talkBody" class="divide-y divide-slate-100"></tbody>
       </table>
+      <div class="px-4 py-3 border-t text-sm text-slate-500" id="talkFoot">共 0 条</div>
     </div>
   </div>
 
-  <template id="tpl-talk-create">
-    <div class="space-y-4">
-      <div class="crm-field"><label class="crm-label">关联客户 <span class="crm-req">*</span></label><select id="modal-talk-customer"><option selected>宝钢股份有限公司</option><option>首钢集团有限公司</option></select></div>
-      <div class="grid grid-cols-2 gap-4">
-        <div class="crm-field"><label class="crm-label">洽谈方式</label><select><option>拜访</option><option>电话</option><option>会议</option><option>邮件</option></select></div>
-        <div class="crm-field"><label class="crm-label">洽谈时间</label><input type="datetime-local" value="2026-08-27T14:30"></div>
+  <div id="modal-talk-form" data-modal class="fixed inset-0 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-talk-form')"></div>
+    <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div class="shrink-0 px-6 py-4 border-b flex justify-between">
+        <h3 class="text-lg font-semibold" id="talkFormTitle">新建洽谈</h3>
+        <button type="button" onclick="BMS.closeModal('modal-talk-form')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
       </div>
-      <div class="crm-field"><label class="crm-label">洽谈内容 <span class="crm-req">*</span></label><textarea rows="5" placeholder="记录本次沟通要点…"></textarea></div>
-      <div class="crm-field"><label class="crm-label">下次洽谈计划</label><input type="date"></div>
-      <div class="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center text-slate-500 text-xs"><i class="fa-solid fa-cloud-arrow-up text-lg block mb-1 text-slate-400"></i>上传附件（会议纪要等）</div>
-    </div>
-  </template>
+      <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4 text-sm">
+        <input type="hidden" id="tId" />
+        <div class="relative">
+          <label class="block text-xs text-slate-500 mb-1">关联客户 <span class="text-red-500">*</span></label>
+          <input type="hidden" id="tCustomer" />
+          <input id="tCustomerSearch" type="text" autocomplete="off" placeholder="搜索简称或全称"
+            class="w-full border border-slate-200 rounded-xl px-3 py-2.5 outline-none focus:ring-2 focus:ring-teal-500"
+            onfocus="showCustomerDropdown()" oninput="filterCustomerDropdown()" />
+          <div id="tCustomerDropdown" class="cust-dd absolute z-10 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg hidden"></div>
+          <p class="text-xs text-slate-400 mt-1" id="tCustomerHint">展示格式：简称（全称）</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">洽谈方式</label>
+            <select id="tMethod" class="w-full border border-slate-200 rounded-xl px-3 py-2.5"><option>拜访</option><option>电话</option><option>会议</option><option>邮件</option></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">洽谈时间</label>
+            <input type="datetime-local" id="tTime" class="w-full border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">洽谈内容 <span class="text-red-500">*</span></label>
+          <textarea id="tContent" rows="4" class="w-full border border-slate-200 rounded-xl px-3 py-2.5" placeholder="记录本次沟通要点…"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">下次洽谈计划</label>
+            <input type="date" id="tNext" class="w-full border border-slate-200 rounded-xl px-3 py-2.5" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">负责人</label>
+            <input id="tOwner" class="w-full border border-slate-200 rounded-xl px-3 py-2.5" placeholder="如 张明" />
+          </div>
+        </div>
 
-  <template id="tpl-talk-detail">
-    <div class="space-y-4">
-      <div class="flex gap-4 text-sm"><span class="px-2 py-0.5 bg-slate-100 rounded">拜访</span><span class="text-slate-500">2026-08-27 14:30</span><span class="text-slate-500">张明</span></div>
-      <div class="p-4 bg-slate-50 rounded-xl"><p class="text-xs text-slate-500 mb-1">关联客户</p><p class="font-medium text-teal-700">宝钢股份有限公司</p></div>
-      <div><p class="text-xs text-slate-500 mb-1">洽谈内容</p><p class="leading-relaxed">讨论 Q4 铁矿卸船量及铁水联运比例调整，客户希望堆存免费天数延长至 7 天。已记录待内部评估后回复。</p></div>
-      <div><p class="text-xs text-slate-500 mb-1">下次洽谈计划</p><p class="font-medium">2026-09-03</p></div>
+        <div class="border-t pt-4 space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs text-slate-500">图片（jpg / png / webp，单张 ≤5MB，最多 5 张）</label>
+              <label class="text-xs text-teal-700 hover:underline cursor-pointer">
+                上传图片
+                <input type="file" id="tImageInput" class="hidden" accept="image/jpeg,image/png,image/webp" multiple />
+              </label>
+            </div>
+            <div id="tImageList" class="flex flex-wrap gap-2 min-h-[2.5rem]"></div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs text-slate-500">附件（单文件 ≤10MB，最多 3 个）</label>
+              <label class="text-xs text-teal-700 hover:underline cursor-pointer">
+                上传附件
+                <input type="file" id="tFileInput" class="hidden" multiple />
+              </label>
+            </div>
+            <div id="tFileList" class="space-y-1.5 min-h-[1.5rem]"></div>
+          </div>
+        </div>
+      </div>
+      <div class="shrink-0 px-6 py-4 border-t flex gap-2">
+        <button type="button" onclick="saveTalk()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存</button>
+        <button type="button" onclick="BMS.closeModal('modal-talk-form')" class="text-sm text-slate-500 px-3">取消</button>
+      </div>
     </div>
-  </template>
+  </div>
 
+  <div id="modal-talk-detail" data-modal class="fixed inset-0 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-talk-detail')"></div>
+    <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
+      <div class="shrink-0 px-6 py-4 border-b flex justify-between items-start">
+        <h3 class="text-lg font-semibold">洽谈详情</h3>
+        <button type="button" onclick="BMS.closeModal('modal-talk-detail')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+      </div>
+      <div id="talkDetailBody" class="flex-1 overflow-y-auto px-6 py-5 text-sm space-y-3"></div>
+      <div class="shrink-0 px-6 py-4 border-t flex gap-2">
+        <button type="button" id="btnTalkEdit" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">编辑</button>
+        <button type="button" onclick="BMS.closeModal('modal-talk-detail')" class="text-sm text-slate-500 px-3">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/biz-data.js"></script>
   <script src="../assets/crm-modals.js"></script>
   <script src="../assets/common.js"></script>
   <script>
+    BMSBizData.ensureSeeded();
+    var editingTalkId = '';
+    var detailTalkId = '';
+    var formImages = [];
+    var formFiles = [];
+    var IMG_MAX = 5;
+    var IMG_SIZE = 5 * 1024 * 1024;
+    var FILE_MAX = 3;
+    var FILE_SIZE = 10 * 1024 * 1024;
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function enabledCustomers() {
+      return BMSBizData.getCustomers().filter(function (c) { return c.enabled === '启用'; });
+    }
+
+    function custLabel(c) {
+      if (!c) return '—';
+      var short = c.shortName || '—';
+      return short + '（' + (c.name || '') + '）';
+    }
+
+    function shortOf(customerName) {
+      var c = BMSBizData.findCustomer(customerName);
+      return (c && c.shortName) ? c.shortName : (customerName || '—');
+    }
+
+    function fillFilterCustomers() {
+      var list = enabledCustomers();
+      document.getElementById('fCustomer').innerHTML = '<option value="">全部客户</option>' +
+        list.map(function (c) {
+          return '<option value="' + esc(c.name) + '">' + esc(custLabel(c)) + '</option>';
+        }).join('');
+    }
+
+    function filterCustomerDropdown() {
+      var q = (document.getElementById('tCustomerSearch').value || '').trim().toLowerCase();
+      var box = document.getElementById('tCustomerDropdown');
+      var list = enabledCustomers().filter(function (c) {
+        if (!q) return true;
+        return (c.shortName || '').toLowerCase().indexOf(q) >= 0 || (c.name || '').toLowerCase().indexOf(q) >= 0;
+      });
+      if (!list.length) {
+        box.innerHTML = '<p class="px-3 py-3 text-xs text-slate-400">无匹配客户</p>';
+        box.classList.remove('hidden');
+        return;
+      }
+      box.innerHTML = list.map(function (c) {
+        return '<button type="button" class="w-full text-left px-3 py-2 text-sm" data-name="' + esc(c.name) + '" data-label="' + esc(custLabel(c)) + '">' +
+          '<span class="font-medium text-slate-800">' + esc(c.shortName || '—') + '</span>' +
+          '<span class="text-slate-400 ml-1 text-xs">' + esc(c.name) + '</span></button>';
+      }).join('');
+      box.classList.remove('hidden');
+    }
+
+    function showCustomerDropdown() {
+      filterCustomerDropdown();
+    }
+
+    function hideCustomerDropdownSoon() {
+      setTimeout(function () {
+        document.getElementById('tCustomerDropdown').classList.add('hidden');
+      }, 180);
+    }
+
+    function setSelectedCustomer(name, label) {
+      document.getElementById('tCustomer').value = name || '';
+      document.getElementById('tCustomerSearch').value = label || (name ? custLabel(BMSBizData.findCustomer(name)) : '');
+      document.getElementById('tCustomerDropdown').classList.add('hidden');
+    }
+
+    document.getElementById('tCustomerDropdown').addEventListener('mousedown', function (ev) {
+      var btn = ev.target.closest('button[data-name]');
+      if (!btn) return;
+      ev.preventDefault();
+      setSelectedCustomer(btn.getAttribute('data-name'), btn.getAttribute('data-label'));
+    });
+    document.getElementById('tCustomerSearch').addEventListener('blur', hideCustomerDropdownSoon);
+
+    function formatSize(n) {
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      return (n / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function renderFormImages() {
+      var box = document.getElementById('tImageList');
+      if (!formImages.length) {
+        box.innerHTML = '<span class="text-xs text-slate-400">暂无图片</span>';
+        return;
+      }
+      box.innerHTML = formImages.map(function (img, i) {
+        return '<div class="relative w-16 h-16 rounded-lg overflow-hidden border border-slate-200 bg-slate-50">' +
+          '<img src="' + img.dataUrl + '" alt="" class="w-full h-full object-cover" />' +
+          '<button type="button" class="absolute top-0 right-0 bg-slate-900/60 text-white text-[10px] w-5 h-5" data-rm-img="' + i + '">×</button></div>';
+      }).join('');
+    }
+
+    function renderFormFiles() {
+      var box = document.getElementById('tFileList');
+      if (!formFiles.length) {
+        box.innerHTML = '<span class="text-xs text-slate-400">暂无附件</span>';
+        return;
+      }
+      box.innerHTML = formFiles.map(function (f, i) {
+        return '<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-50 rounded-lg border border-slate-100">' +
+          '<div class="min-w-0"><p class="truncate text-xs font-medium">' + esc(f.name) + '</p>' +
+          '<p class="text-[11px] text-slate-400">' + formatSize(f.size || 0) + '</p></div>' +
+          '<button type="button" class="text-xs text-rose-600 shrink-0" data-rm-file="' + i + '">移除</button></div>';
+      }).join('');
+    }
+
+    document.getElementById('tImageList').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-rm-img]');
+      if (!btn) return;
+      formImages.splice(Number(btn.getAttribute('data-rm-img')), 1);
+      renderFormImages();
+    });
+    document.getElementById('tFileList').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-rm-file]');
+      if (!btn) return;
+      formFiles.splice(Number(btn.getAttribute('data-rm-file')), 1);
+      renderFormFiles();
+    });
+
+    function readAsDataUrl(file) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function () { resolve(reader.result); };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('tImageInput').addEventListener('change', async function (ev) {
+      var files = Array.from(ev.target.files || []);
+      ev.target.value = '';
+      for (var i = 0; i < files.length; i++) {
+        var file = files[i];
+        if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) {
+          showToast('仅支持 jpg / png / webp 图片', 'error');
+          continue;
+        }
+        if (file.size > IMG_SIZE) {
+          showToast('图片「' + file.name + '」超过 5MB', 'error');
+          continue;
+        }
+        if (formImages.length >= IMG_MAX) {
+          showToast('图片最多 5 张', 'error');
+          break;
+        }
+        var dataUrl = await readAsDataUrl(file);
+        formImages.push({ id: 'IMG_' + Date.now() + '_' + i, name: file.name, size: file.size, type: file.type, dataUrl: dataUrl });
+      }
+      renderFormImages();
+    });
+
+    document.getElementById('tFileInput').addEventListener('change', async function (ev) {
+      var files = Array.from(ev.target.files || []);
+      ev.target.value = '';
+      for (var i = 0; i < files.length; i++) {
+        var file = files[i];
+        if (file.size > FILE_SIZE) {
+          showToast('附件「' + file.name + '」超过 10MB', 'error');
+          continue;
+        }
+        if (formFiles.length >= FILE_MAX) {
+          showToast('附件最多 3 个', 'error');
+          break;
+        }
+        var dataUrl = await readAsDataUrl(file);
+        formFiles.push({ id: 'FILE_' + Date.now() + '_' + i, name: file.name, size: file.size, type: file.type || 'application/octet-stream', dataUrl: dataUrl });
+      }
+      renderFormFiles();
+    });
+
+    function filtered() {
+      var cust = document.getElementById('fCustomer').value;
+      var method = document.getElementById('fMethod').value;
+      return BMSBizData.getTalks().filter(function (t) {
+        if (cust && t.customer !== cust) return false;
+        if (method && t.method !== method) return false;
+        return true;
+      }).slice().sort(function (a, b) {
+        return String(b.time).localeCompare(String(a.time));
+      });
+    }
+
+    function renderTalks() {
+      var rows = filtered();
+      document.getElementById('talkBody').innerHTML = rows.map(function (t) {
+        var timeText = String(t.time || '').replace('T', ' ');
+        var short = shortOf(t.customer);
+        return '<tr class="hover:bg-slate-50">' +
+          '<td class="px-4 py-3 whitespace-nowrap">' + esc(timeText || '—') + '</td>' +
+          '<td class="px-4 py-3"><span class="text-teal-700 font-medium" title="' + esc(t.customer || '') + '">' + esc(short) + '</span></td>' +
+          '<td class="px-4 py-3"><span class="px-2 py-0.5 bg-slate-100 rounded text-xs">' + esc(t.method || '—') + '</span></td>' +
+          '<td class="px-4 py-3 text-slate-600 max-w-md truncate" title="' + esc(t.content || '') + '">' + esc(t.content || '—') + '</td>' +
+          '<td class="px-4 py-3">' + esc(t.nextPlan || '—') + '</td>' +
+          '<td class="px-4 py-3">' + esc(t.owner || '—') + '</td>' +
+          '<td class="px-4 py-3 space-x-2 whitespace-nowrap">' +
+          '<button type="button" class="text-teal-700 hover:underline" onclick="openTalkDetail(\'' + t.id + '\')">详情</button>' +
+          '<button type="button" class="text-slate-600 hover:underline" onclick="openTalkForm(\'' + t.id + '\')">编辑</button>' +
+          '<button type="button" class="text-rose-600 hover:underline" onclick="deleteTalk(\'' + t.id + '\')">删除</button>' +
+          '</td></tr>';
+      }).join('') || '<tr><td colspan="7" class="px-4 py-10 text-center text-slate-400">暂无洽谈记录</td></tr>';
+      document.getElementById('talkFoot').textContent = '共 ' + rows.length + ' 条 · 图片/附件仅在详情与编辑中查看';
+      document.getElementById('headerSub').textContent = '共 ' + BMSBizData.getTalks().length + ' 条 · 支持新建 / 编辑 / 删除';
+    }
+
+    function resetFilter() {
+      document.getElementById('fCustomer').value = '';
+      document.getElementById('fMethod').value = '';
+      renderTalks();
+    }
+
+    function openTalkForm(id) {
+      editingTalkId = id || '';
+      fillFilterCustomers();
+      document.getElementById('talkFormTitle').textContent = id ? '编辑洽谈' : '新建洽谈';
+      document.getElementById('tId').value = '';
+      setSelectedCustomer('', '');
+      document.getElementById('tMethod').value = '拜访';
+      document.getElementById('tTime').value = new Date().toISOString().slice(0, 16);
+      document.getElementById('tContent').value = '';
+      document.getElementById('tNext').value = '';
+      document.getElementById('tOwner').value = '';
+      formImages = [];
+      formFiles = [];
+      var preset = new URLSearchParams(location.search).get('customer');
+      if (preset && !id) {
+        var pc = BMSBizData.findCustomer(preset);
+        if (pc) setSelectedCustomer(pc.name, custLabel(pc));
+        else setSelectedCustomer(preset, preset);
+      }
+      if (id) {
+        var t = BMSBizData.getTalks().find(function (x) { return x.id === id; });
+        if (!t) { showToast('洽谈不存在', 'error'); return; }
+        document.getElementById('tId').value = t.id;
+        var tc = BMSBizData.findCustomer(t.customer);
+        setSelectedCustomer(t.customer, tc ? custLabel(tc) : t.customer);
+        document.getElementById('tMethod').value = t.method || '拜访';
+        document.getElementById('tTime').value = String(t.time || '').slice(0, 16);
+        document.getElementById('tContent').value = t.content || '';
+        document.getElementById('tNext').value = t.nextPlan || '';
+        document.getElementById('tOwner').value = t.owner || '';
+        formImages = (t.images || []).slice();
+        formFiles = (t.files || []).slice();
+      }
+      renderFormImages();
+      renderFormFiles();
+      BMS.openModal('modal-talk-form');
+    }
+
+    function saveTalk() {
+      var payload = {
+        id: document.getElementById('tId').value || undefined,
+        customer: document.getElementById('tCustomer').value,
+        method: document.getElementById('tMethod').value,
+        time: document.getElementById('tTime').value,
+        content: (document.getElementById('tContent').value || '').trim(),
+        nextPlan: document.getElementById('tNext').value,
+        owner: (document.getElementById('tOwner').value || '').trim(),
+        images: formImages.slice(),
+        files: formFiles.slice(),
+      };
+      if (!payload.customer) { showToast('请搜索并选择关联客户', 'error'); return; }
+      var r = BMSBizData.upsertTalk(payload);
+      if (!r.ok) { showToast(r.reason, 'error'); return; }
+      BMS.closeModal('modal-talk-form');
+      renderTalks();
+      showToast(r.mode === 'create' ? '洽谈已新建' : '洽谈已更新');
+    }
+
+    function openTalkDetail(id) {
+      var t = BMSBizData.getTalks().find(function (x) { return x.id === id; });
+      if (!t) return;
+      detailTalkId = id;
+      var c = BMSBizData.findCustomer(t.customer);
+      var imgs = t.images || [];
+      var files = t.files || [];
+      document.getElementById('talkDetailBody').innerHTML =
+        '<div class="flex gap-2 text-xs flex-wrap"><span class="px-2 py-0.5 bg-slate-100 rounded">' + esc(t.method || '') + '</span>' +
+        '<span class="text-slate-500">' + esc(String(t.time || '').replace('T', ' ')) + '</span>' +
+        '<span class="text-slate-500">' + esc(t.owner || '') + '</span></div>' +
+        '<div class="p-3 bg-slate-50 rounded-xl"><p class="text-xs text-slate-500 mb-1">关联客户</p>' +
+        '<p class="font-medium text-teal-700">' + esc(c ? custLabel(c) : (t.customer || '—')) + '</p></div>' +
+        '<div><p class="text-xs text-slate-500 mb-1">洽谈内容</p><p class="leading-relaxed">' + esc(t.content || '—') + '</p></div>' +
+        '<div><p class="text-xs text-slate-500 mb-1">下次洽谈计划</p><p class="font-medium">' + esc(t.nextPlan || '—') + '</p></div>' +
+        '<div><p class="text-xs text-slate-500 mb-1">图片</p>' +
+        (imgs.length
+          ? '<div class="flex flex-wrap gap-2 mt-1">' + imgs.map(function (img) {
+              return '<a href="' + img.dataUrl + '" target="_blank" rel="noopener" class="block w-16 h-16 rounded-lg overflow-hidden border border-slate-200">' +
+                '<img src="' + img.dataUrl + '" class="w-full h-full object-cover" alt="" /></a>';
+            }).join('') + '</div>'
+          : '<p class="text-slate-400 text-xs">—</p>') +
+        '</div>' +
+        '<div><p class="text-xs text-slate-500 mb-1">附件</p>' +
+        (files.length
+          ? '<ul class="space-y-1 mt-1">' + files.map(function (f) {
+              return '<li><a class="text-teal-700 hover:underline text-xs" href="' + f.dataUrl + '" download="' + esc(f.name) + '">' +
+                esc(f.name) + '</a> <span class="text-slate-400 text-[11px]">' + formatSize(f.size || 0) + '</span></li>';
+            }).join('') + '</ul>'
+          : '<p class="text-slate-400 text-xs">—</p>') +
+        '</div>';
+      document.getElementById('btnTalkEdit').onclick = function () {
+        BMS.closeModal('modal-talk-detail');
+        openTalkForm(detailTalkId);
+      };
+      BMS.openModal('modal-talk-detail');
+    }
+
+    function deleteTalk(id) {
+      if (!confirm('确认删除该条洽谈记录？')) return;
+      var r = BMSBizData.deleteTalk(id);
+      if (!r.ok) { showToast(r.reason, 'error'); return; }
+      renderTalks();
+      showToast('洽谈记录已删除');
+    }
+
+    window.openTalkForm = openTalkForm;
+    window.openTalkDetail = openTalkDetail;
+    window.saveTalk = saveTalk;
+    window.deleteTalk = deleteTalk;
+    window.renderTalks = renderTalks;
+    window.resetFilter = resetFilter;
+    window.showCustomerDropdown = showCustomerDropdown;
+    window.filterCustomerDropdown = filterCustomerDropdown;
+
     window.CRM_MODALS = {
-      talkCreate() {
-        openModalFromTemplate('tpl-talk-create', { title: '新建洽谈', size: 'md', footer: modalFooter('取消', '保存', 'bg-teal-600 hover:bg-teal-700 text-white', "closeModal(); showToast('洽谈已保存')") });
+      talkCreate: function (customer) {
+        if (customer) {
+          var sel = document.getElementById('fCustomer');
+          if (sel) sel.value = customer;
+        }
+        openTalkForm();
+        if (customer) {
+          var pc = BMSBizData.findCustomer(customer);
+          setTimeout(function () {
+            setSelectedCustomer(customer, pc ? custLabel(pc) : customer);
+          }, 0);
+        }
       },
-      talkDetail() {
-        openModalFromTemplate('tpl-talk-detail', { title: '洽谈详情', size: 'md', footer: `<button type="button" data-close-modal class="px-5 py-2.5 border rounded-xl text-sm">关闭</button>` });
+      talkDetail: function () {
+        var first = filtered()[0];
+        if (first) openTalkDetail(first.id);
       }
     };
-    CRM_MODALS['talk-create'] = () => CRM_MODALS.talkCreate();
-    CRM_MODALS['followup-create'] = () => CRM_MODALS.talkCreate();
+
+    fillFilterCustomers();
+    var params = new URLSearchParams(location.search);
+    var cust = params.get('customer');
+    if (cust) document.getElementById('fCustomer').value = cust;
+    renderTalks();
+    if (params.get('open') === '1') setTimeout(function () { openTalkForm(); }, 80);
   </script>
 </body>
 </html>

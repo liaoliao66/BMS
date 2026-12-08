@@ -29,9 +29,14 @@
         </select>
         <span class="text-xs text-slate-400">列表展示年 / 季汇总；点「编辑年度目标」维护 12 个月</span>
       </div>
-      <button type="button" onclick="openYearEditor()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2">
-        <i class="fa-solid fa-pen-to-square"></i>编辑年度目标
-      </button>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="openYearEditor()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square"></i>编辑年度目标
+        </button>
+        <button type="button" onclick="clearYearTargets()" class="border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2">
+          <i class="fa-solid fa-trash-can"></i>清空本年度目标
+        </button>
+      </div>
     </div>
 
     <!-- 吞吐量（万吨） -->
@@ -398,6 +403,21 @@
       });
       const ty = document.querySelector('[data-sum-y="throughput"]');
       if (ty) ty.textContent = fmt(yearSum(tp), 1);
+    }
+
+    function clearYearTargets() {
+      const y = yearOf();
+      if (!confirm('确认清空「' + y + '」年度全部经营目标（月目标归零）？')) return;
+      store[y] = {
+        bulk: Array(12).fill(0),
+        general: Array(12).fill(0),
+        cntr_ton: Array(12).fill(0),
+        cntr_teu: Array(12).fill(0),
+        revenue: Array(12).fill(0),
+      };
+      saveStore(store);
+      renderList();
+      BMS.toast(y + ' 年度目标已清空');
     }
 
     function openYearEditor() {

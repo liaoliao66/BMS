@@ -14,9 +14,13 @@
       ],
     },
     {
-      group: "经营计划",
+      group: "合同结算",
       items: [
-        { id: "biz-goals", name: "经营目标", href: "经营计划_经营目标_page.html", icon: "fa-bullseye" },
+        { id: "contracts", name: "合同台账", href: "合同收款_合同管理_page.html", icon: "fa-file-contract" },
+        { id: "settle-orders", name: "结算订单", href: "合同收款_结算订单_page.html", icon: "fa-file-invoice-dollar" },
+        { id: "ar-ledger", name: "应收台账", href: "合同收款_应收台账_page.html", icon: "fa-table" },
+        { id: "invoices", name: "开票管理", href: "合同收款_开票记录_page.html", icon: "fa-file-invoice" },
+        { id: "receipts", name: "收款管理", href: "合同收款_收款记录_page.html", icon: "fa-money-bill-wave" },
       ],
     },
     {
@@ -29,18 +33,16 @@
       ],
     },
     {
-      group: "合同结算",
+      group: "经营计划",
       items: [
-        { id: "contracts", name: "合同台账", href: "合同收款_合同管理_page.html", icon: "fa-file-contract" },
-        { id: "invoices", name: "开票管理", href: "合同收款_开票记录_page.html", icon: "fa-file-invoice" },
-        { id: "receipts", name: "收款管理", href: "合同收款_收款记录_page.html", icon: "fa-money-bill-wave" },
+        { id: "biz-goals", name: "经营目标", href: "经营计划_经营目标_page.html", icon: "fa-bullseye" },
       ],
     },
     {
       group: "基础配置",
       items: [
+        { id: "fee-lib", name: "标准费率库", href: "标准费率_费率库_page.html", icon: "fa-coins" },
         { id: "cfg-units", name: "计量单位", href: "基础配置_计量单位_page.html", icon: "fa-ruler" },
-        { id: "cfg-fee-modules", name: "费用模块", href: "基础配置_费用模块_page.html", icon: "fa-coins" },
       ],
     },
   ];

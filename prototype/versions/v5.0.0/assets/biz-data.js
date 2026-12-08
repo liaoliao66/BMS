@@ -3,29 +3,85 @@
  */
 (function (global) {
   const KEYS = {
-    customers: "bms_v5_customers_v1",
+    customers: "bms_v5_customers_v3",
+    talks: "bms_v5_crm_talks_v2",
     workload: "bms_v5_workload_v1",
     revenue: "bms_v5_revenue_facts_v1",
     invoices: "bms_v5_invoices_v1",
     receipts: "bms_v5_receipts_v1",
     contracts: "bms_v5_contracts",
-    billing: "bms_v5_contract_billing_v5",
+    billing: "bms_v5_contract_billing_v9",
   };
 
   const DEFAULT_CUSTOMERS = [
-    { name: "宝钢股份有限公司", group: "战略钢厂" },
-    { name: "中粮储运", group: "散货潜力" },
-    { name: "中谷物流", group: "散货潜力" },
-    { name: "远洋航运有限公司", group: "船东重点" },
-    { name: "中远散运", group: "船东重点" },
-    { name: "港联物流集团", group: "战略钢厂" },
-    { name: "港机装备股份", group: "未分组" },
-    { name: "粮港代理", group: "未分组" },
-    { name: "海河储运", group: "未分组" },
-    { name: "首钢集团有限公司", group: "战略钢厂" },
-    { name: "中远海运散货运输有限公司", group: "船东重点" },
-    { name: "东海集装箱代理", group: "未分组" },
+    { id: "C01", name: "宝钢股份有限公司", shortName: "宝钢", group: "战略钢厂", type: "钢厂", status: "合作中", level: "战略", volumeEst: 280, owner: "张明", address: "上海市宝山区", cargos: ["铁矿", "钢材"], contactName: "陈经理", phone: "13800008821", taxNo: "91310000MA1XXXXX1X", contacts: [{ name: "陈经理", phone: "13800008821", title: "采购经理", note: "主对接人" }], invoice: { title: "宝钢股份有限公司", taxNo: "91310000MA1XXXXX1X", phone: "021-26640000", bank: "中国工商银行上海分行", account: "100128821", address: "上海市宝山区富锦路885号" }, lastTalk: "2026-08-27" },
+    { id: "C02", name: "首钢集团有限公司", shortName: "首钢", group: "战略钢厂", type: "钢厂", status: "合作中", level: "重点", volumeEst: 150, owner: "李华", address: "北京市石景山区", cargos: ["铁矿", "煤炭"], contactName: "刘主管", phone: "13900006630", taxNo: "91110000MA1YYYYY2Y", contacts: [{ name: "刘主管", phone: "13900006630", title: "物流协调", note: "" }], invoice: { title: "首钢集团有限公司", taxNo: "91110000MA1YYYYY2Y", phone: "", bank: "", account: "", address: "" }, lastTalk: "2026-08-26" },
+    { id: "C03", name: "中远海运散货运输有限公司", shortName: "中远海散", group: "船东重点", type: "船公司", status: "潜在", level: "重点", volumeEst: 0, owner: "王芳", address: "", cargos: ["铁矿", "其他散货"], contactName: "赵经理", phone: "13700005521", taxNo: "", contacts: [{ name: "赵经理", phone: "13700005521", title: "商务", note: "" }], invoice: { title: "", taxNo: "", phone: "", bank: "", account: "", address: "" }, lastTalk: "2026-08-25" },
+    { id: "C04", name: "中粮储运", shortName: "中粮", group: "散货潜力", type: "货主", status: "合作中", level: "普通", volumeEst: 80, owner: "张明", address: "", cargos: ["粮食"], contactName: "周工", phone: "13600004411", taxNo: "91320000MA1ZZZZZ3Z", contacts: [{ name: "周工", phone: "13600004411", title: "调度", note: "" }], invoice: { title: "中粮储运", taxNo: "91320000MA1ZZZZZ3Z", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
+    { id: "C05", name: "中谷物流", shortName: "中谷", group: "散货潜力", type: "物流商", status: "合作中", level: "普通", volumeEst: 60, owner: "李华", address: "", cargos: ["粮食"], contactName: "孙经理", phone: "13500003322", taxNo: "", contacts: [{ name: "孙经理", phone: "13500003322", title: "商务", note: "" }], invoice: { title: "", taxNo: "", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
+    { id: "C06", name: "远洋航运有限公司", shortName: "远洋航运", group: "船东重点", type: "船公司", status: "合作中", level: "重点", volumeEst: 120, owner: "王芳", address: "", cargos: ["集装箱"], contactName: "钱总", phone: "13400002211", taxNo: "91310000MA1AAAAA4A", contacts: [{ name: "钱总", phone: "13400002211", title: "总经理助理", note: "" }], invoice: { title: "远洋航运有限公司", taxNo: "91310000MA1AAAAA4A", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
+    { id: "C07", name: "中远散运", shortName: "中远散运", group: "船东重点", type: "船公司", status: "合作中", level: "普通", volumeEst: 50, owner: "王芳", address: "", cargos: ["煤炭"], contactName: "吴经理", phone: "13300001100", taxNo: "", contacts: [{ name: "吴经理", phone: "13300001100", title: "商务", note: "" }], invoice: { title: "", taxNo: "", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
+    { id: "C08", name: "港联物流集团", shortName: "港联", group: "战略钢厂", type: "物流商", status: "合作中", level: "重点", volumeEst: 90, owner: "刘强", address: "", cargos: ["钢材", "铁矿"], contactName: "郑主管", phone: "13200009988", taxNo: "91440000MA1BBBBB5B", contacts: [{ name: "郑主管", phone: "13200009988", title: "运营", note: "" }], invoice: { title: "港联物流集团", taxNo: "91440000MA1BBBBB5B", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
+    { id: "C09", name: "港机装备股份", shortName: "港机", group: "未分组", type: "货主", status: "合作中", level: "普通", volumeEst: 20, owner: "周杰", address: "", cargos: ["钢材"], contactName: "冯工", phone: "13100008877", taxNo: "", contacts: [{ name: "冯工", phone: "13100008877", title: "设备", note: "" }], invoice: { title: "", taxNo: "", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
+    { id: "C10", name: "粮港代理", shortName: "粮港", group: "未分组", type: "物流商", status: "休眠", enabled: "停用", level: "普通", volumeEst: 0, owner: "张明", address: "", cargos: ["粮食"], contactName: "", phone: "", taxNo: "", contacts: [], invoice: { title: "", taxNo: "", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
+    { id: "C11", name: "海河储运", shortName: "海河", group: "未分组", type: "物流商", status: "合作中", level: "普通", volumeEst: 30, owner: "李华", address: "", cargos: ["集装箱"], contactName: "陈小姐", phone: "13000007766", taxNo: "", contacts: [{ name: "陈小姐", phone: "13000007766", title: "客服", note: "" }], invoice: { title: "", taxNo: "", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
+    { id: "C12", name: "东海集装箱代理", shortName: "东海集代", group: "未分组", type: "物流商", status: "潜在", enabled: "停用", level: "普通", volumeEst: 0, owner: "王芳", address: "", cargos: ["集装箱"], contactName: "", phone: "", taxNo: "", contacts: [], invoice: { title: "", taxNo: "", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
+    { id: "C13", name: "祥云新材料", shortName: "祥云", group: "散货潜力", type: "货主", status: "合作中", level: "重点", volumeEst: 200, owner: "陈敏", address: "", cargos: ["磷矿石", "硫磺"], contactName: "马经理", phone: "15800006655", taxNo: "91530000MA1CCCCC6C", contacts: [{ name: "马经理", phone: "15800006655", title: "采购", note: "" }], invoice: { title: "祥云新材料", taxNo: "91530000MA1CCCCC6C", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
+    { id: "C14", name: "湖北拓海物流", shortName: "拓海", group: "散货潜力", type: "物流商", status: "合作中", level: "普通", volumeEst: 10, owner: "陈敏", address: "", cargos: ["石油焦"], contactName: "何总", phone: "15700005544", taxNo: "", contacts: [{ name: "何总", phone: "15700005544", title: "老板", note: "预付款客户" }], invoice: { title: "", taxNo: "", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
+    { id: "C15", name: "民本钙业", shortName: "民本", group: "散货潜力", type: "货主", status: "合作中", level: "普通", volumeEst: 8, owner: "刘强", address: "", cargos: ["氧化钙"], contactName: "徐工", phone: "15600004433", taxNo: "", contacts: [{ name: "徐工", phone: "15600004433", title: "仓管", note: "" }], invoice: { title: "", taxNo: "", phone: "", bank: "", account: "", address: "" }, lastTalk: "" },
   ];
+
+  const DEFAULT_TALKS = [
+    { id: "T1", customer: "宝钢股份有限公司", method: "拜访", time: "2026-08-27T14:30", content: "讨论 Q4 铁矿卸船量及铁水联运比例调整，客户希望堆存免费天数延长至 7 天。", nextPlan: "2026-09-03", owner: "张明", images: [], files: [] },
+    { id: "T2", customer: "首钢集团有限公司", method: "电话", time: "2026-08-26T10:15", content: "确认合同续签中堆存费计费标准。", nextPlan: "", owner: "李华", images: [], files: [] },
+    { id: "T3", customer: "中远海运散货运输有限公司", method: "会议", time: "2026-08-25T16:00", content: "介绍港口装卸能力与船期匹配方案。", nextPlan: "2026-09-10", owner: "王芳", images: [], files: [] },
+    { id: "T4", customer: "宝钢股份有限公司", method: "电话", time: "2026-08-15T09:20", content: "报价方案已发送，等待内部评审。", nextPlan: "", owner: "张明", images: [], files: [] },
+  ];
+
+  function normalizeTalk(t) {
+    if (!t) return t;
+    return {
+      id: t.id || uid("T"),
+      customer: t.customer || "",
+      method: t.method || "拜访",
+      time: t.time || "",
+      content: t.content || "",
+      nextPlan: t.nextPlan || "",
+      owner: t.owner || "",
+      images: Array.isArray(t.images) ? t.images : [],
+      files: Array.isArray(t.files) ? t.files : [],
+    };
+  }
+
+  function normalizeCustomer(c) {
+    if (!c) return c;
+    const contacts = Array.isArray(c.contacts) ? c.contacts : [];
+    const primary = contacts[0] || {};
+    let enabled = c.enabled;
+    if (enabled === true || enabled === 1 || enabled === "1") enabled = "启用";
+    if (enabled === false || enabled === 0 || enabled === "0") enabled = "停用";
+    if (enabled !== "启用" && enabled !== "停用") enabled = "启用";
+    return {
+      id: c.id || uid("C"),
+      name: c.name || "",
+      shortName: (c.shortName || "").trim(),
+      group: c.group || "未分组",
+      type: c.type || "货主",
+      status: c.status || "潜在",
+      enabled: enabled,
+      level: c.level || "普通",
+      volumeEst: Number(c.volumeEst) || 0,
+      owner: c.owner || "",
+      address: c.address || "",
+      cargos: Array.isArray(c.cargos) ? c.cargos : [],
+      contactName: c.contactName || primary.name || "",
+      phone: c.phone || primary.phone || "",
+      taxNo: c.taxNo || (c.invoice && c.invoice.taxNo) || "",
+      contacts: contacts,
+      invoice: Object.assign({ title: "", taxNo: "", phone: "", bank: "", account: "", address: "" }, c.invoice || {}),
+      lastTalk: c.lastTalk || "",
+    };
+  }
 
   /** 货类 → 合同计费货种 */
   const CARGO_TO_BILL = { 散货: "散货", 件杂货: "件杂货", 集装箱: "集装箱" };
@@ -149,27 +205,103 @@
     return read(KEYS.contracts, []);
   }
 
-  function findBillingLine(contractCode, cargoClass, feeName) {
-    const raw = getBillingMap()[contractCode];
-    if (!raw || !raw.feeGroups) return null;
-    const billCargo = CARGO_TO_BILL[cargoClass] || cargoClass;
-    const g = raw.feeGroups.find((x) => x.feeName === feeName);
-    if (!g) return null;
-    return (g.lines || []).find((l) => l.cargoType === billCargo) || null;
+  /** 旧单版本 / 新多版本 → { versions: [...] } */
+  function normalizeContractBilling(raw) {
+    if (!raw) return { versions: [] };
+    if (Array.isArray(raw)) return { versions: [] };
+    if (raw.versions && Array.isArray(raw.versions)) {
+      return { versions: JSON.parse(JSON.stringify(raw.versions)) };
+    }
+    if (raw.feeGroups) {
+      return {
+        versions: [{
+          id: "BV_MIG",
+          name: "版本1",
+          effectiveFrom: "2026-01-01",
+          status: "启用",
+          feeGroups: JSON.parse(JSON.stringify(raw.feeGroups)),
+        }],
+      };
+    }
+    return { versions: [] };
   }
 
-  function calcLineAmount(line, qty) {
+  /** 业务日命中：生效起日 ≤ 业务日的启用版本中，取起日最新者；下一版本一生效，本版本自然失效 */
+  function resolveBillingVersion(contractCode, bizDate) {
+    const pack = normalizeContractBilling(getBillingMap()[contractCode]);
+    const d = bizDate || "9999-12-31";
+    const cands = (pack.versions || [])
+      .filter((v) => v.status !== "停用" && v.effectiveFrom && String(v.effectiveFrom) <= String(d))
+      .sort((a, b) => String(b.effectiveFrom).localeCompare(String(a.effectiveFrom)));
+    return cands[0] || null;
+  }
+
+  function findBillingLine(contractCode, cargoClass, feeName, bizDate) {
+    const ver = resolveBillingVersion(contractCode, bizDate);
+    if (!ver || !ver.feeGroups) return null;
+    const billCargo = CARGO_TO_BILL[cargoClass] || cargoClass;
+    const g = ver.feeGroups.find((x) => x.feeName === feeName);
+    if (!g) return null;
+    const line = (g.lines || []).find((l) => l.cargoType === billCargo) || null;
+    if (!line) return null;
+    return Object.assign({}, line, { _versionId: ver.id, _versionName: ver.name, _effectiveFrom: ver.effectiveFrom });
+  }
+
+  /** 合同年累计：以手选起算日为周年锚点，取包含 bizDate 的合同年区间 [start, end) */
+  function contractYearRange(bizDate, yearStart) {
+    const d = parseYMD(bizDate);
+    const anchor = parseYMD(yearStart);
+    if (!d || !anchor) return { start: bizDate, end: bizDate };
+    let y = d.getFullYear();
+    let start = new Date(y, anchor.getMonth(), anchor.getDate());
+    if (start > d) start = new Date(y - 1, anchor.getMonth(), anchor.getDate());
+    const end = new Date(start.getFullYear() + 1, start.getMonth(), start.getDate());
+    return { start: fmtYMD(start), end: fmtYMD(end) };
+  }
+
+  function cumWindowRange(line, bizDate) {
+    const w = line && line.window;
+    const d = parseYMD(bizDate) || new Date();
+    if (w === "自然年累计") {
+      return { start: d.getFullYear() + "-01-01", end: fmtYMD(addDays(d, 1)) };
+    }
+    if (w === "合同年累计") {
+      const ys = line.contractYearStart || bizDate;
+      const r = contractYearRange(bizDate, ys);
+      return { start: r.start, end: r.end };
+    }
+    // 默认自然月累计
+    const m = d.getMonth() + 1;
+    const start = d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-01";
+    return { start: start, end: fmtYMD(addDays(d, 1)) };
+  }
+
+  function cumQtyForLine(w, feeName, line) {
+    const range = cumWindowRange(line, w.date);
+    const list = read(KEYS.workload, DEFAULT_WORKLOAD);
+    let sum = 0;
+    list.forEach((row) => {
+      if (row.contractCode !== w.contractCode) return;
+      if (row.cargo !== w.cargo) return;
+      if (!row.date || row.date < range.start || row.date >= range.end) return;
+      if (row.date > w.date) return;
+      sum += rowQty(row);
+    });
+    return sum;
+  }
+
+  function calcLineAmount(line, qty, cumQty) {
     if (!line) return { amount: 0, unitPrice: 0 };
     if (global.BMSFeeConfig && typeof global.BMSFeeConfig.calcFee === "function") {
-      const r = global.BMSFeeConfig.calcFee(line, qty);
-      return { amount: r.amount || 0, unitPrice: line.basePrice || 0, detail: r.detail };
+      const r = global.BMSFeeConfig.calcFee(line, qty, { cumQty: cumQty != null ? cumQty : qty });
+      return { amount: r.amount || 0, unitPrice: r.unitPrice != null ? r.unitPrice : (line.basePrice || 0), detail: r.detail, cumQty: r.cumQty };
     }
     const unitPrice = Number(line.basePrice) || 0;
     return { amount: qty * unitPrice, unitPrice };
   }
 
   function buildFactFromWorkload(w, feeName) {
-    const line = findBillingLine(w.contractCode, w.cargo, feeName);
+    const line = findBillingLine(w.contractCode, w.cargo, feeName, w.date);
     if (!line) {
       return {
         id: uid("RF"),
@@ -184,19 +316,18 @@
         ton: rowTon(w),
         amount: 0,
         unitPrice: 0,
-        status: "missing_rule",
+        status: resolveBillingVersion(w.contractCode, w.date) ? "missing_rule" : "missing_version",
         impShare: (Number(w.impTon) || 0) + (Number(w.impTeu) || 0) + (Number(w.impConv) || 0),
         expShare: (Number(w.expTon) || 0) + (Number(w.expTeu) || 0) + (Number(w.expConv) || 0),
       };
     }
     const qty = rowQty(w);
-    const calc = calcLineAmount(line, qty);
-    // 金额按万元展示用：单价元 × 量；散货量单位万吨时需 ×10000？演示约定：
-    // 散货/件杂：登记为万吨，单价为元/吨 → 金额(元)=单价×万吨×10000；再存万元= /10000 → 即 单价×万吨
-    // 集装箱：单价元/TEU，金额万元 = 单价×TEU/10000
+    const cumQty = cumQtyForLine(w, feeName, line);
+    const calc = calcLineAmount(line, qty, cumQty);
+    // 散货/件杂：登记为万吨，单价元/吨 → 演示存「万元」= 单价×万吨；集装箱：元/TEU → 万元 = 金额/10000
     let amountWan;
     if (w.cargo === "集装箱") amountWan = calc.amount / 10000;
-    else amountWan = calc.amount; // 演示：把「元/吨 × 万吨」直接当作「万元」口径，避免量级爆炸
+    else amountWan = calc.amount;
 
     return {
       id: uid("RF"),
@@ -210,8 +341,12 @@
       qty,
       ton: rowTon(w),
       amount: Math.round(amountWan * 100) / 100,
-      unitPrice: line.basePrice,
+      unitPrice: calc.unitPrice != null ? calc.unitPrice : line.basePrice,
       sourceId: line.sourceId || "",
+      billingVersionId: line._versionId || "",
+      billingVersionName: line._versionName || "",
+      cumWindow: line.window || "自然月累计",
+      cumQty: cumQty,
       status: "ok",
       impTon: Number(w.impTon) || 0,
       expTon: Number(w.expTon) || 0,
@@ -227,7 +362,7 @@
       if (!w.contractCode) return;
       facts.push(buildFactFromWorkload(w, DEFAULT_FEE_FOR_VOLUME));
       // 若合同配置了堆存费且货类匹配，按同一作业量演示再记一笔（可选）
-      const stg = findBillingLine(w.contractCode, w.cargo, "堆存费");
+      const stg = findBillingLine(w.contractCode, w.cargo, "堆存费", w.date);
       if (stg && w.cargo !== "集装箱") {
         const f = buildFactFromWorkload(w, "堆存费");
         // 堆存演示：按吨·天简化为量×单价的 10%
@@ -246,7 +381,7 @@
     const mine = [];
     all.filter((w) => w.contractCode === contractCode).forEach((w) => {
       mine.push(buildFactFromWorkload(w, DEFAULT_FEE_FOR_VOLUME));
-      const stg = findBillingLine(contractCode, w.cargo, "堆存费");
+      const stg = findBillingLine(contractCode, w.cargo, "堆存费", w.date);
       if (stg && w.cargo !== "集装箱") {
         const f = buildFactFromWorkload(w, "堆存费");
         f.amount = Math.round(f.amount * 0.1 * 100) / 100;
@@ -335,39 +470,121 @@
 
   const DEFAULT_BILLING_SEED = {
     "HT-2026-0012": {
-      feeGroups: [
-        { feeName: "装卸费", lines: [
-          { cargoType: "集装箱", sourceId: "CNTR_TEU", sourceName: "集装箱装卸 · 按 TEU", unitCode: "TEU", basePrice: 420, priceMode: "单价×数量", tierEnabled: false, tiers: [], edited: false },
-        ]},
-      ],
+      versions: [{
+        id: "BV_12_1", name: "版本1", effectiveFrom: "2026-01-01", status: "启用",
+        feeGroups: [
+          { feeName: "装卸费", lines: [
+            { cargoClass: "集装箱", cargoType: "集装箱", processCode: "场_船", processLabel: "堆场-船舶", processNodes: ["场","船"], sourceId: "LOAD_CNTR", sourceName: "装卸 · 集装箱", modeName: "船-场 · TEU", unitCode: "TEU", basePrice: 420, priceMode: "单价×数量", tierEnabled: false, window: "自然年累计", tiers: [], edited: false },
+            { cargoClass: "集装箱", cargoType: "集装箱", processCode: "车_船", processLabel: "车辆-船舶", processNodes: ["车","船"], sourceId: "LOAD_CNTR", sourceName: "装卸 · 集装箱", modeName: "船-车 · TEU", unitCode: "TEU", basePrice: 380, priceMode: "单价×数量", tierEnabled: false, window: "自然年累计", tiers: [], edited: false },
+          ]},
+          { feeName: "堆存费", lines: [
+            { cargoClass: "集装箱", cargoType: "集装箱", processCode: "", processLabel: "", processNodes: [], sourceId: "STG_CNTR", sourceName: "堆存 · 集装箱", modeName: "TEU·天超期", unitCode: "TEU_DAY", basePrice: 6, priceMode: "免堆+超期", tierEnabled: false, window: "自然月累计", tiers: [], edited: false },
+          ]},
+        ],
+      }],
     },
     "HT-2026-0076": {
-      feeGroups: [
-        { feeName: "装卸费", lines: [
-          { cargoType: "散货", sourceId: "BULK_TON", sourceName: "散货装卸 · 按吨计价", unitCode: "TON", basePrice: 12, priceMode: "单价×数量", tierEnabled: false, tiers: [], edited: false },
-        ]},
-        { feeName: "堆存费", lines: [
-          { cargoType: "散货", sourceId: "STG_TON_DAY", sourceName: "堆存 · 吨·天超期", unitCode: "TON_DAY", basePrice: 0.8, priceMode: "单价×数量", tierEnabled: false, tiers: [], edited: false },
-        ]},
+      versions: [
+        {
+          id: "BV_76_1", name: "版本1", effectiveFrom: "2026-01-01", status: "启用",
+          feeGroups: [
+            { feeName: "装卸费", lines: [
+              { cargoClass: "散货", cargoType: "铁矿", processCode: "场_船", processLabel: "堆场-船舶", processNodes: ["场","船"], sourceId: "LOAD_IRON", sourceName: "装卸 · 铁矿", modeName: "船-场 · 按吨", unitCode: "TON", basePrice: 12, priceMode: "单价×数量", tierEnabled: false, window: "自然月累计", tiers: [], edited: false },
+              { cargoClass: "件杂货", cargoType: "钢筋", processCode: "场_船", processLabel: "堆场-船舶", processNodes: ["场","船"], sourceId: "LOAD_REBAR", sourceName: "装卸 · 钢筋", modeName: "船-场 · 按吨", unitCode: "TON", basePrice: 28, priceMode: "单价×数量", tierEnabled: false, window: "自然月累计", tiers: [], edited: false },
+              { cargoClass: "件杂货", cargoType: "钢筋", processCode: "铁_船", processLabel: "铁路-船舶", processNodes: ["铁","船"], sourceId: "LOAD_REBAR", sourceName: "装卸 · 钢筋", modeName: "船-铁 · 按吨", unitCode: "TON", basePrice: 32, priceMode: "单价×数量", tierEnabled: false, window: "自然月累计", tiers: [], edited: false },
+            ]},
+            { feeName: "堆存费", lines: [
+              { cargoClass: "散货", cargoType: "铁矿", processCode: "", processLabel: "", processNodes: [], sourceId: "STG_IRON", sourceName: "堆存 · 铁矿", modeName: "吨·天超期", unitCode: "TON_DAY", basePrice: 0.8, priceMode: "免堆+超期", tierEnabled: false, window: "自然月累计", tiers: [], edited: false },
+            ]},
+          ],
+        },
+        {
+          id: "BV_76_2", name: "版本2", effectiveFrom: "2026-07-01", status: "启用",
+          feeGroups: [
+            { feeName: "装卸费", lines: [
+              { cargoClass: "散货", cargoType: "铁矿", processCode: "场_船", processLabel: "堆场-船舶", processNodes: ["场","船"], sourceId: "LOAD_IRON", sourceName: "装卸 · 铁矿", modeName: "船-场 · 按吨", unitCode: "TON", basePrice: 11, priceMode: "单价×数量", tierEnabled: false, window: "合同年累计", contractYearStart: "2026-01-01", tiers: [], edited: false },
+              { cargoClass: "件杂货", cargoType: "钢筋", processCode: "铁_船", processLabel: "铁路-船舶", processNodes: ["铁","船"], sourceId: "LOAD_REBAR", sourceName: "装卸 · 钢筋", modeName: "船-铁 · 按吨", unitCode: "TON", basePrice: 30, priceMode: "单价×数量", tierEnabled: false, window: "自然月累计", tiers: [], edited: false },
+            ]},
+            { feeName: "堆存费", lines: [
+              { cargoClass: "散货", cargoType: "铁矿", processCode: "", processLabel: "", processNodes: [], sourceId: "STG_IRON", sourceName: "堆存 · 铁矿", modeName: "吨·天超期", unitCode: "TON_DAY", basePrice: 0.8, priceMode: "免堆+超期", tierEnabled: false, window: "自然月累计", tiers: [], edited: false },
+            ]},
+            { feeName: "杂项作业费", lines: [
+              { cargoClass: "散货", cargoType: "铁矿", processCode: "", processLabel: "", processNodes: [], sourceId: "MISC_LIGHTER", sourceName: "杂项作业 · 过驳", modeName: "过驳作业", unitCode: "TON", basePrice: 15, priceMode: "单价×数量", tierEnabled: false, window: "自然月累计", tiers: [], edited: false },
+            ]},
+          ],
+        },
       ],
     },
     "HT-2026-0008": {
-      feeGroups: [
-        { feeName: "装卸费", lines: [
-          { cargoType: "散货", sourceId: "BULK_TON", sourceName: "散货装卸 · 按吨计价", unitCode: "TON", basePrice: 12, priceMode: "单价×数量", tierEnabled: false, tiers: [], edited: false },
-          { cargoType: "件杂货", sourceId: "BULK_TON", sourceName: "散货装卸 · 按吨计价", unitCode: "TON", basePrice: 12, priceMode: "单价×数量", tierEnabled: false, tiers: [], edited: false },
-        ]},
-        { feeName: "堆存费", lines: [
-          { cargoType: "散货", sourceId: "STG_TON_DAY", sourceName: "堆存 · 吨·天超期", unitCode: "TON_DAY", basePrice: 0.8, priceMode: "单价×数量", tierEnabled: false, tiers: [], edited: false },
-        ]},
-      ],
+      versions: [{
+        id: "BV_08_1", name: "版本1", effectiveFrom: "2026-01-01", status: "启用",
+        feeGroups: [
+          { feeName: "装卸费", lines: [
+            { cargoClass: "件杂货", cargoType: "钢筋", processCode: "场_船", processLabel: "堆场-船舶", processNodes: ["场","船"], sourceId: "LOAD_REBAR", sourceName: "装卸 · 钢筋", modeName: "船-场 · 按吨", unitCode: "TON", basePrice: 28, priceMode: "单价×数量", tierEnabled: false, window: "自然月累计", tiers: [], edited: false },
+            { cargoClass: "件杂货", cargoType: "钢筋", processCode: "铁_船", processLabel: "铁路-船舶", processNodes: ["铁","船"], sourceId: "LOAD_REBAR", sourceName: "装卸 · 钢筋", modeName: "船-铁 · 按吨", unitCode: "TON", basePrice: 32, priceMode: "单价×数量", tierEnabled: false, window: "自然月累计", tiers: [], edited: false },
+          ]},
+          { feeName: "堆存费", lines: [
+            { cargoClass: "散货", cargoType: "铁矿", processCode: "", processLabel: "", processNodes: [], sourceId: "STG_IRON", sourceName: "堆存 · 铁矿", modeName: "吨·天超期", unitCode: "TON_DAY", basePrice: 0.8, priceMode: "免堆+超期", tierEnabled: false, window: "自然月累计", tiers: [], edited: false },
+          ]},
+        ],
+      }],
     },
   };
 
   function ensureSeeded() {
-    if (!localStorage.getItem(KEYS.customers)) write(KEYS.customers, DEFAULT_CUSTOMERS);
+    if (!localStorage.getItem(KEYS.customers)) {
+      // 尝试从 v2 / v1 迁移，并补全简称
+      let migrated = null;
+      try {
+        const oldRaw = localStorage.getItem("bms_v5_customers_v2") || localStorage.getItem("bms_v5_customers_v1");
+        if (oldRaw) {
+          const list = JSON.parse(oldRaw);
+          if (Array.isArray(list) && list.length) {
+            migrated = list.map(normalizeCustomer);
+            DEFAULT_CUSTOMERS.forEach((d) => {
+              const i = migrated.findIndex((x) => x.name === d.name);
+              if (i < 0) migrated.push(normalizeCustomer(d));
+              else {
+                const cur = migrated[i];
+                migrated[i] = normalizeCustomer(Object.assign({}, d, cur, {
+                  name: cur.name || d.name,
+                  shortName: cur.shortName || d.shortName || "",
+                  group: cur.group || d.group,
+                }));
+              }
+            });
+          }
+        }
+      } catch (e) { migrated = null; }
+      write(KEYS.customers, migrated && migrated.length ? migrated : DEFAULT_CUSTOMERS);
+    }
+    if (!localStorage.getItem(KEYS.talks)) {
+      let migratedTalks = null;
+      try {
+        const oldTalks = localStorage.getItem("bms_v5_crm_talks_v1");
+        if (oldTalks) {
+          const list = JSON.parse(oldTalks);
+          if (Array.isArray(list) && list.length) migratedTalks = list.map(normalizeTalk);
+        }
+      } catch (e) { migratedTalks = null; }
+      write(KEYS.talks, migratedTalks && migratedTalks.length ? migratedTalks : DEFAULT_TALKS);
+    }
     if (!localStorage.getItem(KEYS.contracts)) write(KEYS.contracts, DEFAULT_CONTRACTS_SEED);
-    if (!localStorage.getItem(KEYS.billing)) write(KEYS.billing, DEFAULT_BILLING_SEED);
+    if (!localStorage.getItem(KEYS.billing)) {
+      // 尝试从 v5 单版本计费迁移
+      let migrated = null;
+      try {
+        const old = localStorage.getItem("bms_v5_contract_billing_v5");
+        if (old) {
+          const map = JSON.parse(old);
+          migrated = {};
+          Object.keys(map || {}).forEach((code) => {
+            migrated[code] = normalizeContractBilling(map[code]);
+          });
+        }
+      } catch (e) { migrated = null; }
+      write(KEYS.billing, migrated && Object.keys(migrated).length ? migrated : DEFAULT_BILLING_SEED);
+    }
     if (!localStorage.getItem(KEYS.workload)) write(KEYS.workload, DEFAULT_WORKLOAD);
     if (!localStorage.getItem(KEYS.invoices)) write(KEYS.invoices, DEFAULT_INVOICES);
     if (!localStorage.getItem(KEYS.receipts)) write(KEYS.receipts, DEFAULT_RECEIPTS);
@@ -479,14 +696,136 @@
     ensureSeeded,
     getCustomers() {
       ensureSeeded();
-      return read(KEYS.customers, DEFAULT_CUSTOMERS);
+      let dirty = false;
+      const list = read(KEYS.customers, DEFAULT_CUSTOMERS).map(function (c) {
+        if (!c || !c.id) dirty = true;
+        return normalizeCustomer(c);
+      });
+      // 无 id 的存量客户补号并回写，避免每次 get 换新 id 导致点击查看/编辑对不上
+      if (dirty) write(KEYS.customers, list);
+      return list;
+    },
+    findCustomer(idOrName) {
+      const list = this.getCustomers();
+      return list.find((c) => c.id === idOrName || c.name === idOrName) || null;
+    },
+    saveCustomers(list) {
+      write(KEYS.customers, (list || []).map(normalizeCustomer));
+    },
+    upsertCustomer(payload) {
+      ensureSeeded();
+      const list = this.getCustomers();
+      const row = normalizeCustomer(payload);
+      if (!row.name) return { ok: false, reason: "请填写客户名称" };
+      if (!row.shortName) return { ok: false, reason: "请填写客户简称" };
+      const shortClash = list.find((x) => x.shortName === row.shortName && (!row.id || x.id !== row.id) && x.name !== row.name);
+      if (shortClash) return { ok: false, reason: "客户简称已存在" };
+      const idx = list.findIndex((x) => (row.id && x.id === row.id) || x.name === row.name);
+      if (idx >= 0) {
+        // 改名时禁止撞到其他客户
+        const clash = list.find((x, i) => i !== idx && x.name === row.name);
+        if (clash) return { ok: false, reason: "客户名称已存在" };
+        // 同步主联系人到 contacts[0]
+        if (row.contactName || row.phone) {
+          const contacts = row.contacts && row.contacts.length ? row.contacts.slice() : [{ name: "", phone: "", title: "", note: "" }];
+          contacts[0] = Object.assign({}, contacts[0], {
+            name: row.contactName || contacts[0].name || "",
+            phone: row.phone || contacts[0].phone || "",
+          });
+          row.contacts = contacts;
+        }
+        if (row.taxNo) {
+          row.invoice = Object.assign({}, row.invoice, { taxNo: row.taxNo, title: row.invoice.title || row.name });
+        }
+        list[idx] = normalizeCustomer(Object.assign({}, list[idx], row, { id: list[idx].id }));
+        write(KEYS.customers, list);
+        return { ok: true, customer: list[idx], mode: "update" };
+      }
+      const dup = list.find((x) => x.name === row.name);
+      if (dup) return { ok: false, reason: "客户名称已存在" };
+      if (!row.contacts.length && (row.contactName || row.phone)) {
+        row.contacts = [{ name: row.contactName || "", phone: row.phone || "", title: "", note: "" }];
+      }
+      if (row.taxNo) {
+        row.invoice = Object.assign({}, row.invoice, { taxNo: row.taxNo, title: row.invoice.title || row.name });
+      }
+      row.id = row.id || uid("C");
+      list.unshift(normalizeCustomer(row));
+      write(KEYS.customers, list);
+      return { ok: true, customer: list[0], mode: "create" };
+    },
+    deleteCustomer(idOrName) {
+      ensureSeeded();
+      const list = this.getCustomers();
+      const next = list.filter((c) => c.id !== idOrName && c.name !== idOrName);
+      if (next.length === list.length) return { ok: false, reason: "客户不存在" };
+      // 删除策略（合同/作业拦截）待业务后续补充；当前仅二次确认后删除
+      write(KEYS.customers, next);
+      return { ok: true };
     },
     customerNames() {
-      return this.getCustomers().map((c) => c.name);
+      // 业务下拉默认仅启用客户
+      return this.getCustomers().filter((c) => c.enabled === "启用").map((c) => c.name);
+    },
+    setCustomerEnabled(idOrName, enabled) {
+      ensureSeeded();
+      const list = this.getCustomers();
+      const i = list.findIndex((c) => c.id === idOrName || c.name === idOrName);
+      if (i < 0) return { ok: false, reason: "客户不存在" };
+      list[i].enabled = enabled === "停用" ? "停用" : "启用";
+      write(KEYS.customers, list);
+      return { ok: true, customer: list[i] };
     },
     groupOf(name) {
       const c = this.getCustomers().find((x) => x.name === name);
       return c ? c.group : "未分组";
+    },
+    getTalks() {
+      ensureSeeded();
+      return read(KEYS.talks, DEFAULT_TALKS).map(normalizeTalk);
+    },
+    saveTalks(list) {
+      write(KEYS.talks, (list || []).map(normalizeTalk));
+    },
+    upsertTalk(payload) {
+      ensureSeeded();
+      const list = this.getTalks();
+      const row = normalizeTalk(payload || {});
+      if (!row.customer) return { ok: false, reason: "请选择关联客户" };
+      if (!String(row.content || "").trim()) return { ok: false, reason: "请填写洽谈内容" };
+      if (row.images.length > 5) return { ok: false, reason: "图片最多上传 5 张" };
+      if (row.files.length > 3) return { ok: false, reason: "附件最多上传 3 个" };
+      const idx = list.findIndex((x) => x.id && x.id === row.id);
+      if (idx >= 0) {
+        list[idx] = normalizeTalk(Object.assign({}, list[idx], row, { id: list[idx].id }));
+        write(KEYS.talks, list);
+        this._touchCustomerLastTalk(row.customer, row.time);
+        return { ok: true, talk: list[idx], mode: "update" };
+      }
+      row.id = row.id || uid("T");
+      list.unshift(normalizeTalk(row));
+      write(KEYS.talks, list);
+      this._touchCustomerLastTalk(row.customer, row.time);
+      return { ok: true, talk: list[0], mode: "create" };
+    },
+    deleteTalk(id) {
+      ensureSeeded();
+      const list = this.getTalks();
+      const next = list.filter((t) => t.id !== id);
+      if (next.length === list.length) return { ok: false, reason: "洽谈不存在" };
+      write(KEYS.talks, next);
+      return { ok: true };
+    },
+    _touchCustomerLastTalk(customer, time) {
+      if (!customer) return;
+      const list = this.getCustomers();
+      const i = list.findIndex((c) => c.name === customer);
+      if (i < 0) return;
+      const day = String(time || "").slice(0, 10);
+      if (day && (!list[i].lastTalk || day >= list[i].lastTalk)) {
+        list[i].lastTalk = day;
+        write(KEYS.customers, list);
+      }
     },
     getWorkload() {
       ensureSeeded();
@@ -522,6 +861,8 @@
     buildOverdueRows,
     overviewSnapshot,
     findBillingLine,
+    resolveBillingVersion,
+    normalizeContractBilling,
     rowQty,
     rowTon,
     CARGO_TO_BILL,

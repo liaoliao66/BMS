@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>应收台账 · 经营管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>.btn-cta{background:#0f766e}.btn-cta:hover{background:#0d9488}</style>
+</head>
+<body class="bg-slate-50" data-page="ar-ledger" data-title="应收台账">
+  <div id="app-root"></div>
+  <div id="page-main" class="hidden space-y-4">
+    <p class="text-xs text-slate-500">
+      对齐市场部应收表明细口径：一单一行，贯通作业日、合同付款方式、结算（自动/确认）、对账、开票、回款与应收派生。金额单位：元。
+    </p>
+    <div class="flex flex-wrap gap-2 justify-between">
+      <div class="flex gap-2">
+        <input id="q" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="客户 / 货物 / 订单号" oninput="render()" />
+        <select id="fMonth" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="render()">
+          <option value="">全部业务月</option>
+        </select>
+      </div>
+      <a href="合同收款_结算订单_page.html" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">结算订单</a>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 text-sm">
+      <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-slate-500">确认结算</div><div class="text-lg font-semibold mt-1" id="s1">—</div></div>
+      <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-slate-500">已开票</div><div class="text-lg font-semibold mt-1 text-violet-700" id="s2">—</div></div>
+      <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-slate-500">已回款</div><div class="text-lg font-semibold mt-1 text-emerald-700" id="s3">—</div></div>
+      <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-slate-500">未开票金额</div><div class="text-lg font-semibold mt-1" id="s4">—</div></div>
+      <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-slate-500">总应收</div><div class="text-lg font-semibold mt-1 text-rose-700" id="s5">—</div></div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs min-w-[1400px]">
+          <thead class="bg-slate-50 text-slate-500">
+            <tr>
+              <th class="px-3 py-2.5 text-left">订单号</th>
+              <th class="px-3 py-2.5 text-left">客户名称</th>
+              <th class="px-3 py-2.5 text-left">货种</th>
+              <th class="px-3 py-2.5 text-left">货物名称</th>
+              <th class="px-3 py-2.5 text-left">进出口</th>
+              <th class="px-3 py-2.5 text-left">业务日</th>
+              <th class="px-3 py-2.5 text-left">业务月</th>
+              <th class="px-3 py-2.5 text-left">付款方式</th>
+              <th class="px-3 py-2.5 text-right">预付金额</th>
+              <th class="px-3 py-2.5 text-right">结算吨位</th>
+              <th class="px-3 py-2.5 text-right">自动结算</th>
+              <th class="px-3 py-2.5 text-right">确认结算</th>
+              <th class="px-3 py-2.5 text-left">对账状态</th>
+              <th class="px-3 py-2.5 text-left">对结日期</th>
+              <th class="px-3 py-2.5 text-right">开票金额</th>
+              <th class="px-3 py-2.5 text-left">开票日期</th>
+              <th class="px-3 py-2.5 text-right">回款金额</th>
+              <th class="px-3 py-2.5 text-left">回款日期</th>
+              <th class="px-3 py-2.5 text-left">开票状态</th>
+              <th class="px-3 py-2.5 text-right">未开票</th>
+              <th class="px-3 py-2.5 text-right">预付退补</th>
+              <th class="px-3 py-2.5 text-right">已开票应收</th>
+              <th class="px-3 py-2.5 text-right">待开票应收</th>
+              <th class="px-3 py-2.5 text-right">总应收</th>
+              <th class="px-3 py-2.5 text-left">回款状态</th>
+              <th class="px-3 py-2.5 text-left">备注</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script src="../assets/fee-config.js"></script>
+  <script src="../assets/biz-data.js"></script>
+  <script src="../assets/settle-ar.js"></script>
+  <script src="../assets/common.js"></script>
+  <script>
+    BMSSettleAR.ensureSeeded();
+    function money(n) {
+      return (Number(n) || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    (function fillMonth() {
+      const ms = [];
+      BMSSettleAR.getOrders().forEach(function (o) {
+        if (o.bizMonth && ms.indexOf(o.bizMonth) < 0) ms.push(o.bizMonth);
+      });
+      ms.sort();
+      document.getElementById('fMonth').innerHTML = '<option value="">全部业务月</option>' +
+        ms.map(function (m) { return '<option value="' + m + '">' + m + '</option>'; }).join('');
+    })();
+
+    function render() {
+      const q = (document.getElementById('q').value || '').trim();
+      const m = document.getElementById('fMonth').value;
+      let rows = BMSSettleAR.getOrders();
+      if (m) rows = rows.filter(function (o) { return o.bizMonth === m; });
+      if (q) rows = rows.filter(function (o) {
+        return (o.customer + o.kind + o.orderNo + o.contractCode).indexOf(q) >= 0;
+      });
+      let s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0;
+      document.getElementById('tbody').innerHTML = rows.map(function (o) {
+        const d = BMSSettleAR.derive(o);
+        s1 += d.settleAmount;
+        s2 += o.invoiceStatus === '已开票' ? (Number(o.invoiceAmount) || 0) : 0;
+        s3 += Number(o.receiptAmount) || 0;
+        s4 += d.uninvoiced;
+        s5 += d.arTotal;
+        return '<tr class="border-t border-slate-100 hover:bg-slate-50">' +
+          '<td class="px-3 py-2 font-mono">' + o.orderNo + '</td>' +
+          '<td class="px-3 py-2">' + o.customer + '</td>' +
+          '<td class="px-3 py-2">' + o.cargo + '</td>' +
+          '<td class="px-3 py-2">' + o.kind + '</td>' +
+          '<td class="px-3 py-2">' + o.ieType + '</td>' +
+          '<td class="px-3 py-2 whitespace-nowrap">' + o.bizDate + '</td>' +
+          '<td class="px-3 py-2">' + o.bizMonth + '</td>' +
+          '<td class="px-3 py-2">' + o.payType + '</td>' +
+          '<td class="px-3 py-2 text-right">' + money(o.prepaidAmount) + '</td>' +
+          '<td class="px-3 py-2 text-right">' + money(o.settleTon) + '</td>' +
+          '<td class="px-3 py-2 text-right text-slate-500">' + money(o.autoAmount) + '</td>' +
+          '<td class="px-3 py-2 text-right font-medium">' + money(o.confirmAmount) + '</td>' +
+          '<td class="px-3 py-2">' + o.reconcileStatus + '</td>' +
+          '<td class="px-3 py-2 whitespace-nowrap">' + (o.reconcileDate || '—') + '</td>' +
+          '<td class="px-3 py-2 text-right">' + money(o.invoiceAmount) + '</td>' +
+          '<td class="px-3 py-2 whitespace-nowrap">' + (o.invoiceDate || '—') + '</td>' +
+          '<td class="px-3 py-2 text-right">' + money(o.receiptAmount) + '</td>' +
+          '<td class="px-3 py-2 whitespace-nowrap">' + (o.receiptDate || '—') + '</td>' +
+          '<td class="px-3 py-2">' + o.invoiceStatus + '</td>' +
+          '<td class="px-3 py-2 text-right">' + money(d.uninvoiced) + '</td>' +
+          '<td class="px-3 py-2 text-right">' + money(o.prepaidRefund) + '</td>' +
+          '<td class="px-3 py-2 text-right">' + money(d.arInvoiced) + '</td>' +
+          '<td class="px-3 py-2 text-right">' + money(d.arPending) + '</td>' +
+          '<td class="px-3 py-2 text-right font-medium">' + money(d.arTotal) + '</td>' +
+          '<td class="px-3 py-2">' + d.receiptStatus + '</td>' +
+          '<td class="px-3 py-2 max-w-[12rem] truncate" title="' + (o.remark || '') + '">' + (o.remark || '—') + '</td>' +
+          '</tr>';
+      }).join('') || '<tr><td colspan="26" class="px-4 py-10 text-center text-slate-400">无数据</td></tr>';
+      document.getElementById('s1').textContent = money(s1);
+      document.getElementById('s2').textContent = money(s2);
+      document.getElementById('s3').textContent = money(s3);
+      document.getElementById('s4').textContent = money(s4);
+      document.getElementById('s5').textContent = money(s5);
+    }
+    render();
+  </script>
+</body>
+</html>

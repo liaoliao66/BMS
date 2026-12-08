@@ -1,7 +1,34 @@
-/* V5 计量单位 / 费用模块本地演示数据 */
+/* V5：货类→货种→操作过程(勾选船/铁/场/车/皮)→计费模式；一模板仅一个操作过程 */
 (function (global) {
   const UNIT_KEY = "bms_v5_units";
-  const FEE_KEY = "bms_v5_fee_modules_v2";
+  const CARGO_KEY = "bms_v5_cargos_v2";
+  const FEE_KEY = "bms_v5_fee_modules_v8";
+
+  const FEE_CATEGORIES = ["装卸", "堆存", "过磅", "杂项作业"];
+  const CARGO_CLASSES = ["散货", "件杂货", "集装箱"];
+  const CUM_WINDOWS = ["自然月累计", "自然年累计", "合同年累计"];
+  const PRICE_MODES = ["单价×数量", "固定包干", "免堆+超期"];
+
+  /** 操作过程节点：勾选组合；展示序 铁→场→车→皮→船 */
+  const OP_NODES = [
+    { code: "铁", name: "铁路" },
+    { code: "场", name: "堆场" },
+    { code: "车", name: "车辆" },
+    { code: "皮", name: "皮带" },
+    { code: "船", name: "船舶" },
+  ];
+  const OP_NODE_CODES = OP_NODES.map((n) => n.code);
+
+  const COMMON_PROCESS_SPECS = [
+    ["船", "场"],
+    ["船", "铁"],
+    ["船", "车"],
+    ["场", "铁"],
+    ["铁", "场", "皮", "船"],
+    ["铁", "场", "车", "皮", "船"],
+    ["场", "皮", "船"],
+    ["车", "船"],
+  ];
 
   const DEFAULT_UNITS = [
     { code: "TON", name: "吨", dim: "质量", decimals: 3, status: "启用" },
@@ -17,6 +44,17 @@
     { code: "CNY", name: "元", dim: "金额", decimals: 2, status: "启用" },
   ];
 
+  /** 货种主数据：货类 → 具体货种 */
+  const DEFAULT_CARGOS = [
+    { code: "IRON", name: "铁矿", cargoClass: "散货", status: "启用" },
+    { code: "COAL", name: "煤炭", cargoClass: "散货", status: "启用" },
+    { code: "GRAIN", name: "粮食", cargoClass: "散货", status: "启用" },
+    { code: "ORE_OTHER", name: "其他散货", cargoClass: "散货", status: "启用" },
+    { code: "REBAR", name: "钢筋", cargoClass: "件杂货", status: "启用" },
+    { code: "STEEL", name: "钢材", cargoClass: "件杂货", status: "启用" },
+    { code: "CNTR", name: "集装箱", cargoClass: "集装箱", status: "启用" },
+  ];
+
   function tierPrice(levels) {
     return levels.map((x, i) => ({
       level: i + 1,
@@ -28,329 +66,318 @@
     }));
   }
 
-  /** 散货计费模式（10 种）+ 其他货类常用模式 */
+  function nodeName(code) {
+    const hit = OP_NODES.find((n) => n.code === code);
+    return hit ? hit.name : code;
+  }
+
+  function normalizeNodeCodes(nodes) {
+    const set = {};
+    (nodes || []).forEach((c) => {
+      if (OP_NODE_CODES.indexOf(c) >= 0) set[c] = true;
+    });
+    return OP_NODE_CODES.filter((c) => set[c]);
+  }
+
+  function processCode(nodes) {
+    const ordered = normalizeNodeCodes(nodes);
+    return ordered.length ? ordered.join("_") : "ALL";
+  }
+
+  function processLabel(nodes) {
+    const ordered = normalizeNodeCodes(nodes);
+    return ordered.length ? ordered.map(nodeName).join("-") : "全部环节";
+  }
+
+  function defaultBilling(partial) {
+    const p = partial || {};
+    const algo = p.algorithm || "全量落档";
+    return {
+      modeName: p.modeName || "按量计价",
+      unitCode: p.unitCode || "TON",
+      priceMode: p.priceMode || "单价×数量",
+      basePrice: p.basePrice != null ? Number(p.basePrice) : 0,
+      tierEnabled: !!p.tierEnabled,
+      trigger: "累计计费量",
+      resultType: "单价",
+      algorithm: algo,
+      window: algo === "全量落档" ? "自然月累计" : (CUM_WINDOWS.indexOf(p.window) >= 0 ? p.window : "自然月累计"),
+      freeDays: p.priceMode === "免堆+超期" ? (p.freeDays != null ? Number(p.freeDays) : 7) : null,
+      tiers: Array.isArray(p.tiers) ? JSON.parse(JSON.stringify(p.tiers)) : [],
+      remark: p.remark || "",
+    };
+  }
+
+  /** 操作过程 + 独立计费模式 */
+  function makeProcessMode(nodes, billing) {
+    const ordered = normalizeNodeCodes(Array.isArray(nodes) ? nodes : OP_NODE_CODES);
+    const use = ordered.length ? ordered : OP_NODE_CODES.slice();
+    const bill = defaultBilling(billing);
+    return Object.assign({
+      code: processCode(use),
+      nodes: use,
+      label: processLabel(use),
+    }, bill);
+  }
+
+  function allNodesProcessMode(billing) {
+    return makeProcessMode(OP_NODE_CODES.slice(), billing);
+  }
+
+  function modeSummary(m) {
+    if (!m) return "—";
+    const unit = m.unitCode || "";
+    const tier = m.tierEnabled ? ((m.algorithm || "") + " · " + ((m.tiers || []).length) + " 档") : "一口价";
+    return (m.priceMode || "—") + " · " + (m.basePrice != null ? m.basePrice : 0) + " 元 · " + unit + " · " + tier;
+  }
+
   const DEFAULT_FEES = [
     {
-      id: "BULK_TON",
-      name: "散货装卸 · 按吨计价",
+      id: "LOAD_REBAR_SHIP_YARD",
+      name: "装卸 · 钢筋 · 船-场",
       category: "装卸",
-      cargoType: "散货",
-      modeName: "按吨计价",
-      unitCode: "TON",
-      priceMode: "单价×数量",
-      tierEnabled: true,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "分段累进",
-      window: "合同期累计",
-      basePrice: 12,
-      tiers: tierPrice([
-        { name: "基础档", min: 0, max: 50000, price: 12 },
-        { name: "协议档", min: 50000, max: 100000, price: 11 },
-        { name: "战略档", min: 100000, max: null, price: 10 },
-      ]),
+      cargoClass: "件杂货",
+      cargoKind: "钢筋",
+      cargoType: "件杂货",
       status: "启用",
-      remark: "最常用：按作业吨量计价，可配量阶梯",
+      remark: "一模板一过程：船-场。",
+      processModes: [
+        makeProcessMode(["船", "场"], {
+          modeName: "船-场 · 按吨",
+          unitCode: "TON",
+          priceMode: "单价×数量",
+          basePrice: 28,
+          tierEnabled: false,
+          algorithm: "全量落档",
+        }),
+      ],
     },
     {
-      id: "BULK_VESSEL",
-      name: "散货装卸 · 船次包干",
+      id: "LOAD_REBAR_SHIP_RAIL",
+      name: "装卸 · 钢筋 · 船-铁",
       category: "装卸",
-      cargoType: "散货",
-      modeName: "船次包干",
-      unitCode: "VESSEL",
-      priceMode: "固定包干",
-      tierEnabled: false,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 28000,
-      tiers: [],
+      cargoClass: "件杂货",
+      cargoKind: "钢筋",
+      cargoType: "件杂货",
       status: "启用",
-      remark: "整船一次包干，不论实际吨量",
+      remark: "一模板一过程：船-铁。",
+      processModes: [
+        makeProcessMode(["船", "铁"], {
+          modeName: "船-铁 · 按吨",
+          unitCode: "TON",
+          priceMode: "单价×数量",
+          basePrice: 32,
+          tierEnabled: false,
+          algorithm: "全量落档",
+        }),
+      ],
     },
     {
-      id: "BULK_DIRECT",
-      name: "散货装卸 · 船边直取",
+      id: "LOAD_IRON_SHIP_YARD",
+      name: "装卸 · 铁矿 · 船-场",
       category: "装卸",
+      cargoClass: "散货",
+      cargoKind: "铁矿",
       cargoType: "散货",
-      modeName: "船边直取",
-      unitCode: "TON",
-      priceMode: "单价×数量",
-      tierEnabled: false,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 9.5,
-      tiers: [],
       status: "启用",
-      remark: "船边直取不进堆场，单价通常低于进场装卸",
+      remark: "一模板一过程：船-场。",
+      processModes: [
+        makeProcessMode(["船", "场"], {
+          modeName: "船-场 · 按吨",
+          unitCode: "TON",
+          priceMode: "单价×数量",
+          basePrice: 12,
+          tierEnabled: false,
+          algorithm: "全量落档",
+        }),
+      ],
     },
     {
-      id: "BULK_LIGHTER",
-      name: "散货装卸 · 过驳作业",
+      id: "LOAD_IRON_SHIP_TRUCK",
+      name: "装卸 · 铁矿 · 船-车",
       category: "装卸",
+      cargoClass: "散货",
+      cargoKind: "铁矿",
       cargoType: "散货",
-      modeName: "过驳作业",
-      unitCode: "TON",
-      priceMode: "单价×数量",
-      tierEnabled: true,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 15,
-      tiers: tierPrice([
-        { name: "常规过驳", min: 0, max: 20000, price: 15 },
-        { name: "大批量过驳", min: 20000, max: null, price: 13.5 },
-      ]),
       status: "启用",
-      remark: "船↔船过驳按吨计",
+      remark: "一模板一过程：船-车直取。",
+      processModes: [
+        makeProcessMode(["船", "车"], {
+          modeName: "船-车 · 直取",
+          unitCode: "TON",
+          priceMode: "单价×数量",
+          basePrice: 9.5,
+          tierEnabled: false,
+          algorithm: "全量落档",
+        }),
+      ],
     },
     {
-      id: "BULK_SWEEP",
-      name: "散货装卸 · 清舱作业",
+      id: "LOAD_IRON_FULL",
+      name: "装卸 · 铁矿 · 全环节阶梯",
       category: "装卸",
+      cargoClass: "散货",
+      cargoKind: "铁矿",
       cargoType: "散货",
-      modeName: "清舱作业",
-      unitCode: "HOLD",
-      priceMode: "固定包干",
-      tierEnabled: false,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 3500,
-      tiers: [],
       status: "启用",
-      remark: "按舱口包干清舱",
+      remark: "一模板一过程：全环节阶梯价。",
+      processModes: [
+        allNodesProcessMode({
+          modeName: "全环节 · 按吨阶梯",
+          unitCode: "TON",
+          priceMode: "单价×数量",
+          basePrice: 12,
+          tierEnabled: true,
+          algorithm: "分段累进",
+          window: "自然月累计",
+          tiers: tierPrice([
+            { name: "基础档", min: 0, max: 50000, price: 12 },
+            { name: "协议档", min: 50000, max: 100000, price: 11 },
+            { name: "战略档", min: 100000, max: null, price: 10 },
+          ]),
+        }),
+      ],
     },
     {
-      id: "BULK_SHIFT",
-      name: "散货装卸 · 减载/加载",
+      id: "LOAD_COAL_SHIP_YARD",
+      name: "装卸 · 煤炭 · 船-场",
       category: "装卸",
+      cargoClass: "散货",
+      cargoKind: "煤炭",
       cargoType: "散货",
-      modeName: "减载/加载",
-      unitCode: "TON",
-      priceMode: "单价×数量",
-      tierEnabled: false,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 8,
-      tiers: [],
       status: "启用",
-      remark: "减载或加载按吨加收",
+      remark: "一模板一过程：船-场。",
+      processModes: [
+        makeProcessMode(["船", "场"], { modeName: "船-场 · 按吨", unitCode: "TON", priceMode: "单价×数量", basePrice: 10, algorithm: "全量落档" }),
+      ],
     },
     {
-      id: "BULK_NIGHT",
-      name: "散货装卸 · 昼夜加价",
+      id: "LOAD_CNTR_SHIP_YARD",
+      name: "装卸 · 集装箱 · 船-场",
       category: "装卸",
-      cargoType: "散货",
-      modeName: "昼夜加价",
-      unitCode: "TON",
-      priceMode: "单价×数量",
-      tierEnabled: false,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 2.5,
-      tiers: [],
-      status: "启用",
-      remark: "夜班作业加价，可按吨或按小时；演示按吨",
-    },
-    {
-      id: "BULK_HOLIDAY",
-      name: "散货装卸 · 节假日加价",
-      category: "装卸",
-      cargoType: "散货",
-      modeName: "节假日加价",
-      unitCode: "TON",
-      priceMode: "单价×数量",
-      tierEnabled: false,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 3.5,
-      tiers: [],
-      status: "启用",
-      remark: "法定节假日作业加价",
-    },
-    {
-      id: "BULK_BAG",
-      name: "散货装卸 · 灌包/拆包",
-      category: "附加",
-      cargoType: "散货",
-      modeName: "灌包/拆包",
-      unitCode: "TON",
-      priceMode: "单价×数量",
-      tierEnabled: false,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 18,
-      tiers: [],
-      status: "启用",
-      remark: "灌包或拆包附加作业",
-    },
-    {
-      id: "BULK_MIN",
-      name: "散货装卸 · 最低消费保底",
-      category: "装卸",
-      cargoType: "散货",
-      modeName: "最低消费保底",
-      unitCode: "TON",
-      priceMode: "单价×数量",
-      tierEnabled: true,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 12,
-      tiers: tierPrice([
-        { name: "未达保底", min: 0, max: 30000, price: 14 },
-        { name: "达保底后", min: 30000, max: null, price: 12 },
-      ]),
-      status: "启用",
-      remark: "未达约定量适用较高单价或另行保底金额（演示用单价档）",
-    },
-
-    /* 集装箱 */
-    {
-      id: "CNTR_TEU",
-      name: "集装箱装卸 · 按 TEU",
-      category: "装卸",
+      cargoClass: "集装箱",
+      cargoKind: "集装箱",
       cargoType: "集装箱",
-      modeName: "按 TEU",
-      unitCode: "TEU",
-      priceMode: "单价×数量",
-      tierEnabled: true,
-      trigger: "累计计费量",
-      resultType: "折扣",
-      algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 420,
-      tiers: tierPrice([
-        { name: "基础档", min: 0, max: 5000, price: 420, discount: 100 },
-        { name: "协议档", min: 5000, max: 20000, price: 420, discount: 97 },
-        { name: "战略档", min: 20000, max: null, price: 420, discount: 94 },
-      ]),
       status: "启用",
-      remark: "箱量达档改折扣",
+      remark: "一模板一过程：船-场 · TEU。",
+      processModes: [
+        makeProcessMode(["船", "场"], {
+          modeName: "船-场 · TEU",
+          unitCode: "TEU",
+          priceMode: "单价×数量",
+          basePrice: 420,
+          tierEnabled: true,
+          algorithm: "全量落档",
+          tiers: tierPrice([
+            { name: "基础档", min: 0, max: 5000, price: 420 },
+            { name: "协议档", min: 5000, max: 20000, price: 407 },
+            { name: "战略档", min: 20000, max: null, price: 395 },
+          ]),
+        }),
+      ],
     },
     {
-      id: "CNTR_BOX",
-      name: "集装箱装卸 · 按自然箱",
+      id: "LOAD_CNTR_SHIP_TRUCK",
+      name: "装卸 · 集装箱 · 船-车",
       category: "装卸",
+      cargoClass: "集装箱",
+      cargoKind: "集装箱",
       cargoType: "集装箱",
-      modeName: "按自然箱",
-      unitCode: "BOX",
-      priceMode: "单价×数量",
-      tierEnabled: false,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 380,
-      tiers: [],
       status: "启用",
-      remark: "按自然箱一口价",
+      remark: "一模板一过程：船-车 · TEU。",
+      processModes: [
+        makeProcessMode(["船", "车"], { modeName: "船-车 · TEU", unitCode: "TEU", priceMode: "单价×数量", basePrice: 380, algorithm: "全量落档" }),
+      ],
     },
-
-    /* 堆存 */
     {
-      id: "STG_TON_DAY",
-      name: "堆存 · 吨·天超期",
+      id: "STG_IRON",
+      name: "堆存 · 铁矿",
       category: "堆存",
+      cargoClass: "散货",
+      cargoKind: "铁矿",
       cargoType: "散货",
+      status: "启用",
+      remark: "堆存按货种配置单一计费模式，不配操作过程。",
+      processModes: [],
       modeName: "吨·天超期",
       unitCode: "TON_DAY",
       priceMode: "免堆+超期",
+      basePrice: 0.8,
+      freeDays: 7,
       tierEnabled: true,
       trigger: "累计计费量",
       resultType: "单价",
       algorithm: "分段累进",
-      window: "合同期累计",
-      basePrice: 0.8,
-      freeDays: 7,
+      window: "自然月累计",
       tiers: tierPrice([
         { name: "超期 1–7 天", min: 0, max: 7, price: 0.8 },
         { name: "超期 8–30 天", min: 7, max: 30, price: 1.2 },
         { name: "超期 31 天以上", min: 30, max: null, price: 2.0 },
       ]),
-      status: "启用",
-      remark: "免堆 7 天；超期按吨·天分段",
     },
     {
-      id: "STG_TEU_DAY",
-      name: "堆存 · TEU·天超期",
+      id: "STG_CNTR",
+      name: "堆存 · 集装箱",
       category: "堆存",
+      cargoClass: "集装箱",
+      cargoKind: "集装箱",
       cargoType: "集装箱",
+      status: "启用",
+      remark: "集装箱堆存按 TEU·天。",
+      processModes: [],
       modeName: "TEU·天超期",
       unitCode: "TEU_DAY",
       priceMode: "免堆+超期",
+      basePrice: 6,
+      freeDays: 7,
       tierEnabled: true,
       trigger: "累计计费量",
       resultType: "单价",
       algorithm: "分段累进",
-      window: "合同期累计",
-      basePrice: 6,
-      freeDays: 7,
+      window: "自然月累计",
       tiers: tierPrice([
         { name: "超期 1–7 天", min: 0, max: 7, price: 6 },
         { name: "超期 8–30 天", min: 7, max: 30, price: 9 },
         { name: "超期 31 天以上", min: 30, max: null, price: 15 },
       ]),
-      status: "启用",
-      remark: "集装箱堆存按 TEU·天",
     },
-
-    /* 附加 / 联运 */
     {
       id: "FEE_WEIGH",
       name: "过磅费 · 按车次",
-      category: "附加",
+      category: "过磅",
+      cargoClass: "散货",
+      cargoKind: "通用",
       cargoType: "通用",
+      status: "启用",
+      remark: "过磅本期不细化货种与过程。",
+      processModes: [],
       modeName: "按车次",
       unitCode: "TRIP",
       priceMode: "单价×数量",
-      tierEnabled: false,
-      trigger: "累计计费量",
-      resultType: "单价",
-      algorithm: "全量落档",
-      window: "合同期累计",
       basePrice: 25,
+      tierEnabled: false,
+      algorithm: "全量落档",
+      window: "自然月累计",
       tiers: [],
-      status: "启用",
-      remark: "地磅按车次",
     },
     {
-      id: "FEE_INTERMODAL",
-      name: "铁水联运 · 换装按吨",
-      category: "装卸",
+      id: "MISC_LIGHTER",
+      name: "杂项作业 · 过驳",
+      category: "杂项作业",
+      cargoClass: "散货",
+      cargoKind: "铁矿",
       cargoType: "散货",
-      modeName: "换装按吨",
+      status: "启用",
+      remark: "杂项本期不配操作过程。",
+      processModes: [],
+      modeName: "过驳作业",
       unitCode: "TON",
       priceMode: "单价×数量",
-      tierEnabled: true,
-      trigger: "累计金额",
-      resultType: "折扣",
+      basePrice: 15,
+      tierEnabled: false,
       algorithm: "全量落档",
-      window: "合同期累计",
-      basePrice: 18.5,
-      tiers: tierPrice([
-        { name: "基础档", min: 0, max: 3000000, price: 18.5, discount: 100 },
-        { name: "协议档", min: 3000000, max: 8000000, price: 18.5, discount: 96 },
-        { name: "战略档", min: 8000000, max: null, price: 18.5, discount: 92 },
-      ]),
-      status: "启用",
-      remark: "累计金额达档改折扣",
+      window: "自然月累计",
+      tiers: [],
     },
   ];
 
@@ -382,8 +409,7 @@
       const span = Math.max(0, Math.min(remain, upper - Math.max(cursor, t.min)));
       if (span <= 0) continue;
       const price = resultType === "折扣" ? basePrice * ((t.discount || 100) / 100) : t.price;
-      const amount = span * price;
-      detail.push({ level: t.level, name: t.name, qty: span, price, discount: t.discount, amount });
+      detail.push({ level: t.level, name: t.name, qty: span, price, discount: t.discount, amount: span * price });
       remain -= span;
       cursor = upper;
       if (remain <= 0) break;
@@ -406,66 +432,216 @@
       return { amount: qty * basePrice, detail: [{ qty, price: basePrice, discount: 100, amount: qty * basePrice }] };
     }
     const price = resultType === "折扣" ? basePrice * ((hit.discount || 100) / 100) : hit.price;
-    return {
-      amount: qty * price,
-      detail: [{ level: hit.level, name: hit.name, qty, price, discount: hit.discount, amount: qty * price }],
-    };
+    return { amount: qty * price, detail: [{ level: hit.level, name: hit.name, qty, price, discount: hit.discount, amount: qty * price }] };
   }
 
   function uid() {
     return "CF_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
   }
 
+  function cargoClassOf(kindName) {
+    if (kindName === "通用") return "通用";
+    const hit = read(CARGO_KEY, DEFAULT_CARGOS).find((c) => c.name === kindName);
+    return hit ? hit.cargoClass : "散货";
+  }
+
+  function syncModuleFromFirstProcess(f) {
+    const first = (f.processModes || [])[0];
+    if (!first) return f;
+    f.modeName = first.modeName;
+    f.unitCode = first.unitCode;
+    f.priceMode = first.priceMode;
+    f.basePrice = first.basePrice;
+    f.tierEnabled = first.tierEnabled;
+    f.algorithm = first.algorithm;
+    f.window = first.window;
+    f.freeDays = first.freeDays;
+    f.tiers = first.tiers || [];
+    return f;
+  }
+
+  function normalizeFee(f) {
+    f.trigger = "累计计费量";
+    f.resultType = "单价";
+    if (FEE_CATEGORIES.indexOf(f.category) < 0) f.category = "装卸";
+    if (!f.cargoKind) {
+      if (f.cargoType === "散货") f.cargoKind = "铁矿";
+      else if (f.cargoType === "件杂货") f.cargoKind = "钢筋";
+      else if (f.cargoType === "集装箱") f.cargoKind = "集装箱";
+      else f.cargoKind = f.cargoType || "通用";
+    }
+    if (!f.cargoClass) f.cargoClass = f.cargoKind === "通用" ? "通用" : cargoClassOf(f.cargoKind);
+    f.cargoType = f.cargoClass;
+
+    if (!Array.isArray(f.processModes)) f.processModes = [];
+    // 旧 processPrices → processModes
+    if (!f.processModes.length && Array.isArray(f.processPrices) && f.processPrices.length) {
+      f.processModes = f.processPrices.map((p) => makeProcessMode(p.nodes || OP_NODE_CODES, {
+        modeName: (p.label || "过程") + " · 计价",
+        unitCode: f.unitCode || "TON",
+        priceMode: f.priceMode || "单价×数量",
+        basePrice: p.price != null ? p.price : f.basePrice,
+        tierEnabled: !!f.tierEnabled,
+        algorithm: f.algorithm || "全量落档",
+        window: f.window,
+        freeDays: f.freeDays,
+        tiers: f.tiers || [],
+      }));
+    }
+    f.processModes = f.processModes.map((m) => makeProcessMode(m.nodes || [], m));
+
+    if (f.category === "装卸" && !f.processModes.length) {
+      f.processModes = [allNodesProcessMode({
+        modeName: "全环节",
+        unitCode: f.unitCode || "TON",
+        priceMode: f.priceMode || "单价×数量",
+        basePrice: f.basePrice || 0,
+        tierEnabled: !!f.tierEnabled,
+        algorithm: f.algorithm || "全量落档",
+        window: f.window,
+        tiers: f.tiers || [],
+      })];
+    }
+    // 一模板仅保留一个操作过程
+    if (f.category === "装卸" && f.processModes.length > 1) {
+      f.processModes = [f.processModes[0]];
+    }
+
+    if (f.category === "装卸") syncModuleFromFirstProcess(f);
+    else {
+      f.algorithm = f.algorithm || "全量落档";
+      if (f.algorithm === "全量落档") f.window = "自然月累计";
+      else if (CUM_WINDOWS.indexOf(f.window) < 0) f.window = "自然月累计";
+      f.priceMode = f.priceMode || "单价×数量";
+      f.unitCode = f.unitCode || "TON";
+      f.basePrice = f.basePrice != null ? f.basePrice : 0;
+      if (!Array.isArray(f.tiers)) f.tiers = [];
+    }
+    return f;
+  }
+
+  function processSummary(f) {
+    const list = f.processModes || [];
+    if (f.category !== "装卸") return "—";
+    if (!list.length) return "未配过程";
+    return list[0].label + "（" + (list[0].priceMode || "") + " " + list[0].basePrice + "）";
+  }
+
+  function findProcessMode(module, code) {
+    return ((module && module.processModes) || []).find((p) => p.code === code) || null;
+  }
+
   global.BMSFeeConfig = {
-    getUnits() {
-      return read(UNIT_KEY, DEFAULT_UNITS);
+    FEE_CATEGORIES,
+    CARGO_CLASSES,
+    CUM_WINDOWS,
+    PRICE_MODES,
+    OP_NODES,
+    OP_NODE_CODES,
+    COMMON_PROCESS_SPECS,
+    nodeName,
+    normalizeNodeCodes,
+    processCode,
+    processLabel,
+    defaultBilling,
+    makeProcessMode,
+    allNodesProcessMode,
+    modeSummary,
+    processSummary,
+    findProcessMode,
+    // 兼容旧调用
+    makeProcess(nodes, price) {
+      return makeProcessMode(nodes, { basePrice: price });
     },
-    saveUnits(list) {
-      write(UNIT_KEY, list);
+    allNodesProcess(price) {
+      return allNodesProcessMode({ basePrice: price });
     },
-    resetUnits() {
-      write(UNIT_KEY, DEFAULT_UNITS);
-      return this.getUnits();
+    getUnits() { return read(UNIT_KEY, DEFAULT_UNITS); },
+    saveUnits(list) { write(UNIT_KEY, list); },
+    resetUnits() { write(UNIT_KEY, DEFAULT_UNITS); return this.getUnits(); },
+    getCargos() { return read(CARGO_KEY, DEFAULT_CARGOS); },
+    saveCargos(list) { write(CARGO_KEY, list); },
+    resetCargos() { write(CARGO_KEY, DEFAULT_CARGOS); return this.getCargos(); },
+    enabledCargos() { return this.getCargos().filter((c) => c.status === "启用"); },
+    cargosByClass(cargoClass) {
+      return this.enabledCargos().filter((c) => c.cargoClass === cargoClass);
     },
-    getFees() {
-      return read(FEE_KEY, DEFAULT_FEES);
-    },
-    saveFees(list) {
-      write(FEE_KEY, list);
-    },
-    resetFees() {
-      write(FEE_KEY, DEFAULT_FEES);
-      return this.getFees();
-    },
-    enabledFees() {
-      return this.getFees().filter((f) => f.status === "启用");
-    },
+    getFees() { return read(FEE_KEY, DEFAULT_FEES).map(normalizeFee); },
+    saveFees(list) { write(FEE_KEY, list); },
+    resetFees() { write(FEE_KEY, DEFAULT_FEES); return this.getFees(); },
+    enabledFees() { return this.getFees().filter((f) => f.status === "启用"); },
     unitName(code) {
       const u = this.getUnits().find((x) => x.code === code);
       return u ? u.name : code;
     },
-    /** 引用模板 → 合同侧可改副本（不回写模板） */
-    cloneForContract(template) {
+    feesForCargo(cargoKind, category) {
+      return this.enabledFees().filter((f) => {
+        if (category && f.category !== category) return false;
+        return (f.cargoKind || "") === cargoKind;
+      });
+    },
+    cloneForContract(template, opts) {
       const src = typeof template === "string" ? this.getFees().find((f) => f.id === template) : template;
       if (!src) return null;
       const copy = JSON.parse(JSON.stringify(src));
       copy.sourceId = src.id;
       copy.instanceId = uid();
-      copy.refLabel = (src.cargoType || "") + " · " + (src.modeName || src.name);
+      const proc = opts && opts.processCode ? findProcessMode(src, opts.processCode) : null;
+      if (proc) {
+        Object.assign(copy, defaultBilling(proc), {
+          processCode: proc.code,
+          processLabel: proc.label,
+          processNodes: proc.nodes.slice(),
+          modeName: proc.modeName,
+        });
+        copy.refLabel = (src.cargoKind || "") + " · " + proc.label;
+      } else if (src.category !== "装卸") {
+        copy.processCode = "";
+        copy.processLabel = "";
+        copy.processNodes = [];
+        copy.refLabel = (src.cargoKind || "") + " · " + (src.modeName || src.name);
+      } else {
+        const first = (src.processModes || [])[0];
+        if (first) {
+          Object.assign(copy, defaultBilling(first), {
+            processCode: first.code,
+            processLabel: first.label,
+            processNodes: first.nodes.slice(),
+          });
+          copy.refLabel = (src.cargoKind || "") + " · " + first.label;
+        }
+      }
+      copy.cargoClass = src.cargoClass;
+      copy.cargoKind = src.cargoKind;
+      copy.cargoType = src.cargoKind;
       copy.edited = false;
       return copy;
     },
-    calcFee(module, qty) {
-      const m = module;
+    calcFee(module, qty, opts) {
+      let m = module;
+      if (opts && opts.processCode && module && module.processModes) {
+        const hit = findProcessMode(module, opts.processCode);
+        if (hit) m = hit;
+      }
+      const thisQty = Number(qty) || 0;
+      const cumQty = opts && opts.cumQty != null ? Number(opts.cumQty) : thisQty;
+      const base = m.basePrice || 0;
       if (m.priceMode === "固定包干" && (!m.tierEnabled || !(m.tiers || []).length)) {
-        const amount = (m.basePrice || 0) * (qty || 1);
-        return { amount, detail: [{ qty: qty || 1, price: m.basePrice || 0, discount: 100, amount }] };
+        const amount = base * (thisQty || 1);
+        return { amount, unitPrice: base, detail: [{ qty: thisQty || 1, price: base, discount: 100, amount }] };
       }
       if (!m.tierEnabled || !(m.tiers || []).length) {
-        return { amount: qty * (m.basePrice || 0), detail: [{ qty, price: m.basePrice || 0, discount: 100, amount: qty * (m.basePrice || 0) }] };
+        const amount = thisQty * base;
+        return { amount, unitPrice: base, detail: [{ qty: thisQty, price: base, discount: 100, amount }] };
       }
-      if (m.algorithm === "分段累进") return calcProgressive(qty, m.tiers, m.resultType, m.basePrice || 0);
-      return calcFullBand(qty, m.tiers, m.resultType, m.basePrice || 0);
+      if (m.algorithm === "分段累进") {
+        const full = calcProgressive(cumQty, m.tiers, m.resultType || "单价", base);
+        const unitPrice = cumQty > 0 ? full.amount / cumQty : base;
+        return { amount: thisQty * unitPrice, unitPrice, detail: full.detail, cumQty };
+      }
+      const full = calcFullBand(cumQty, m.tiers, m.resultType || "单价", base);
+      const unitPrice = cumQty > 0 ? full.amount / cumQty : base;
+      return { amount: thisQty * unitPrice, unitPrice, detail: full.detail, cumQty };
     },
   };
 })(window);

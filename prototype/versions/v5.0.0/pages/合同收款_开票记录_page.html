@@ -15,18 +15,17 @@
 <body class="bg-slate-50" data-page="invoices" data-title="开票管理">
   <div id="app-root"></div>
   <div id="page-main">
-    <p class="text-xs text-slate-500 mb-4">结算收款域 · 开票管理：记录已开具发票及金额；开票<strong>必须关联合同</strong>。作废仅标记状态为「已作废」，<strong>不计入</strong>累计开票；超额开票时提示确认。开票与收款<strong>无强关联</strong>，可先收款后开票。</p>
+    <p class="text-xs text-slate-500 mb-4">
+      开票<strong>必须以结算单为依据</strong>（同时展示作业单号、合同）。仅「已对账确认」的结算单可开票。历史仅挂合同的开票记录仍可查阅。
+    </p>
     <div class="flex flex-wrap gap-3 justify-between mb-5">
       <div class="flex flex-wrap gap-2">
-        <select class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm"><option>2026 年</option><option>2025 年</option></select>
-        <select class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm"><option>全部合同</option><option>HT-2026-0012</option><option>HT-2026-0008</option><option>HT-2026-0015</option></select>
-        <select class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm"><option>全部类型</option><option>增值税专用发票</option><option>增值税普通发票</option></select>
-        <select id="filterStatus" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="renderInvoiceTable()"><option value="">全部状态</option><option value="active">已开票</option><option value="void">已作废</option></select>
+        <select id="filterStatus" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="renderInvoiceTable()"><option value="">全部来源</option><option value="settle">结算单开票</option><option value="legacy">历史合同开票</option></select>
       </div>
       <div class="flex gap-2 flex-wrap">
-        <a href="合同收款_合同管理_page.html" class="border bg-white text-sm px-4 py-2 rounded-xl">合同台账</a>
+        <a href="合同收款_结算订单_page.html" class="border bg-white text-sm px-4 py-2 rounded-xl">结算订单</a>
         <a href="合同收款_收款记录_page.html" class="border bg-white text-sm px-4 py-2 rounded-xl">收款管理</a>
-        <button type="button" onclick="openInvoiceForm()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i>登记开票</button>
+        <button type="button" onclick="openInvoiceForm()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i>按结算单开票</button>
       </div>
     </div>
 
@@ -57,14 +56,15 @@
       <table class="w-full text-sm">
         <thead class="bg-slate-50 text-slate-500">
           <tr>
-            <th class="px-5 py-3 text-left">开票日期</th>
-            <th class="px-4 py-3 text-left">发票号码</th>
-            <th class="px-4 py-3 text-left">关联合同</th>
-            <th class="px-4 py-3 text-left">客户</th>
-            <th class="px-4 py-3 text-left">开票金额</th>
-            <th class="px-4 py-3 text-left">发票类型</th>
-            <th class="px-4 py-3 text-left">状态</th>
-            <th class="px-5 py-3 text-left">操作</th>
+            <th class="px-4 py-3 text-left">开票日期</th>
+            <th class="px-3 py-3 text-left">发票号码</th>
+            <th class="px-3 py-3 text-left">结算单号</th>
+            <th class="px-3 py-3 text-left">作业单号</th>
+            <th class="px-3 py-3 text-left">合同</th>
+            <th class="px-3 py-3 text-left">客户</th>
+            <th class="px-3 py-3 text-left">开票金额</th>
+            <th class="px-3 py-3 text-left">状态</th>
+            <th class="px-4 py-3 text-left">操作</th>
           </tr>
         </thead>
         <tbody id="invoiceTableBody"></tbody>
@@ -81,23 +81,23 @@
         </div>
         <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
           <div>
-            <label class="block text-sm text-slate-600 mb-1">关联合同 <span class="text-red-500">*</span></label>
-            <select id="iContract" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" onchange="onInvoiceContractChange()">
-              <option value="">请选择合同</option>
-              <option value="HT-2026-0012" data-total="1200" data-invoiced="900" selected>HT-2026-0012 · 装卸服务 · 待开票 300 万</option>
-              <option value="HT-2026-0015" data-total="420" data-invoiced="280">HT-2026-0015 · 设备维保 · 待开票 140 万</option>
-            </select>
+            <label class="block text-sm text-slate-600 mb-1">结算单 <span class="text-red-500">*</span></label>
+            <select id="iSettle" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" onchange="onSettleChange()"></select>
           </div>
-          <div id="invoiceContractHint" class="bg-slate-50 rounded-xl p-3 text-sm text-slate-600">合同金额 1,200 万 · 已开票 900 万 · 待开票 300 万</div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-sm text-slate-600 mb-1">发票号码 <span class="text-red-500">*</span></label><input id="iNo" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="如 FP-2026-0099" value="FP-2026-0099" /></div>
-            <div><label class="block text-sm text-slate-600 mb-1">开票日期 <span class="text-red-500">*</span></label><input id="iDate" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="2026-08-25" /></div>
+          <div id="invoiceSettleHint" class="bg-slate-50 rounded-xl p-3 text-sm text-slate-600 space-y-1">
+            <div>作业单号：<span id="iWorkNo" class="font-mono text-teal-800">—</span></div>
+            <div>合同：<span id="iContractShow">—</span> · 客户：<span id="iCustomerShow">—</span></div>
+            <div>确认结算额：<span id="iSettleAmt" class="font-medium">—</span> 元</div>
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-sm text-slate-600 mb-1">开票金额（万元） <span class="text-red-500">*</span></label><input id="iAmount" type="number" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="150" /></div>
+            <div><label class="block text-sm text-slate-600 mb-1">发票号码 <span class="text-red-500">*</span></label><input id="iNo" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="如 FP-2026-0099" /></div>
+            <div><label class="block text-sm text-slate-600 mb-1">开票日期 <span class="text-red-500">*</span></label><input id="iDate" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-sm text-slate-600 mb-1">开票金额（元） <span class="text-red-500">*</span></label><input id="iAmount" type="number" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" /></div>
             <div><label class="block text-sm text-slate-600 mb-1">发票类型 <span class="text-red-500">*</span></label><select id="iType" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"><option>增值税专用发票</option><option>增值税普通发票</option></select></div>
           </div>
-          <div><label class="block text-sm text-slate-600 mb-1">备注</label><textarea id="iNote" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm h-20" placeholder="可选">Q3 装卸服务费</textarea></div>
+          <div><label class="block text-sm text-slate-600 mb-1">备注</label><textarea id="iNote" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm h-20" placeholder="可选"></textarea></div>
         </div>
         <div class="shrink-0 px-6 py-4 border-t flex gap-3">
           <button type="button" onclick="saveInvoice()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存开票</button>
@@ -133,13 +133,51 @@
   </div>
   <script src="../assets/fee-config.js"></script>
   <script src="../assets/biz-data.js"></script>
+  <script src="../assets/settle-ar.js"></script>
   <script src="../assets/common.js"></script>
   <script>
+    if (window.BMSSettleAR) BMSSettleAR.ensureSeeded();
     let INVOICES = (window.BMSBizData && BMSBizData.getInvoices()) || [];
     function persistInvoices() {
       if (window.BMSBizData) BMSBizData.saveInvoices(INVOICES);
     }
-    let voidTargetId = null;
+    function money(n) {
+      return (Number(n) || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function buildRows() {
+      const settleRows = (BMSSettleAR.getOrders() || [])
+        .filter(function (o) { return o.invoiceStatus === '已开票'; })
+        .map(function (o) {
+          return {
+            source: 'settle',
+            id: o.id,
+            date: o.invoiceDate || '—',
+            no: o.invoiceNo || '—',
+            settleNo: o.orderNo,
+            workOrderNo: o.workOrderNo || '—',
+            contract: o.contractCode,
+            customer: o.customer,
+            amountText: money(o.invoiceAmount) + ' 元',
+            status: 'active',
+          };
+        });
+      const legacyRows = INVOICES.map(function (i) {
+        return {
+          source: 'legacy',
+          id: i.id,
+          date: i.date,
+          no: i.no,
+          settleNo: '—',
+          workOrderNo: '—',
+          contract: i.contract,
+          customer: i.customer,
+          amountText: i.amount + ' 万',
+          status: i.status,
+        };
+      });
+      return settleRows.concat(legacyRows);
+    }
 
     function statusBadge(status) {
       if (status === 'void') return '<span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">已作废</span>';
@@ -148,132 +186,116 @@
 
     function renderInvoiceTable() {
       const filter = document.getElementById('filterStatus').value;
-      const rows = INVOICES.filter(i => !filter || i.status === filter);
+      let rows = buildRows();
+      if (filter === 'settle') rows = rows.filter(function (r) { return r.source === 'settle'; });
+      if (filter === 'legacy') rows = rows.filter(function (r) { return r.source === 'legacy'; });
       const tbody = document.getElementById('invoiceTableBody');
-      tbody.innerHTML = rows.map(i => {
+      tbody.innerHTML = rows.map(function (i) {
         const amountCls = i.status === 'void' ? 'font-medium text-slate-400 line-through' : 'font-medium';
         let ops = '';
-        if (i.status === 'active') {
-          ops = '<button type="button" onclick="openInvoiceForm()" class="hover:text-teal-700">编辑</button> '
-            + '<button type="button" onclick="openVoidModal(\'' + i.id + '\')" class="text-slate-500 hover:text-slate-700">作废</button> '
-            + '<a href="合同收款_收款记录_page.html?open=modal-receipt&contract=' + i.contract + '" class="text-teal-700">登记收款</a>';
+        if (i.source === 'settle') {
+          ops = '<a href="合同收款_收款记录_page.html?settle=' + encodeURIComponent(i.id) + '" class="text-teal-700">登记收款</a>';
+        } else if (i.status === 'active') {
+          ops = '<button type="button" onclick="openVoidModal(\'' + i.id + '\')" class="text-slate-500">作废</button>';
         } else {
-          ops = '<span class="text-slate-400">—</span>';
+          ops = '—';
         }
         return '<tr class="border-t row-hover' + (i.status === 'void' ? ' opacity-75' : '') + '">'
-          + '<td class="px-5 py-3">' + i.date + '</td>'
-          + '<td class="px-4 py-3 font-medium">' + i.no + '</td>'
-          + '<td class="px-4 py-3"><a href="合同收款_合同管理_page.html" class="text-teal-700">' + i.contract + '</a></td>'
-          + '<td class="px-4 py-3">' + i.customer + '</td>'
-          + '<td class="px-4 py-3 ' + amountCls + '">' + i.amount + ' 万</td>'
-          + '<td class="px-4 py-3">' + i.type + '</td>'
-          + '<td class="px-4 py-3">' + statusBadge(i.status) + '</td>'
-          + '<td class="px-5 py-3 space-x-2">' + ops + '</td></tr>';
+          + '<td class="px-4 py-3 whitespace-nowrap">' + i.date + '</td>'
+          + '<td class="px-3 py-3 font-medium">' + i.no + '</td>'
+          + '<td class="px-3 py-3 font-mono text-xs">' + i.settleNo + '</td>'
+          + '<td class="px-3 py-3 font-mono text-xs">' + i.workOrderNo + '</td>'
+          + '<td class="px-3 py-3 text-teal-700 text-xs">' + i.contract + '</td>'
+          + '<td class="px-3 py-3">' + i.customer + '</td>'
+          + '<td class="px-3 py-3 ' + amountCls + '">' + i.amountText + '</td>'
+          + '<td class="px-3 py-3">' + statusBadge(i.status) + '</td>'
+          + '<td class="px-4 py-3 space-x-2 whitespace-nowrap">' + ops + '</td></tr>';
+      }).join('') || '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">暂无开票</td></tr>';
+      document.getElementById('invoiceTableFoot').textContent = '共 ' + rows.length + ' 笔（结算单开票以结算单为准）';
+    }
+
+    function fillSettleOptions() {
+      const list = BMSSettleAR.listInvoiceable();
+      const sel = document.getElementById('iSettle');
+      if (!list.length) {
+        sel.innerHTML = '<option value="">暂无已对账且未开票的结算单</option>';
+        return;
+      }
+      sel.innerHTML = '<option value="">请选择结算单</option>' + list.map(function (o) {
+        return '<option value="' + o.id + '">' + o.orderNo + ' · ' + (o.workOrderNo || '无作业单') + ' · ' + o.customer + ' · ' + money(o.confirmAmount) + ' 元</option>';
       }).join('');
-      const activeCount = INVOICES.filter(i => i.status === 'active').length;
-      const voidCount = INVOICES.filter(i => i.status === 'void').length;
-      document.getElementById('invoiceTableFoot').textContent = '共 ' + INVOICES.length + ' 笔（有效 ' + activeCount + ' · 已作废 ' + voidCount + '）';
+    }
+
+    function onSettleChange() {
+      const id = document.getElementById('iSettle').value;
+      const o = BMSSettleAR.getOrders().find(function (x) { return x.id === id; });
+      if (!o) {
+        document.getElementById('iWorkNo').textContent = '—';
+        document.getElementById('iContractShow').textContent = '—';
+        document.getElementById('iCustomerShow').textContent = '—';
+        document.getElementById('iSettleAmt').textContent = '—';
+        return;
+      }
+      document.getElementById('iWorkNo').textContent = o.workOrderNo || '—';
+      document.getElementById('iContractShow').textContent = o.contractCode;
+      document.getElementById('iCustomerShow').textContent = o.customer;
+      document.getElementById('iSettleAmt').textContent = money(o.confirmAmount);
+      document.getElementById('iAmount').value = o.confirmAmount;
+      document.getElementById('iNo').value = 'FP-' + o.orderNo;
+      if (!document.getElementById('iDate').value) {
+        document.getElementById('iDate').value = new Date().toISOString().slice(0, 10);
+      }
     }
 
     function openVoidModal(id) {
-      const inv = INVOICES.find(i => i.id === id);
+      const inv = INVOICES.find(function (i) { return i.id === id; });
       if (!inv || inv.status === 'void') return;
-      voidTargetId = id;
+      window._voidTargetId = id;
       document.getElementById('voidInvoiceNo').textContent = inv.no;
       BMS.openModal('modal-void-invoice');
     }
 
     function confirmVoidInvoice() {
-      const inv = INVOICES.find(i => i.id === voidTargetId);
+      const inv = INVOICES.find(function (i) { return i.id === window._voidTargetId; });
       if (!inv) return;
       inv.status = 'void';
-      voidTargetId = null;
       persistInvoices();
       BMS.closeModal('modal-void-invoice');
       renderInvoiceTable();
       BMS.toast('发票已标记为已作废');
     }
 
-    function onInvoiceContractChange() {
-      const sel = document.getElementById('iContract');
-      const opt = sel.options[sel.selectedIndex];
-      const hint = document.getElementById('invoiceContractHint');
-      if (!opt.value) { hint.textContent = '请先选择关联合同'; return; }
-      const total = Number(opt.getAttribute('data-total'));
-      const invoiced = Number(opt.getAttribute('data-invoiced'));
-      hint.textContent = '合同金额 ' + total.toLocaleString() + ' 万 · 已开票 ' + invoiced.toLocaleString() + ' 万 · 待开票 ' + (total - invoiced).toLocaleString() + ' 万';
-    }
-
     function openInvoiceForm() {
-      onInvoiceContractChange();
+      fillSettleOptions();
+      document.getElementById('iDate').value = new Date().toISOString().slice(0, 10);
+      onSettleChange();
       BMS.openModal('modal-invoice');
     }
 
     function saveInvoice() {
-      const contract = document.getElementById('iContract').value;
+      const settleId = document.getElementById('iSettle').value;
       const no = document.getElementById('iNo').value.trim();
       const amount = Number(document.getElementById('iAmount').value);
       const date = document.getElementById('iDate').value;
-      if (!contract) { BMS.toast('请选择关联合同', 'error'); return; }
+      if (!settleId) { BMS.toast('请选择结算单', 'error'); return; }
       if (!no) { BMS.toast('请填写发票号码', 'error'); return; }
       if (!amount || amount <= 0) { BMS.toast('请填写有效开票金额', 'error'); return; }
       if (!date) { BMS.toast('请填写开票日期', 'error'); return; }
-      const opt = document.getElementById('iContract').options[document.getElementById('iContract').selectedIndex];
-      const total = Number(opt.getAttribute('data-total'));
-      const invoiced = Number(opt.getAttribute('data-invoiced'));
-      if (invoiced + amount > total) {
-        document.getElementById('overInvoiceText').textContent = '本次开票 ' + amount + ' 万后，累计开票将达 ' + (invoiced + amount) + ' 万，超过合同金额 ' + total + ' 万。是否仍要保存？';
-        BMS.openModal('modal-over-invoice');
-        return;
-      }
-      finishInvoiceSave();
+      const r = BMSSettleAR.invoice(settleId, { no: no, date: date, amount: amount });
+      if (!r.ok) { BMS.toast(r.reason, 'error'); return; }
+      BMS.closeModal('modal-invoice');
+      renderInvoiceTable();
+      BMS.toast('已按结算单开票（作业单 ' + (r.order.workOrderNo || '—') + '）');
     }
 
     function confirmOverInvoice() {
       BMS.closeModal('modal-over-invoice');
-      finishInvoiceSave();
     }
 
-    function finishInvoiceSave() {
-      const contract = document.getElementById('iContract').value;
-      const no = document.getElementById('iNo').value.trim();
-      const amount = Number(document.getElementById('iAmount').value);
-      const date = document.getElementById('iDate').value;
-      const type = (document.getElementById('iType') && document.getElementById('iType').value) || '增值税专用发票';
-      let custName = '';
-      try {
-        const contracts = JSON.parse(localStorage.getItem('bms_v5_contracts') || '[]');
-        const hit = (contracts || []).find(c => c.code === contract);
-        custName = hit ? hit.customer : '';
-      } catch (e) {}
-      INVOICES.unshift({
-        id: String(Date.now()),
-        date: date,
-        no: no,
-        contract: contract,
-        customer: custName || '—',
-        amount: amount,
-        type: type,
-        status: 'active'
-      });
-      persistInvoices();
-      renderInvoiceTable();
-      BMS.toast('开票记录已保存（已写入统一账本）');
-      BMS.closeModal('modal-invoice');
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', function () {
       renderInvoiceTable();
       const params = new URLSearchParams(location.search);
-      if (params.get('open') === 'modal-invoice') {
-        const c = params.get('contract');
-        if (c) {
-          const sel = document.getElementById('iContract');
-          const hit = Array.from(sel.options).find(o => o.value === c);
-          if (hit) sel.value = c;
-        }
-        setTimeout(openInvoiceForm, 60);
-      }
+      if (params.get('open') === 'modal-invoice') setTimeout(openInvoiceForm, 60);
     });
   </script>
 </body>
