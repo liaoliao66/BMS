@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>合同台账 · 经营管理系统</title>
+  <title>合同管理 · 经营管理系统</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
@@ -26,150 +26,259 @@
     .cust-drop { max-height:220px; overflow-y:auto; }
     .cust-drop button:hover, .cust-drop button.on { background:#f0fdfa; color:#0f766e; }
     .edit-drawer { box-shadow: -8px 0 24px rgba(0,0,0,0.08); }
+    .proc-drop { max-height: 240px; overflow-y: auto; }
+    .proc-drop label:hover { background: #f0fdfa; }
+    .proc-drop.is-fixed {
+      position: fixed;
+      z-index: 80;
+      margin-top: 0;
+    }
   </style>
 </head>
-<body class="bg-slate-50" data-page="contracts" data-title="合同台账">
+<body class="bg-slate-50" data-page="contracts" data-title="合同管理">
   <div id="app-root"></div>
   <div id="page-main">
     <div class="flex flex-wrap gap-3 justify-between mb-5">
       <div class="flex flex-wrap gap-2">
         <input class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm w-48" placeholder="搜索合同名称/编号" />
         <select class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm"><option>全部状态</option><option>执行中</option><option>已完成</option><option>已终止</option></select>
-        <select class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm"><option>全部类型</option><option>综合</option><option>装卸服务</option><option>堆存</option><option>铁水联运框架</option></select>
-        <select class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm"><option>全部部门</option><option>商务部</option><option>调度中心</option></select>
+        <select class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm"><option>全部类型</option><option>批量作业合同</option><option>年度合同</option><option>长期合同</option><option>单船合同</option></select>
       </div>
       <div class="flex gap-2">
         <button type="button" onclick="openContractForm('create')" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i>新建合同</button>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-5">
-      <div class="bg-white rounded-2xl p-5 shadow-[0_4px_12px_rgba(0,0,0,0.05)]"><div class="text-sm text-slate-500">合同总数</div><div class="text-2xl font-semibold mt-1">13</div></div>
-      <div class="bg-white rounded-2xl p-5 shadow-[0_4px_12px_rgba(0,0,0,0.05)]"><div class="text-sm text-slate-500">合同总额（万元）</div><div class="text-2xl font-semibold mt-1">4,540</div></div>
-      <div class="bg-white rounded-2xl p-5 shadow-[0_4px_12px_rgba(0,0,0,0.05)]"><div class="text-sm text-slate-500">累计开票（万元）</div><div class="text-2xl font-semibold mt-1 text-violet-700">2,900</div></div>
-      <div class="bg-white rounded-2xl p-5 shadow-[0_4px_12px_rgba(0,0,0,0.05)]"><div class="text-sm text-slate-500">回款总额（万元）</div><div class="text-2xl font-semibold mt-1 text-emerald-600">2,385</div></div>
-      <div class="bg-white rounded-2xl p-5 shadow-[0_4px_12px_rgba(0,0,0,0.05)]"><div class="text-sm text-slate-500">剩余收款（万元）</div><div class="text-2xl font-semibold mt-1 text-amber-600">2,155</div></div>
-    </div>
-
-    <p class="text-xs text-slate-500 mb-3">流程：先<strong>保存合同</strong> → 再从<strong>标准费率库套用</strong>计费（勾选货种过程行）→ 需要时再<strong>改价</strong>。客户主数据见 <a href="CRM_客户列表_page.html" class="text-teal-700">客户管理</a>；费率库见 <a href="标准费率_费率库_page.html" class="text-teal-700">标准费率库</a>。</p>
+    <p class="text-xs text-slate-500 mb-3">流程：先<strong>保存合同</strong> → 计费默认带出合同货种的<strong>基础单价</strong>（全部过程）→ 可选<strong>启用阶梯</strong>（选货种 → 选阶梯模板）。本期仅<strong>装卸费</strong>。客户主数据见 <a href="CRM_客户列表_page.html" class="text-teal-700">客户管理</a>；价目见 <a href="基础配置_基础单价_page.html" class="text-teal-700">基础单价</a> / <a href="标准费率_费率库_page.html" class="text-teal-700">阶梯费率</a>。</p>
 
     <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
-      <table class="w-full text-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[960px]">
         <thead class="bg-slate-50 text-slate-500">
           <tr>
             <th class="px-5 py-3 text-left">合同名称</th>
             <th class="px-4 py-3 text-left">合同编号</th>
             <th class="px-4 py-3 text-left">合同类型</th>
-            <th class="px-4 py-3 text-left">客户（CRM）</th>
+              <th class="px-4 py-3 text-left">货主</th>
             <th class="px-4 py-3 text-left">付款方式</th>
-            <th class="px-4 py-3 text-left">付款条件 / 账期</th>
+              <th class="px-4 py-3 text-left">货种</th>
             <th class="px-4 py-3 text-left">合同金额</th>
             <th class="px-4 py-3 text-left">计费</th>
-            <th class="px-4 py-3 text-left">已开票</th>
-            <th class="px-4 py-3 text-left">已回款</th>
             <th class="px-4 py-3 text-left">状态</th>
             <th class="px-5 py-3 text-left">操作</th>
           </tr>
         </thead>
         <tbody id="contractTableBody"></tbody>
       </table>
+      </div>
       <div class="px-5 py-3 border-t text-sm text-slate-500" id="contractCount">共 0 条合同</div>
     </div>
 
     <!-- 新建/编辑：仅基本信息 -->
     <div id="modal-contract" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
       <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-contract')"></div>
-      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
         <div class="shrink-0 px-6 py-4 border-b flex justify-between items-center">
           <div>
             <h3 id="contractFormTitle" class="text-lg font-semibold">新建合同</h3>
-            <p class="text-xs text-slate-500 mt-0.5">本步只录入合同基本信息；保存后配置计费</p>
+            <p class="text-xs text-slate-500 mt-0.5">本步只录入合同基本信息；保存后配置装卸计费（默认基础单价，可选启用阶梯）</p>
           </div>
           <button type="button" onclick="BMS.closeModal('modal-contract')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
         </div>
-        <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+        <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           <input type="hidden" id="cFormMode" value="create" />
+
+          <div class="space-y-3">
+            <p class="text-xs font-semibold text-slate-500 tracking-wide">基本信息</p>
           <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-sm text-slate-600 mb-1">合同名称 <span class="text-red-500">*</span></label><input id="cName" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="2026 年度集装箱装卸服务合同" /></div>
-            <div><label class="block text-sm text-slate-600 mb-1">合同编号 <span class="text-red-500">*</span></label><input id="cCode" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="HT-2026-0012" /></div>
+              <div>
+                <label class="block text-sm text-slate-600 mb-1">合同编号 <span class="text-red-500">*</span></label>
+                <div class="flex gap-2">
+                  <input id="cCode" class="flex-1 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-mono" placeholder="自动或手填" />
+                  <button type="button" id="btnGenCode" onclick="genContractCode()" class="shrink-0 px-3.5 py-2.5 rounded-xl border border-teal-200 bg-teal-50 text-teal-800 text-sm hover:bg-teal-100">生成</button>
           </div>
+              </div>
+              <div>
+                <label class="block text-sm text-slate-600 mb-1">合同类型</label>
+                <select id="cType" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                  <option>批量作业合同</option>
+                  <option selected>年度合同</option>
+                  <option>长期合同</option>
+                  <option>单船合同</option>
+                </select>
+              </div>
+            </div>
+            <div><label class="block text-sm text-slate-600 mb-1">合同名称 <span class="text-red-500">*</span></label><input id="cName" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="如 2026 年度装卸服务合同" /></div>
           <div class="relative" id="cCustomerWrap">
-            <label class="block text-sm text-slate-600 mb-1">客户 <span class="text-red-500">*</span></label>
+              <label class="block text-sm text-slate-600 mb-1">货主</label>
             <input type="hidden" id="cCustomer" value="" />
             <div class="relative">
-              <input id="cCustomerSearch" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm pr-9" placeholder="输入关键词搜索客户" autocomplete="off" />
+                <input id="cCustomerSearch" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm pr-9" placeholder="输入关键词搜索货主（客户）" autocomplete="off" />
               <i class="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 text-xs pointer-events-none"></i>
             </div>
             <div id="cCustomerDrop" class="cust-drop hidden absolute z-20 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg py-1"></div>
-            <p class="text-xs text-slate-400 mt-1">支持搜索选择；主数据在 <a href="CRM_客户列表_page.html" class="text-teal-700">客户管理</a> 维护。</p>
+              <p class="text-xs text-slate-400 mt-1">主数据在 <a href="CRM_客户列表_page.html" class="text-teal-700">客户管理</a> 维护。</p>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+          </div>
+
+          <div class="space-y-3">
+            <p class="text-xs font-semibold text-slate-500 tracking-wide">业务属性</p>
+            <div class="grid grid-cols-3 gap-3">
             <div>
-              <label class="block text-sm text-slate-600 mb-1">合同类型 <span class="text-red-500">*</span></label>
-              <select id="cType" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-                <option>综合</option>
-                <option selected>装卸服务</option>
-                <option>堆存</option>
-                <option>铁水联运框架</option>
+                <label class="block text-sm text-slate-600 mb-1">虚拟合同</label>
+                <select id="cVirtual" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"><option>否</option><option>是</option></select>
+              </div>
+              <div>
+                <label class="block text-sm text-slate-600 mb-1">结算合同</label>
+                <select id="cSettleFlag" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"><option selected>是</option><option>否</option></select>
+              </div>
+              <div>
+                <label class="block text-sm text-slate-600 mb-1">计量口径</label>
+                <select id="cMeasure" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                  <option>过磅吨</option>
+                  <option>舱单吨</option>
+                  <option>水尺吨</option>
+                  <option>TEU</option>
               </select>
             </div>
-            <div><label class="block text-sm text-slate-600 mb-1">合同金额（万元） <span class="text-red-500">*</span></label><input id="cAmount" type="number" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="1200" /></div>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-sm text-slate-600 mb-1">签订日期 <span class="text-red-500">*</span></label><input id="cSign" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="2026-01-15" /></div>
-            <div><label class="block text-sm text-slate-600 mb-1">责任部门 <span class="text-red-500">*</span></label><select id="cDept" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"><option>商务部</option><option>调度中心</option><option>设备部</option></select></div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-sm text-slate-600 mb-1">付款方式 <span class="text-red-500">*</span></label>
-              <select id="cPayType" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                <label class="block text-sm text-slate-600 mb-1">付款方式</label>
+                <select id="cPayType" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" onchange="onPayTypeChange()">
                 <option value="月结" selected>月结</option>
                 <option value="预付款">预付款</option>
               </select>
-              <p class="text-xs text-slate-400 mt-1">合同级固定；作业/结算订单继承</p>
+                <p class="text-xs text-slate-400 mt-1">合同级固定；结算单继承</p>
             </div>
             <div>
-              <label class="block text-sm text-slate-600 mb-1">结算单价（元/吨）</label>
-              <input id="cUnitPrice" type="number" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="如 8" />
+                <label class="block text-sm text-slate-600 mb-1">合同状态</label>
+                <select id="cStatus" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                  <option selected>执行中</option>
+                  <option>已完成</option>
+                  <option>已终止</option>
+                  <option>已作废</option>
+                </select>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+            <div id="payTermWrap" class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-sm text-slate-600 mb-1">付款条件 / 账期 <span class="text-red-500">*</span></label>
-              <select id="cTerms" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-                <option>月结 30 天</option>
-                <option selected>货到后 45 天</option>
-                <option>月结 60 天</option>
-                <option>预付款</option>
-                <option>季度结算（季末）</option>
-                <option>未约定</option>
+                <label class="block text-sm text-slate-600 mb-1">账期天数 <span class="text-red-500">*</span></label>
+                <input id="cPayDays" type="number" min="0" step="1" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="30" />
+                <p class="text-xs text-slate-400 mt-1">月结合同用于计算应付日；预付款不参与超期</p>
+            </div>
+            <div>
+                <label class="block text-sm text-slate-600 mb-1">应付日起算</label>
+                <select id="cDueStart" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50" disabled>
+                  <option value="结算确认日" selected>结算确认日</option>
               </select>
+                <p class="text-xs text-slate-400 mt-1">本期固定：结算确认日 + 账期天数 = 应付日</p>
             </div>
+          </div>
+          </div>
+
+          <div class="space-y-3">
+            <p class="text-xs font-semibold text-slate-500 tracking-wide">有效期</p>
+            <div class="grid grid-cols-3 gap-3">
+              <div><label class="block text-sm text-slate-600 mb-1">合同签订日期</label><input id="cSign" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" /></div>
+              <div><label class="block text-sm text-slate-600 mb-1">合同生效日期</label><input id="cStart" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" /></div>
+              <div><label class="block text-sm text-slate-600 mb-1">合同截止日期</label><input id="cEnd" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" /></div>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <p class="text-xs font-semibold text-slate-500 tracking-wide">金额与货种</p>
+          <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-sm text-slate-600 mb-1">初始金额（元）</label><input id="cAmount" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="0" /></div>
+              <div><label class="block text-sm text-slate-600 mb-1">授权款（元）</label><input id="cAuthAmount" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="0" /></div>
+          </div>
             <div>
-              <label class="block text-sm text-slate-600 mb-1">约定应付日起算</label>
-              <select id="cDueFrom" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-                <option>开票日后 N 天</option>
-                <option selected>货到 / 作业完成后 N 天</option>
-                <option>自然月结日</option>
-                <option>季度末</option>
-                <option>预付</option>
-              </select>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-sm text-slate-600">货类 / 货种</label>
+                <button type="button" onclick="addCargoRow()" class="text-xs text-teal-700 hover:underline inline-flex items-center gap-1">
+                  <i class="fa-solid fa-plus"></i> 增加一行
+                </button>
+              </div>
+              <div class="border border-slate-200 rounded-xl overflow-visible">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-50 text-slate-500 text-xs">
+                    <tr>
+                      <th class="px-3 py-2 text-left font-medium w-10">#</th>
+                      <th class="px-3 py-2 text-left font-medium w-24">货类</th>
+                      <th class="px-3 py-2 text-left font-medium w-24">货种</th>
+                      <th class="px-3 py-2 text-left font-medium w-24">进出口</th>
+                      <th class="px-3 py-2 text-left font-medium">作业过程</th>
+                      <th class="px-3 py-2 text-right font-medium w-28">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cCargoRows"></tbody>
+                </table>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1.5">同一货类+货种+进出口不可重复（同货种可分行配进口/出口）；作业过程下拉多选，默认全选</p>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-sm text-slate-600 mb-1">开始日期 <span class="text-red-500">*</span></label><input id="cStart" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="2026-01-01" /></div>
-            <div><label class="block text-sm text-slate-600 mb-1">结束日期 <span class="text-red-500">*</span></label><input id="cEnd" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" value="2026-12-31" /></div>
+
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-semibold text-slate-500 tracking-wide">附件</p>
+              <label class="text-xs text-teal-700 hover:underline inline-flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-paperclip"></i> 上传附件
+                <input id="cAttachInput" type="file" class="hidden" multiple accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx" onchange="onAttachFilesSelected(this)" />
+              </label>
+            </div>
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 text-slate-500 text-xs">
+                  <tr>
+                    <th class="px-3 py-2 text-left font-medium">文件名</th>
+                    <th class="px-3 py-2 text-left font-medium w-24">大小</th>
+                    <th class="px-3 py-2 text-right font-medium w-28">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="cAttachRows"></tbody>
+              </table>
+            </div>
+            <p class="text-[11px] text-slate-400">支持 PDF / 图片 / Word / Excel；单文件不超过 20MB（原型本地模拟，不实际上传）</p>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-sm text-slate-600 mb-1">负责人 <span class="text-red-500">*</span></label><select id="cOwner" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"><option>陈敏</option><option>刘强</option><option>周杰</option><option>张明</option></select></div>
-            <div><label class="block text-sm text-slate-600 mb-1">合同状态 <span class="text-red-500">*</span></label><select id="cStatus" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"><option selected>执行中</option><option>已完成</option><option>已终止</option><option>已作废</option></select></div>
-          </div>
-          <div><label class="block text-sm text-slate-600 mb-1">合同说明</label><textarea id="cRemark" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm h-20" placeholder="可选">含桥吊装卸、堆场周转相关服务条款。</textarea></div>
-          <div class="rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2 text-xs text-amber-800">保存合同后将自动进入「计费」配置；也可稍后在列表操作中补配。</div>
+
+          <div><label class="block text-sm text-slate-600 mb-1">合同说明</label><textarea id="cRemark" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm h-20" placeholder="可选"></textarea></div>
+          <div class="rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2 text-xs text-amber-800">保存合同后将自动进入「计费」：默认带出合同货种的基础单价（全部过程）；需要时再按货种启用阶梯模板。本期仅装卸费。</div>
         </div>
         <div class="shrink-0 px-6 py-4 border-t flex gap-3">
           <button type="button" onclick="saveContract()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存合同</button>
           <button type="button" onclick="BMS.closeModal('modal-contract')" class="text-sm text-slate-500 px-3">取消</button>
+        </div>
+      </div>
+      <!-- 作业过程下拉挂载点：避开表单 overflow 裁切 -->
+      <div id="procDropPortal" class="proc-drop is-fixed hidden bg-white border border-slate-200 rounded-xl shadow-[0_12px_32px_rgba(0,0,0,0.14)] py-1"></div>
+    </div>
+
+    <div id="modal-base-price" data-modal class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-base-price')"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-semibold">基础单价</h3>
+            <p id="bpTitle" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+          <button type="button" onclick="BMS.closeModal('modal-base-price')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-6 py-4">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-slate-500">
+              <tr>
+                <th class="px-3 py-2 text-left">操作过程</th>
+                <th class="px-3 py-2 text-right">单价/元</th>
+                <th class="px-3 py-2 text-left">单位</th>
+                <th class="px-3 py-2 text-left">备注</th>
+              </tr>
+            </thead>
+            <tbody id="bpBody"></tbody>
+          </table>
+        </div>
+        <div class="shrink-0 px-6 py-3 border-t flex justify-between items-center">
+          <a href="基础配置_基础单价_page.html" class="text-xs text-teal-700 hover:underline">去基础单价维护</a>
+          <button type="button" onclick="BMS.closeModal('modal-base-price')" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">关闭</button>
         </div>
       </div>
     </div>
@@ -182,11 +291,11 @@
           <div class="flex justify-between items-start gap-3">
             <div class="min-w-0">
               <h3 class="text-lg font-semibold text-slate-900">配置计费</h3>
-              <p class="text-xs text-slate-500 mt-1 truncate" id="billingSub">从标准费率库套用 · 合同可改价</p>
+              <p class="text-xs text-slate-500 mt-1 truncate" id="billingSub">基础单价计价 · 可选启用阶梯</p>
             </div>
             <button type="button" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:bg-slate-50" onclick="closeBillingModal()"><i class="fa-solid fa-xmark"></i></button>
           </div>
-          <p class="mt-2 text-[11px] text-slate-400 leading-relaxed">主路径：勾选费率库中的<strong>货种 × 作业过程</strong>行套入本合同；改价仅影响本合同，不回写费率库。版本只填<strong>生效起日</strong>。</p>
+          <p class="mt-2 text-[11px] text-slate-400 leading-relaxed">默认按合同货种拉取<strong>基础单价（全部过程）</strong>计价；启用阶梯时引用模板后可编辑算法、窗口与档位，仅本合同生效。本期仅装卸费。版本只填<strong>生效起日</strong>。</p>
           <div class="mt-3 flex flex-wrap items-end gap-2">
             <div class="flex-1 min-w-0 overflow-x-auto">
               <div id="billingVersionTabs" class="flex gap-1.5 min-w-max"></div>
@@ -209,67 +318,104 @@
         <div class="flex-1 min-h-0 flex flex-col md:flex-row relative">
           <aside class="md:w-44 shrink-0 border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50/80 flex flex-col">
             <div class="p-3 border-b border-slate-200">
-              <p class="text-xs font-medium text-slate-600">全部费种</p>
+              <p class="text-xs font-medium text-slate-600">本期费种</p>
             </div>
             <div id="feeSideList" class="flex-1 overflow-y-auto bill-scroll p-2 space-y-1"></div>
           </aside>
 
           <div class="flex-1 min-w-0 flex flex-col min-h-0 relative">
-            <!-- 主视图：已套用参数行 -->
+            <!-- 主视图：基础单价行 -->
             <div id="feeMainView" class="flex-1 min-h-0 flex flex-col">
               <div class="shrink-0 px-4 sm:px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p class="text-sm font-semibold text-slate-900" id="feePanelTitle">请选择费种</p>
-                  <p class="text-[11px] text-slate-400 mt-0.5" id="feePanelHint">从标准费率库勾选过程行套用；特价再改价</p>
+                  <p class="text-sm font-semibold text-slate-900" id="feePanelTitle">装卸费</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5" id="feePanelHint">一口价可直接改基准价，或「改价 / 启用阶梯」；阶梯已启用行基准价只读，点「编辑」改档位</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                  <button type="button" onclick="openApplyPanel()" class="text-sm px-3.5 py-2 rounded-xl btn-cta text-white inline-flex items-center gap-1.5"><i class="fa-solid fa-book"></i>从费率库套用</button>
-                  <button type="button" onclick="toggleManualAdd()" class="text-sm px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" id="btnManualAdd">手工加行</button>
+                  <button type="button" onclick="syncBasePriceLines(false)" class="text-sm px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5"><i class="fa-solid fa-rotate"></i>同步基础单价</button>
+                  <button type="button" onclick="openTierWizard()" class="text-sm px-3.5 py-2 rounded-xl btn-cta text-white inline-flex items-center gap-1.5"><i class="fa-solid fa-layer-group"></i>启用阶梯</button>
                 </div>
               </div>
-              <div id="feeManualBar" class="hidden shrink-0 px-4 sm:px-5 py-3 border-b border-amber-100 bg-amber-50/40 space-y-2">
-                <p class="text-[11px] text-amber-800">高级：库中无匹配过程时，可手工选货种并拼环节（不推荐作主路径）。</p>
-                <div class="flex flex-wrap gap-1.5 items-center">
-                  <select id="cargoClassPick" class="border border-slate-200 rounded-lg px-2 py-1.5 text-sm bg-white" onchange="onBillCargoClassChange()"></select>
-                  <select id="cargoPick" class="border border-slate-200 rounded-lg px-2 py-1.5 text-sm bg-white"></select>
-                  <button type="button" onclick="addCargoLine()" class="text-sm px-3 py-1.5 rounded-lg border border-teal-200 text-teal-800 bg-teal-50 hover:bg-teal-100 inline-flex items-center gap-1"><i class="fa-solid fa-plus"></i>添加</button>
-                </div>
-                <div id="processPickWrap" class="flex flex-wrap items-center gap-2">
-                  <span class="text-[11px] text-slate-500 shrink-0">操作过程</span>
-                  <div id="billOpChecks" class="flex flex-wrap gap-1.5"></div>
-                  <button type="button" onclick="checkAllBillOpNodes(true)" class="text-[11px] text-slate-500 hover:text-teal-700">全选</button>
-                  <button type="button" onclick="checkAllBillOpNodes(false)" class="text-[11px] text-slate-500 hover:text-teal-700">清空</button>
-                  <span id="billOpPreview" class="text-[11px] text-teal-800">—</span>
-                </div>
-              </div>
-              <div id="feeItemList" class="bill-scroll flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-3"></div>
-              <p class="shrink-0 px-4 sm:px-5 pb-3 text-[11px] text-slate-400">套用 / 改价只改本合同；标准价目在 <a href="标准费率_费率库_page.html" class="text-teal-700 hover:underline">标准费率库</a> 维护。</p>
+              <div id="feeItemList" class="bill-scroll flex-1 overflow-y-auto px-4 sm:px-5 py-3"></div>
+              <p class="shrink-0 px-4 sm:px-5 pb-3 text-[11px] text-slate-400">基准价来自 <a href="基础配置_基础单价_page.html" class="text-teal-700 hover:underline">基础单价</a>；阶梯模板来自 <a href="标准费率_费率库_page.html" class="text-teal-700 hover:underline">阶梯费率</a>。引用模板后可在本合同内编辑算法/窗口/档位。</p>
             </div>
 
-            <!-- 套用面板：覆盖右栏 -->
+            <!-- 启用阶梯：三步向导 -->
             <div id="feeApplyView" class="hidden absolute inset-0 z-20 bg-white flex flex-col">
               <div class="shrink-0 px-4 sm:px-5 py-3 border-b flex flex-wrap items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <p class="text-sm font-semibold text-slate-900">从标准费率库套用</p>
-                  <p class="text-[11px] text-slate-400 mt-0.5" id="applyPanelSub">勾选货种下的作业过程行，批量写入本合同</p>
+                  <p class="text-sm font-semibold text-slate-900">启用阶梯计价</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5" id="applyPanelSub">第一步：选择合同货种</p>
                 </div>
-                <button type="button" onclick="closeApplyPanel()" class="text-sm px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fa-solid fa-arrow-left mr-1"></i>返回</button>
+                <button type="button" onclick="closeTierWizard()" class="text-sm px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fa-solid fa-arrow-left mr-1"></i>返回列表</button>
               </div>
-              <div class="shrink-0 px-4 sm:px-5 py-2.5 border-b border-slate-100 flex flex-wrap gap-2 items-center">
-                <select id="applyClassPick" class="border border-slate-200 rounded-lg px-2 py-1.5 text-sm bg-white" onchange="onApplyClassChange()"></select>
-                <select id="applyCargoPick" class="border border-slate-200 rounded-lg px-2 py-1.5 text-sm bg-white" onchange="renderApplyList()">
-                  <option value="">全部货种</option>
+              <div class="shrink-0 px-4 sm:px-5 py-3 border-b border-slate-100">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                  <span id="tierStep1Badge" class="px-2.5 py-1 rounded-lg bg-teal-700 text-white">1 选货种</span>
+                  <i class="fa-solid fa-chevron-right text-slate-300 text-[10px]"></i>
+                  <span id="tierStep2Badge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500">2 选模板</span>
+                  <i class="fa-solid fa-chevron-right text-slate-300 text-[10px]"></i>
+                  <span id="tierStep3Badge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500">3 确认参数</span>
+                </div>
+              </div>
+              <div id="tierStep1" class="bill-scroll flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-2"></div>
+              <div id="tierStep2" class="hidden bill-scroll flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-2"></div>
+              <div id="tierStep3" class="hidden bill-scroll flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
+                <div class="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-sm text-slate-700">
+                  <p>货种：<span id="tierConfirmCargo" class="font-medium text-slate-900">—</span></p>
+                  <p class="mt-1">模板：<span id="tierConfirmTpl" class="font-medium text-slate-900">—</span></p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs text-slate-500 mb-1">跨档算法</label>
+                    <select id="tierConfirmAlgo" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onTierConfirmAlgoChange()">
+                      <option>分段累进</option>
+                      <option>全量落档</option>
                 </select>
-                <input id="applyQ" class="border border-slate-200 rounded-lg px-2 py-1.5 text-sm bg-white w-40" placeholder="搜索费率名称" oninput="renderApplyList()" />
-                <button type="button" onclick="selectAllApplyRows(true)" class="text-[11px] text-teal-700 hover:underline ml-auto">全选可用</button>
-                <button type="button" onclick="selectAllApplyRows(false)" class="text-[11px] text-slate-500 hover:underline">清空</button>
               </div>
-              <div id="applyList" class="bill-scroll flex-1 overflow-y-auto px-4 sm:px-5 py-3 space-y-3"></div>
+                  <div>
+                    <label class="block text-xs text-slate-500 mb-1">累计窗口</label>
+                    <select id="tierConfirmWindow" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onTierConfirmWindowChange()">
+                      <option>自然月累计</option>
+                      <option>自然年累计</option>
+                      <option>合同年累计</option>
+                    </select>
+                    <p id="tierConfirmWindowHint" class="text-[11px] text-slate-400 mt-1 hidden">全量落档仅支持自然月累计</p>
+                  </div>
+                </div>
+                <div id="tierConfirmYearWrap" class="hidden">
+                  <label class="block text-xs text-slate-500 mb-1">合同年起算日</label>
+                  <input id="tierConfirmYearStart" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="syncTierWizardYearStart()" />
+                </div>
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <p class="text-xs font-medium text-slate-600">档位明细（引用模板后可改，仅本合同生效）</p>
+                    <button type="button" onclick="addWizardTierRow()" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50"><i class="fa-solid fa-plus mr-1"></i>增加档位</button>
+                  </div>
+                  <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                    <table class="w-full text-sm">
+                      <thead class="bg-slate-50 text-slate-500 text-xs">
+                        <tr>
+                          <th class="px-3 py-2 text-left">档名</th>
+                          <th class="px-3 py-2 text-left">开始量</th>
+                          <th class="px-3 py-2 text-left">结束量</th>
+                          <th class="px-3 py-2 text-left">相对基准增减</th>
+                          <th class="px-3 py-2 text-left">生效单价示意</th>
+                          <th class="px-3 py-2 text-right w-12">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tierConfirmTierBody"></tbody>
+                    </table>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-1.5">生效单价 = 合同行基准价 + 增减（示意按当前货种首行基准价计算）。结束量留空表示「及以上」。</p>
+                </div>
+              </div>
               <div class="shrink-0 px-4 sm:px-5 py-3 border-t flex flex-wrap gap-2 items-center justify-between bg-white">
-                <span class="text-xs text-slate-400" id="applySelHint">已选 0 行</span>
+                <span class="text-xs text-slate-400" id="applySelHint">请选择货种</span>
                 <div class="flex gap-2">
-                  <button type="button" onclick="closeApplyPanel()" class="text-sm px-3 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
-                  <button type="button" onclick="confirmApplyFromLib()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">套用到本合同</button>
+                  <button type="button" id="tierBackBtn" onclick="tierWizardBack()" class="hidden text-sm px-3 py-2 rounded-xl border border-slate-200 text-slate-600">上一步</button>
+                  <button type="button" onclick="closeTierWizard()" class="text-sm px-3 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
+                  <button type="button" id="tierNextBtn" onclick="tierWizardNext()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">下一步</button>
                 </div>
               </div>
             </div>
@@ -309,8 +455,11 @@
                 </div>
                 <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
                   <div class="flex items-center justify-between gap-2">
-                    <p class="text-sm font-medium text-slate-800">等级计费</p>
-                    <label class="inline-flex items-center gap-2 text-sm"><input id="elTierOn" type="checkbox" class="rounded border-slate-300" />启用等级</label>
+                    <div>
+                      <p class="text-sm font-medium text-slate-800">阶梯费率</p>
+                      <p class="text-[10px] text-slate-400">生效单价 = 基准单价 + 增减 − 本档固定减免</p>
+                    </div>
+                    <label class="inline-flex items-center gap-2 text-sm"><input id="elTierOn" type="checkbox" class="rounded border-slate-300" />启用阶梯</label>
                   </div>
                   <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -344,20 +493,23 @@
                     <input id="elYearStart" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
                   </div>
                   <div class="overflow-x-auto">
-                    <table class="w-full text-xs bg-white rounded-xl border border-slate-100">
+                    <table class="w-full text-xs bg-white rounded-xl border border-slate-100 min-w-[560px]">
                       <thead class="bg-slate-50 text-slate-500">
                         <tr>
-                          <th class="px-2 py-2 text-left">等级</th>
-                          <th class="px-2 py-2 text-left">名称</th>
-                          <th class="px-2 py-2 text-left">数量</th>
-                          <th class="px-2 py-2 text-left">单价</th>
+                          <th class="px-2 py-2 text-left">档名</th>
+                          <th class="px-2 py-2 text-left">开始量</th>
+                          <th class="px-2 py-2 text-left">结束量</th>
+                          <th class="px-2 py-2 text-left">相对基准增减</th>
+                          <th class="px-2 py-2 text-left">折扣金额</th>
+                          <th class="px-2 py-2 text-left">生效单价</th>
                           <th class="px-2 py-2"></th>
                         </tr>
                       </thead>
                       <tbody id="elTierBody"></tbody>
                     </table>
                   </div>
-                  <button type="button" onclick="addEditTierRow()" class="text-xs text-teal-700 hover:underline">+ 增加等级</button>
+                  <p class="text-[10px] text-slate-400">结束量留空表示「及以上」；增减可正可负；折扣金额为本档固定减免（扣自单价）。</p>
+                  <button type="button" onclick="addEditTierRow()" class="text-xs text-teal-700 hover:underline">+ 增加档位</button>
                 </div>
                 <div>
                   <label class="block text-xs text-slate-500 mb-1">备注</label>
@@ -377,7 +529,7 @@
             <button type="button" onclick="saveBilling()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存计费</button>
             <button type="button" onclick="closeBillingModal()" class="text-sm px-3 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">稍后配置</button>
           </div>
-          <span id="billingSaveHint" class="text-xs text-slate-400">主路径：费率库套用 → 必要时改价</span>
+          <span id="billingSaveHint" class="text-xs text-slate-400">主路径：同步基础单价 → 行内改价 / 启用阶梯 → 保存计费</span>
         </div>
       </div>
     </div>
@@ -441,15 +593,29 @@
   <script src="../assets/settle-ar.js"></script>
   <script src="../assets/common.js"></script>
   <script>
-    const CONTRACT_KEY = 'bms_v5_contracts';
-    const BILLING_KEY = 'bms_v5_contract_billing_v11';
+    const CONTRACT_KEY = 'bms_v5_contracts_yuan_v2';
+    const BASE_PRICE_KEY = 'bms_v5_base_unit_price_v2';
+    const CONTRACT_TYPES = ['批量作业合同', '年度合同', '长期合同', '单船合同'];
+    let selectedCargoKinds = []; // [{cargoClass, cargoKind, ieType, processes: string[]}]
+    const CARGO_IE_OPTS = ['进口', '出口', '进出口'];
+    let openProcessDropIdx = -1;
+    let selectedAttachments = []; // [{id, name, size, type}]
+    const ATTACH_MAX_BYTES = 20 * 1024 * 1024;
+    const ATTACH_EXT_OK = ['pdf', 'png', 'jpg', 'jpeg', 'doc', 'docx', 'xls', 'xlsx'];
+    const BILLING_KEY = 'bms_v5_contract_billing_v12';
 
-    const ALL_FEE_TYPES = ['装卸费', '堆存费', '过磅费', '杂项作业费'];
+    const ALL_FEE_TYPES = ['装卸费']; // 本期仅装卸费
     function ALL_CARGO_TYPES() {
       return (BMSFeeConfig.enabledCargos() || []).map((c) => c.name);
     }
     const CUM_WINDOWS = ['自然月累计', '自然年累计', '合同年累计'];
-    const NEEDS_PROCESS = { '装卸费': true, '堆存费': false, '过磅费': false, '杂项作业费': false };
+    const NEEDS_PROCESS = { '装卸费': true };
+    let tierWizardStep = 1;
+    let tierWizardCargo = '';
+    let tierWizardTplId = '';
+    let tierWizardDraft = null; // { name, algorithm, window, contractYearStart, tiers }
+    let tierWizardMode = 'create'; // create | edit
+    let billingFocusCargo = '';
 
     const CUSTOMERS = (window.BMSBizData && BMSBizData.customerNames()) || [
       '宝钢股份有限公司', '首钢集团有限公司', '中远海运散货运输有限公司',
@@ -459,14 +625,14 @@
     function DEMO_RECEIPTS() { return (window.BMSBizData && BMSBizData.getReceipts()) || []; }
 
     const DEFAULT_CONTRACTS = [
-      { code: 'HT-2026-0076', name: '宝钢铁矿铁水联运框架合同', type: '铁水联运框架', customer: '宝钢股份有限公司', terms: '月结 60 天', amount: 860, invoice: 320, receipt: 240, status: '执行中', sign: '2026-01-10', start: '2026-01-01', end: '2026-12-31', dept: '商务部', owner: '陈敏', dueFrom: '自然月结日', remark: '' },
-      { code: 'HT-2026-0012', name: '2026 年度集装箱装卸服务合同', type: '装卸服务', customer: '远洋航运有限公司', terms: '货到后 45 天', amount: 1200, invoice: 900, receipt: 680, status: '执行中', sign: '2026-01-15', start: '2026-01-01', end: '2026-12-31', dept: '商务部', owner: '陈敏', dueFrom: '货到 / 作业完成后 N 天', remark: '含桥吊装卸、堆场周转相关服务条款。' },
-      { code: 'HT-2026-0008', name: '堆场仓储服务合同', type: '堆存', customer: '港联物流集团', terms: '月结 30 天', amount: 860, invoice: 860, receipt: 860, status: '已完成', sign: '2025-12-01', start: '2026-01-01', end: '2026-06-30', dept: '调度中心', owner: '刘强', dueFrom: '自然月结日', remark: '' },
-      { code: 'HT-2026-0015', name: '设备维保年度合同', type: '综合', customer: '港机装备股份', terms: '季度结算（季末）', amount: 420, invoice: 280, receipt: 150, status: '执行中', sign: '2026-02-01', start: '2026-01-01', end: '2026-12-31', dept: '设备部', owner: '周杰', dueFrom: '季度末', remark: '' },
+      { code: 'HT-2026-0076', name: '宝钢铁矿长期服务合同', type: '长期合同', customer: '宝钢股份有限公司', amount: 8600000, authAmount: 0, invoice: 3200000, receipt: 2400000, status: '执行中', sign: '2026-01-10', start: '2026-01-01', end: '2026-12-31', remark: '', cargoItems: [{ cargoClass: '散货', cargoKind: '铁矿', ieType: '进口' }, { cargoClass: '散货', cargoKind: '煤炭', ieType: '进口' }, { cargoClass: '散货', cargoKind: '煤炭', ieType: '出口' }], virtual: '否', settleFlag: '是', measure: '过磅吨', payType: '月结', payDays: 30, dueStart: '结算确认日', attachments: [{ id: 'att1', name: '宝钢铁矿长期服务合同.pdf', size: 842000, type: 'application/pdf' }] },
+      { code: 'HT-2026-0012', name: '2026 年度集装箱装卸服务合同', type: '年度合同', customer: '远洋航运有限公司', amount: 12000000, authAmount: 500000, invoice: 9000000, receipt: 6800000, status: '执行中', sign: '2026-01-15', start: '2026-01-01', end: '2026-12-31', remark: '含桥吊装卸、堆场周转相关服务条款。', cargoItems: [{ cargoClass: '集装箱', cargoKind: '集装箱', ieType: '进出口' }], virtual: '否', settleFlag: '是', measure: 'TEU', payType: '月结', payDays: 45, dueStart: '结算确认日', attachments: [] },
+      { code: 'HT-2026-0008', name: '港联批量作业合同', type: '批量作业合同', customer: '港联物流集团', amount: 8600000, authAmount: 0, invoice: 8600000, receipt: 8600000, status: '已完成', sign: '2025-12-01', start: '2026-01-01', end: '2026-06-30', remark: '', cargoItems: [{ cargoClass: '散货', cargoKind: '煤炭', ieType: '进口' }, { cargoClass: '件杂货', cargoKind: '钢筋', ieType: '出口' }], virtual: '否', settleFlag: '是', measure: '过磅吨', payType: '月结', payDays: 30, dueStart: '结算确认日', attachments: [] },
+      { code: 'HT-2026-0015', name: '港机单船装卸合同', type: '单船合同', customer: '港机装备股份', amount: 4200000, authAmount: 0, invoice: 2800000, receipt: 1500000, status: '执行中', sign: '2026-02-01', start: '2026-01-01', end: '2026-12-31', remark: '', cargoItems: [{ cargoClass: '件杂货', cargoKind: '钢材', ieType: '出口' }], virtual: '是', settleFlag: '否', measure: '过磅吨', payType: '月结', payDays: 15, dueStart: '结算确认日', attachments: [] },
     ];
 
     const FEE_TEMPLATE_MAP = {
-      '装卸费': { '铁矿': 'LOAD_IRON_SHIP_YARD', '煤炭': 'LOAD_COAL_SHIP_YARD', '钢筋': 'LOAD_REBAR_SHIP_YARD', '钢材': 'LOAD_REBAR_SHIP_YARD', '集装箱': 'LOAD_CNTR_SHIP_YARD', '其他散货': 'LOAD_IRON_SHIP_YARD', '粮食': 'LOAD_IRON_SHIP_YARD' },
+      '装卸费': { '铁矿': 'LOAD_IRON_MONTH', '煤炭': 'LOAD_COAL_MONTH', '钢筋': 'LOAD_REBAR_MONTH', '钢材': 'LOAD_STEEL_MONTH', '集装箱': 'LOAD_CNTR_MONTH', '其他散货': 'LOAD_IRON_MONTH', '粮食': 'LOAD_IRON_MONTH' },
       '堆存费': { '铁矿': 'STG_IRON', '煤炭': 'STG_IRON', '粮食': 'STG_IRON', '钢筋': 'STG_IRON', '钢材': 'STG_IRON', '集装箱': 'STG_CNTR', '其他散货': 'STG_IRON' },
       '过磅费': { '铁矿': 'FEE_WEIGH', '煤炭': 'FEE_WEIGH', '粮食': 'FEE_WEIGH', '钢筋': 'FEE_WEIGH', '钢材': 'FEE_WEIGH', '集装箱': 'FEE_WEIGH', '其他散货': 'FEE_WEIGH' },
       '杂项作业费': { '铁矿': 'MISC_LIGHTER', '煤炭': 'MISC_LIGHTER', '粮食': 'MISC_LIGHTER', '钢筋': 'MISC_LIGHTER', '钢材': 'MISC_LIGHTER', '集装箱': 'FEE_WEIGH', '其他散货': 'MISC_LIGHTER' },
@@ -476,71 +642,8 @@
       '装卸费': '装卸', '堆存费': '堆存', '过磅费': '过磅', '杂项作业费': '杂项作业',
     };
 
-    /** versions: [{ id, name, effectiveFrom, status, feeGroups }] */
-    const DEFAULT_BILLING = {
-      'HT-2026-0012': {
-        versions: [{
-          id: 'BV_12_1', name: '版本1', effectiveFrom: '2026-01-01', status: '启用',
-          feeGroups: [
-            { feeName: '装卸费', lines: [
-              { cargoClass: '集装箱', cargoType: '集装箱', processCode: '场_船', processLabel: '堆场-船舶', processNodes: ['场','船'], sourceId: 'LOAD_CNTR_SHIP_YARD', sourceName: '装卸 · 集装箱 · 船-场', modeName: '船-场 · TEU', unitCode: 'TEU', basePrice: 420, priceMode: '单价×数量', window: '自然月累计', edited: false },
-              { cargoClass: '集装箱', cargoType: '集装箱', processCode: '车_船', processLabel: '车辆-船舶', processNodes: ['车','船'], sourceId: 'LOAD_CNTR_SHIP_TRUCK', sourceName: '装卸 · 集装箱 · 船-车', modeName: '船-车 · TEU', unitCode: 'TEU', basePrice: 380, priceMode: '单价×数量', window: '自然月累计', edited: false },
-            ]},
-            { feeName: '堆存费', lines: [
-              { cargoClass: '集装箱', cargoType: '集装箱', processCode: '', processLabel: '', processNodes: [], sourceId: 'STG_CNTR', sourceName: '堆存 · 集装箱', modeName: 'TEU·天超期', unitCode: 'TEU_DAY', basePrice: 6, priceMode: '免堆+超期', window: '自然月累计', edited: false },
-            ]},
-          ],
-        }],
-      },
-      'HT-2026-0076': {
-        versions: [
-          {
-            id: 'BV_76_1', name: '版本1', effectiveFrom: '2026-01-01', status: '启用',
-            feeGroups: [
-              { feeName: '装卸费', lines: [
-                { cargoClass: '散货', cargoType: '铁矿', processCode: '场_船', processLabel: '堆场-船舶', processNodes: ['场','船'], sourceId: 'LOAD_IRON_SHIP_YARD', sourceName: '装卸 · 铁矿 · 船-场', modeName: '船-场 · 按吨', unitCode: 'TON', basePrice: 12, priceMode: '单价×数量', window: '自然月累计', edited: false },
-                { cargoClass: '散货', cargoType: '铁矿', processCode: '车_船', processLabel: '车辆-船舶', processNodes: ['车','船'], sourceId: 'LOAD_IRON_SHIP_TRUCK', sourceName: '装卸 · 铁矿 · 船-车', modeName: '船-车 · 直取', unitCode: 'TON', basePrice: 9.5, priceMode: '单价×数量', window: '自然月累计', edited: false },
-                { cargoClass: '件杂货', cargoType: '钢筋', processCode: '场_船', processLabel: '堆场-船舶', processNodes: ['场','船'], sourceId: 'LOAD_REBAR_SHIP_YARD', sourceName: '装卸 · 钢筋 · 船-场', modeName: '船-场 · 按吨', unitCode: 'TON', basePrice: 28, priceMode: '单价×数量', window: '自然月累计', edited: false },
-                { cargoClass: '件杂货', cargoType: '钢筋', processCode: '铁_船', processLabel: '铁路-船舶', processNodes: ['铁','船'], sourceId: 'LOAD_REBAR_SHIP_RAIL', sourceName: '装卸 · 钢筋 · 船-铁', modeName: '船-铁 · 按吨', unitCode: 'TON', basePrice: 32, priceMode: '单价×数量', window: '自然月累计', edited: false },
-              ]},
-              { feeName: '堆存费', lines: [
-                { cargoClass: '散货', cargoType: '铁矿', processCode: '', processLabel: '', processNodes: [], sourceId: 'STG_IRON', sourceName: '堆存 · 铁矿', modeName: '吨·天超期', unitCode: 'TON_DAY', basePrice: 0.8, priceMode: '免堆+超期', window: '自然月累计', edited: false },
-              ]},
-            ],
-          },
-          {
-            id: 'BV_76_2', name: '版本2', effectiveFrom: '2026-07-01', status: '启用',
-            feeGroups: [
-              { feeName: '装卸费', lines: [
-                { cargoClass: '散货', cargoType: '铁矿', processCode: '场_船', processLabel: '堆场-船舶', processNodes: ['场','船'], sourceId: 'LOAD_IRON_SHIP_YARD', sourceName: '装卸 · 铁矿 · 船-场', modeName: '船-场 · 按吨', unitCode: 'TON', basePrice: 11, priceMode: '单价×数量', window: '合同年累计', contractYearStart: '2026-01-01', edited: false },
-                { cargoClass: '散货', cargoType: '煤炭', processCode: '场_船', processLabel: '堆场-船舶', processNodes: ['场','船'], sourceId: 'LOAD_COAL_SHIP_YARD', sourceName: '装卸 · 煤炭 · 船-场', modeName: '船-场 · 按吨', unitCode: 'TON', basePrice: 10, priceMode: '单价×数量', window: '自然月累计', edited: false },
-                { cargoClass: '件杂货', cargoType: '钢筋', processCode: '铁_船', processLabel: '铁路-船舶', processNodes: ['铁','船'], sourceId: 'LOAD_REBAR_SHIP_RAIL', sourceName: '装卸 · 钢筋 · 船-铁', modeName: '船-铁 · 按吨', unitCode: 'TON', basePrice: 30, priceMode: '单价×数量', window: '自然月累计', edited: false },
-              ]},
-              { feeName: '堆存费', lines: [
-                { cargoClass: '散货', cargoType: '铁矿', processCode: '', processLabel: '', processNodes: [], sourceId: 'STG_IRON', sourceName: '堆存 · 铁矿', modeName: '吨·天超期', unitCode: 'TON_DAY', basePrice: 0.8, priceMode: '免堆+超期', window: '自然月累计', edited: false },
-              ]},
-              { feeName: '杂项作业费', lines: [
-                { cargoClass: '散货', cargoType: '铁矿', processCode: '', processLabel: '', processNodes: [], sourceId: 'MISC_LIGHTER', sourceName: '杂项作业 · 过驳', modeName: '过驳作业', unitCode: 'TON', basePrice: 15, priceMode: '单价×数量', window: '自然月累计', edited: false },
-              ]},
-            ],
-          },
-        ],
-      },
-      'HT-2026-0008': {
-        versions: [{
-          id: 'BV_08_1', name: '版本1', effectiveFrom: '2026-01-01', status: '启用',
-          feeGroups: [
-            { feeName: '装卸费', lines: [
-              { cargoClass: '件杂货', cargoType: '钢筋', processCode: '场_船', processLabel: '堆场-船舶', processNodes: ['场','船'], sourceId: 'LOAD_REBAR_SHIP_YARD', sourceName: '装卸 · 钢筋 · 船-场', modeName: '船-场 · 按吨', unitCode: 'TON', basePrice: 28, priceMode: '单价×数量', window: '自然月累计', edited: false },
-              { cargoClass: '件杂货', cargoType: '钢筋', processCode: '铁_船', processLabel: '铁路-船舶', processNodes: ['铁','船'], sourceId: 'LOAD_REBAR_SHIP_RAIL', sourceName: '装卸 · 钢筋 · 船-铁', modeName: '船-铁 · 按吨', unitCode: 'TON', basePrice: 32, priceMode: '单价×数量', window: '自然月累计', edited: false },
-            ]},
-            { feeName: '堆存费', lines: [
-              { cargoClass: '散货', cargoType: '铁矿', processCode: '', processLabel: '', processNodes: [], sourceId: 'STG_IRON', sourceName: '堆存 · 铁矿', modeName: '吨·天超期', unitCode: 'TON_DAY', basePrice: 0.8, priceMode: '免堆+超期', window: '自然月累计', edited: false },
-            ]},
-          ],
-        }],
-      },
-    };
+    /** versions: [{ id, name, effectiveFrom, status, feeGroups }] — 打开计费时按合同货种从基础单价生成 */
+    const DEFAULT_BILLING = {};
 
     function readJson(key, fallback) {
       try {
@@ -577,6 +680,13 @@
       } catch (e) { /* keep */ }
       contracts.forEach(function (c) {
         if (!c.payType) c.payType = (String(c.terms || '').indexOf('预付') >= 0) ? '预付款' : '月结';
+        if (c.payType === '预付款') {
+          c.payDays = 0;
+          c.dueStart = '结算确认日';
+        } else {
+          if (c.payDays == null || c.payDays === '') c.payDays = 30;
+          c.dueStart = c.dueStart || '结算确认日';
+        }
       });
       persistContracts();
     }
@@ -861,7 +971,136 @@
     }
 
     function typeBadge(t) {
-      return t === '铁水联运框架' ? 'bg-teal-50 text-teal-800' : 'bg-slate-100 text-slate-700';
+      if (t === '年度合同' || t === '长期合同') return 'bg-teal-50 text-teal-800';
+      if (t === '单船合同') return 'bg-sky-50 text-sky-700';
+      return 'bg-slate-100 text-slate-700';
+    }
+
+    function normalizeCargoIe(ie) {
+      if (ie === '均可') return '进出口';
+      return CARGO_IE_OPTS.indexOf(ie) >= 0 ? ie : '进口';
+    }
+
+    function cargoItemsOf(c) {
+      const raw = Array.isArray(c.cargoItems) && c.cargoItems.length
+        ? c.cargoItems
+        : (c.cargoKind ? [{ cargoClass: c.cargoClass || '', cargoKind: c.cargoKind }] : []);
+      return raw.map(function (x) {
+        return Object.assign({}, x, { ieType: normalizeCargoIe(x.ieType) });
+      });
+    }
+
+    function cargoItemsLabel(c) {
+      const items = cargoItemsOf(c);
+      if (!items.length) return '—';
+      return items.map((x) => {
+        const head = (x.cargoClass ? x.cargoClass + '→' : '') + x.cargoKind + '·' + (x.ieType || '进口');
+        if (!Array.isArray(x.processes)) return head + '（全部过程）';
+        if (!x.processes.length) return head + '（未选过程）';
+        return head + '（' + x.processes.length + '过程）';
+      }).join('、');
+    }
+
+    /** 环节字母：铁R / 场Y / 车T / 皮B / 船S */
+    const NODE_LETTER_MAP = { '铁': 'R', '场': 'Y', '车': 'T', '皮': 'B', '船': 'S' };
+    const LETTER_NODE_MAP = { R: '铁', Y: '场', T: '车', B: '皮', S: '船' };
+
+    function isProcessLetterCode(val) {
+      return /^[RYTBS](_[RYTBS])*$/.test(String(val || '').trim());
+    }
+
+    function processLetterCode(nodesOrLabel) {
+      if (Array.isArray(nodesOrLabel)) {
+        const ordered = BMSFeeConfig.normalizeNodeCodes
+          ? BMSFeeConfig.normalizeNodeCodes(nodesOrLabel)
+          : nodesOrLabel;
+        return ordered.map((n) => NODE_LETTER_MAP[n]).filter(Boolean).join('_');
+      }
+      const raw = String(nodesOrLabel || '').trim();
+      if (!raw) return '';
+      if (isProcessLetterCode(raw)) return raw;
+      // 兼容旧中文编码 场_船
+      if (/^[铁场车皮船](_[铁场车皮船])*$/.test(raw)) {
+        return raw.split('_').map((n) => NODE_LETTER_MAP[n]).filter(Boolean).join('_');
+      }
+      return processLetterCode(parseProcessNodes(raw));
+    }
+
+    function processLabelFromCode(code) {
+      const letter = processLetterCode(code);
+      if (!letter) return String(code || '');
+      const nodes = letter.split('_').map((l) => LETTER_NODE_MAP[l]).filter(Boolean);
+      if (!nodes.length) return String(code || '');
+      return BMSFeeConfig.processLabel(nodes);
+    }
+
+    function makeProcessOption(labelOrNodes) {
+      const nodes = Array.isArray(labelOrNodes)
+        ? (BMSFeeConfig.normalizeNodeCodes ? BMSFeeConfig.normalizeNodeCodes(labelOrNodes) : labelOrNodes)
+        : parseProcessNodes(labelOrNodes);
+      const code = processLetterCode(nodes);
+      const label = nodes.length
+        ? BMSFeeConfig.processLabel(nodes)
+        : String(labelOrNodes || '');
+      return { code: code || ('P_' + String(labelOrNodes || 'NA')), label: label || String(labelOrNodes || ''), nodes: nodes };
+    }
+
+    function fallbackProcessOptions() {
+      const specs = BMSFeeConfig.COMMON_PROCESS_SPECS || [];
+      if (specs.length) return specs.map((nodes) => makeProcessOption(nodes));
+      return ['堆场-船', '船-堆场', '车-船', '船-车', '皮带-船', '船-皮带', '铁-船', '船-铁']
+        .map((x) => makeProcessOption(x));
+    }
+
+    function processOptionsForCargo(cargoClass, cargoKind) {
+      if (!cargoKind) return [];
+      const g = findBasePriceGroup(cargoClass, cargoKind);
+      if (g && Array.isArray(g.lines) && g.lines.length) {
+        const map = {};
+        const list = [];
+        g.lines.forEach((l) => {
+          const opt = makeProcessOption(l.process || '');
+          if (!opt.code || map[opt.code]) return;
+          map[opt.code] = true;
+          list.push(opt);
+        });
+        if (list.length) return list;
+      }
+      return fallbackProcessOptions();
+    }
+
+    function ensureRowProcesses(row) {
+      if (!row) return [];
+      const opts = processOptionsForCargo(row.cargoClass, row.cargoKind);
+      if (!row.cargoKind || !opts.length) {
+        row.processes = [];
+        return opts;
+      }
+      // null/undefined：默认全选（存字母编码）；[]：用户清空；有值：规范为字母编码并过滤
+      if (row.processes == null) {
+        row.processes = opts.map((o) => o.code);
+        return opts;
+      }
+      if (!Array.isArray(row.processes)) row.processes = [];
+      const selected = {};
+      row.processes.forEach((p) => {
+        const code = processLetterCode(p);
+        if (code) selected[code] = true;
+      });
+      row.processes = opts.filter((o) => selected[o.code]).map((o) => o.code);
+      return opts;
+    }
+
+    function isProcessSelected(row, codeOrLabel) {
+      const code = processLetterCode(codeOrLabel);
+      return Array.isArray(row.processes) && row.processes.some((p) => processLetterCode(p) === code);
+    }
+
+    function processKeysEqual(a, b) {
+      const ca = processLetterCode(a);
+      const cb = processLetterCode(b);
+      if (ca && cb) return ca === cb;
+      return String(a || '') === String(b || '');
     }
 
     function renderContractTable() {
@@ -869,15 +1108,13 @@
       body.innerHTML = contracts.map((c) => `
         <tr class="border-t row-hover">
           <td class="px-5 py-3"><button type="button" class="text-teal-700 hover:underline text-left" onclick="openContractDetail('${c.code}')">${c.name}</button></td>
-          <td class="px-4 py-3">${c.code}</td>
+          <td class="px-4 py-3 font-mono text-xs text-slate-700">${c.code}</td>
           <td class="px-4 py-3"><span class="text-xs px-2 py-0.5 rounded-full ${typeBadge(c.type)}">${c.type}</span></td>
-          <td class="px-4 py-3">${c.customer}</td>
-          <td class="px-4 py-3"><span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${c.payType || '—'}</span>${c.unitPrice != null && c.unitPrice !== '' ? '<div class="text-[11px] text-slate-400 mt-0.5">' + c.unitPrice + ' 元/吨</div>' : ''}</td>
-          <td class="px-4 py-3">${c.terms}</td>
-          <td class="px-4 py-3">${Number(c.amount).toLocaleString('zh-CN')} 万</td>
+          <td class="px-4 py-3">${c.customer || '—'}</td>
+          <td class="px-4 py-3 whitespace-nowrap"><span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${c.payType || '—'}${c.payType === '月结' ? (' · ' + (c.payDays != null ? c.payDays : 30) + '天') : ''}</span></td>
+          <td class="px-4 py-3 text-xs text-slate-600 max-w-[12rem]" title="${cargoItemsLabel(c)}">${cargoItemsLabel(c)}</td>
+          <td class="px-4 py-3 tabular-nums whitespace-nowrap">${Number(c.amount || 0).toLocaleString('zh-CN')} 元</td>
           <td class="px-4 py-3">${billingStatusText(c.code)}</td>
-          <td class="px-4 py-3 text-violet-700">${Number(c.invoice || 0).toLocaleString('zh-CN')} 万</td>
-          <td class="px-4 py-3">${Number(c.receipt || 0).toLocaleString('zh-CN')} 万</td>
           <td class="px-4 py-3"><span class="text-xs px-2 py-0.5 rounded-full ${statusBadge(c.status)}">${c.status}</span></td>
           <td class="px-5 py-3 space-x-2 whitespace-nowrap">
             <button type="button" onclick="openContractDetail('${c.code}')" class="text-teal-700 hover:underline">详情</button>
@@ -940,7 +1177,7 @@
       const used = billFeeGroups.filter((g) => g.lines.length);
       document.getElementById('billingSaveHint').textContent = used.length
         ? ('已配 ' + used.map((g) => g.feeName).join('、') + ' · 当前：' + activeFee)
-        : ('当前费种：' + activeFee + ' · 请从费率库套用');
+        : ('当前费种：装卸费 · 请同步基础单价');
     }
 
     function modulesFor(cargoType, feeName) {
@@ -1053,207 +1290,719 @@
     }
 
     function toggleManualAdd() {
-      manualAddOpen = !manualAddOpen;
-      const bar = document.getElementById('feeManualBar');
-      const btn = document.getElementById('btnManualAdd');
-      bar.classList.toggle('hidden', !manualAddOpen);
-      if (manualAddOpen) {
-        fillCargoClassPick();
-        fillCargoPick();
-        syncProcessPickVisibility();
-        btn.classList.add('border-amber-300', 'bg-amber-50', 'text-amber-900');
-      } else {
-        btn.classList.remove('border-amber-300', 'bg-amber-50', 'text-amber-900');
-      }
+      /* 本期货种固定为合同货种，不再支持手工加行 */
+      BMS.toast('本期货种固定为合同已添加货种，请用「同步基础单价」', 'warn');
     }
 
-    function openApplyPanel() {
-      closeEditDrawer();
-      applySelected = {};
-      document.getElementById('applyPanelSub').textContent =
-        activeFee + ' · 勾选标准费率（每条模板对应一个操作过程），批量写入本合同';
-      const cls = document.getElementById('applyClassPick');
-      cls.innerHTML = '<option value="">全部货类</option>' +
-        BMSFeeConfig.CARGO_CLASSES.map((c) => `<option value="${c}">${c}</option>`).join('');
-      onApplyClassChange();
-      document.getElementById('applyQ').value = '';
-      document.getElementById('feeApplyView').classList.remove('hidden');
-      renderApplyList();
+    function unitCodeFromBaseUnit(unit) {
+      const u = String(unit || '').trim();
+      if (!u) return 'TON';
+      if (u === '吨' || u.toUpperCase() === 'TON') return 'TON';
+      if (u.toUpperCase() === 'TEU') return 'TEU';
+      if (u.indexOf('TEU') >= 0 && u.indexOf('天') >= 0) return 'TEU_DAY';
+      if (u.indexOf('吨') >= 0 && u.indexOf('天') >= 0) return 'TON_DAY';
+      const hit = (BMSFeeConfig.getUnits() || []).find((x) => x.name === u || x.code === u);
+      return hit ? hit.code : 'TON';
     }
 
-    function closeApplyPanel() {
-      const view = document.getElementById('feeApplyView');
-      if (view) view.classList.add('hidden');
-      applySelected = {};
-    }
-
-    function onApplyClassChange() {
-      const cls = document.getElementById('applyClassPick').value;
-      const cargoSel = document.getElementById('applyCargoPick');
-      const list = cls ? BMSFeeConfig.cargosByClass(cls) : BMSFeeConfig.enabledCargos();
-      cargoSel.innerHTML = '<option value="">全部货种</option>' +
-        list.map((c) => `<option value="${c.name}">${c.name}</option>`).join('');
-      renderApplyList();
-    }
-
-    function existingLineKeys() {
-      const g = ensureFeeGroup(activeFee);
-      const set = {};
-      (g.lines || []).forEach((l) => { set[lineKey(l)] = true; });
-      return set;
-    }
-
-    function collectApplyCandidates() {
-      const cargoFilter = document.getElementById('applyCargoPick').value;
-      const classFilter = document.getElementById('applyClassPick').value;
-      const q = (document.getElementById('applyQ').value || '').trim().toLowerCase();
-      let modules = modulesForFee(activeFee, cargoFilter || null);
-      if (classFilter) {
-        modules = modules.filter((m) => (m.cargoClass || '') === classFilter || (m.cargoKind === '通用'));
-      }
-      if (q) {
-        modules = modules.filter((m) =>
-          (m.name || '').toLowerCase().indexOf(q) >= 0 ||
-          (m.cargoKind || '').toLowerCase().indexOf(q) >= 0 ||
-          (m.id || '').toLowerCase().indexOf(q) >= 0
-        );
-      }
-      const rows = [];
-      const existed = existingLineKeys();
-      modules.forEach((m) => {
-        const cargoType = m.cargoKind || m.cargoType || '';
-        if (needsProcessForFee(activeFee) && (m.processModes || []).length) {
-          (m.processModes || []).forEach((p) => {
-            const lk = cargoType + '||' + (p.code || '');
-            rows.push({
-              moduleId: m.id,
-              moduleName: m.name,
-              cargoClass: m.cargoClass || '',
-              cargoType,
-              processCode: p.code || '',
-              processLabel: p.label || '',
-              processNodes: (p.nodes || []).slice(),
-              modeName: p.modeName || '',
-              basePrice: p.basePrice,
-              unitCode: p.unitCode,
-              priceMode: p.priceMode,
-              tierEnabled: !!p.tierEnabled,
-              algorithm: p.algorithm,
-              added: !!existed[lk],
-              key: applyRowKey(m.id, p.code),
-            });
-          });
-        } else {
-          const lk = cargoType + '||';
-          rows.push({
-            moduleId: m.id,
-            moduleName: m.name,
-            cargoClass: m.cargoClass || '',
-            cargoType,
-            processCode: '',
-            processLabel: '',
-            processNodes: [],
-            modeName: m.modeName || m.name,
-            basePrice: m.basePrice,
-            unitCode: m.unitCode,
-            priceMode: m.priceMode,
-            tierEnabled: !!m.tierEnabled,
-            algorithm: m.algorithm,
-            added: !!existed[lk],
-            key: applyRowKey(m.id, ''),
-          });
+    function parseProcessNodes(processLabel) {
+      const raw = String(processLabel || '').trim();
+      if (!raw) return [];
+      const alias = {
+        '堆场': '场', '场': '场', '船舶': '船', '船': '船',
+        '车辆': '车', '车': '车', '铁路': '铁', '铁': '铁',
+        '皮带': '皮', '皮': '皮',
+      };
+      const parts = raw.split(/[-—–－>/→]/).map((s) => s.trim()).filter(Boolean);
+      const nodes = [];
+      parts.forEach((p) => {
+        let code = alias[p];
+        if (!code) {
+          const byName = (BMSFeeConfig.OP_NODES || []).find((n) => n.name === p || n.code === p);
+          code = byName ? byName.code : '';
         }
+        if (code && nodes.indexOf(code) < 0) nodes.push(code);
       });
-      return rows;
+      return BMSFeeConfig.normalizeNodeCodes
+        ? BMSFeeConfig.normalizeNodeCodes(nodes)
+        : nodes;
     }
 
-    function renderApplyList() {
-      const rows = collectApplyCandidates();
-      const box = document.getElementById('applyList');
-      if (!rows.length) {
-        box.innerHTML = `<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center text-sm text-slate-400">费率库中暂无匹配项。<br/>请先在「标准费率库」维护，或切换货种筛选。</div>`;
-        syncApplySelHint();
+    function findBasePriceGroup(cargoClass, cargoKind) {
+      const groups = loadBasePriceGroups();
+      return groups.find((g) => String(g.cargo || '') === String(cargoKind)
+        && (!cargoClass || String(g.cargoType || g.cargoClass || '') === String(cargoClass)
+          || (String(g.cargoType || '') === '散杂货' && cargoClass === '散货')))
+        || groups.find((g) => String(g.cargo || '') === String(cargoKind))
+        || null;
+    }
+
+    function makeLineFromBase(cargoClass, cargoKind, baseLine) {
+      const nodes = parseProcessNodes(baseLine.process);
+      const code = processLetterCode(nodes) || ('P_' + String(baseLine.process || 'NA'));
+      const label = nodes.length ? BMSFeeConfig.processLabel(nodes) : (baseLine.process || '');
+      return normalizeLineRules({
+        instanceId: uid(),
+        cargoClass: cargoClass || '',
+        cargoType: cargoKind || '',
+        processCode: code,
+        processLabel: label || baseLine.process || '',
+        processNodes: nodes,
+        sourceId: '',
+        sourceName: '基础单价',
+        modeName: '',
+        unitCode: unitCodeFromBaseUnit(baseLine.unit),
+        basePrice: Number(baseLine.price) || 0,
+        priceMode: '单价×数量',
+        tierEnabled: false,
+        trigger: '累计计费量',
+        resultType: '单价',
+        algorithm: '全量落档',
+        window: '自然月累计',
+        contractYearStart: '',
+        freeDays: null,
+        tiers: [],
+        remark: baseLine.remark || '',
+        edited: false,
+        priceSource: 'baseUnit',
+      });
+    }
+
+    function buildLinesFromContractBase(contract) {
+      const items = cargoItemsOf(contract || {});
+      const lines = [];
+      let missing = 0;
+      items.forEach((item) => {
+        const g = findBasePriceGroup(item.cargoClass, item.cargoKind);
+        if (!g || !Array.isArray(g.lines) || !g.lines.length) {
+          missing += 1;
+          return;
+        }
+        // processes 未定义 → 全部；[] → 不带出；有值 → 仅勾选过程
+        const selected = item.processes;
+        const useAll = !Array.isArray(selected);
+        if (Array.isArray(selected) && !selected.length) return;
+        g.lines.forEach((bl) => {
+          const lineCode = processLetterCode(bl.process);
+          if (!useAll && !selected.some((p) => processLetterCode(p) === lineCode)) return;
+          lines.push(makeLineFromBase(item.cargoClass || g.cargoType, item.cargoKind, bl));
+        });
+      });
+      return { lines, missing, cargoCount: items.length };
+    }
+
+    function syncBasePriceLines(force) {
+      const c = contracts.find((x) => x.code === billingCode);
+      if (!c) { BMS.toast('合同不存在', 'error'); return; }
+      const items = cargoItemsOf(c);
+      if (!items.length) {
+        BMS.toast('合同尚未添加货种，请先维护合同货类/货种', 'warn');
         return;
       }
-      const groups = {};
-      rows.forEach((r) => {
-        if (!groups[r.moduleId]) groups[r.moduleId] = { meta: r, rows: [] };
-        groups[r.moduleId].rows.push(r);
-      });
-      box.innerHTML = Object.keys(groups).map((mid) => {
-        const g = groups[mid];
-        const head = g.meta;
-        const cards = g.rows.map((r) => {
-          const on = !!applySelected[r.key];
-          const cls = r.added ? 'fee-card is-added' : (on ? 'fee-card is-on' : 'fee-card');
-          const click = r.added ? '' : (`onclick="toggleApplyRow('${r.key}')"`);
-          const badge = r.added
-            ? '<span class="text-[10px] text-slate-400 shrink-0">已套用</span>'
-            : '<span class="ck"><i class="fa-solid fa-check"></i></span>';
-          return `<div class="${cls}" ${click}>
-            <div class="flex gap-2 items-start">${badge}
-            <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium text-slate-900">${r.processLabel || r.modeName || '标准计价'}</p>
-            <p class="text-[11px] text-slate-400 mt-0.5">${r.modeName ? (r.modeName + ' · ') : ''}${r.basePrice != null ? r.basePrice : 0} 元 · ${BMSFeeConfig.unitName(r.unitCode)}${r.tierEnabled ? (' · ' + (r.algorithm || '等级')) : ''}</p>
-            </div></div></div>`;
-        }).join('');
-        return `<div class="space-y-2">
-          <div class="flex items-baseline justify-between gap-2 px-0.5">
-          <p class="text-xs font-semibold text-slate-700">${head.moduleName}<span class="ml-2 font-normal text-slate-400">${head.cargoClass ? head.cargoClass + ' → ' : ''}${head.cargoType}</span></p>
-          <span class="text-[10px] text-slate-400">${g.rows.length} 行</span></div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${cards}</div></div>`;
-      }).join('');
-      syncApplySelHint();
-    }
-
-    function toggleApplyRow(key) {
-      if (applySelected[key]) delete applySelected[key];
-      else applySelected[key] = true;
-      renderApplyList();
-    }
-
-    function selectAllApplyRows(on) {
-      const rows = collectApplyCandidates().filter((r) => !r.added);
-      applySelected = {};
-      if (on) rows.forEach((r) => { applySelected[r.key] = true; });
-      renderApplyList();
-    }
-
-    function syncApplySelHint() {
-      const n = Object.keys(applySelected).length;
-      document.getElementById('applySelHint').textContent = n ? ('已选 ' + n + ' 行') : '未选择（请勾选过程行）';
-    }
-
-    function confirmApplyFromLib() {
-      const keys = Object.keys(applySelected);
-      if (!keys.length) { BMS.toast('请先勾选要套用的费率行', 'warn'); return; }
-      const rows = collectApplyCandidates();
-      const map = {};
-      rows.forEach((r) => { map[r.key] = r; });
-      const g = ensureFeeGroup(activeFee);
-      let added = 0;
-      let skipped = 0;
-      keys.forEach((k) => {
-        const r = map[k];
-        if (!r || r.added) { skipped++; return; }
-        const processInfo = {
-          code: r.processCode || '',
-          label: r.processLabel || '',
-          nodes: (r.processNodes || []).slice(),
-        };
-        const lk = lineKey({ cargoType: r.cargoType, processCode: r.processCode });
-        if (g.lines.some((l) => lineKey(l) === lk)) { skipped++; return; }
-        const tpl = BMSFeeConfig.cloneForContract(r.moduleId, processInfo.code ? { processCode: processInfo.code } : null);
-        const line = lineFromTpl(tpl, r.cargoType, processInfo);
-        line.cargoClass = r.cargoClass || line.cargoClass || '';
-        g.lines.push(line);
-        added++;
-      });
+      const g = ensureFeeGroup('装卸费');
+      const built = buildLinesFromContractBase(c);
+      if (!built.lines.length) {
+        g.lines = [];
+        flushFeeGroupsToVersion();
+        renderFeeSide();
+        BMS.toast('合同货种在基础单价中暂无过程行，请先维护基础单价', 'warn');
+        return;
+      }
+      if (!force && g.lines.length) {
+        const oldMap = {};
+        g.lines.forEach((l) => { oldMap[lineKey(l)] = l; });
+        g.lines = built.lines.map((nl) => {
+          const old = oldMap[lineKey(nl)];
+          if (!old) return nl;
+          return normalizeLineRules(Object.assign({}, nl, {
+            instanceId: old.instanceId || nl.instanceId,
+            basePrice: old.edited ? old.basePrice : nl.basePrice,
+            tierEnabled: !!old.tierEnabled,
+            algorithm: old.tierEnabled ? old.algorithm : nl.algorithm,
+            window: old.tierEnabled ? old.window : nl.window,
+            contractYearStart: old.tierEnabled ? (old.contractYearStart || '') : '',
+            tiers: old.tierEnabled ? JSON.parse(JSON.stringify(old.tiers || [])) : [],
+            sourceId: old.tierEnabled ? (old.sourceId || '') : '',
+            sourceName: old.tierEnabled ? (old.sourceName || '阶梯费率') : '基础单价',
+            modeName: old.tierEnabled ? (old.modeName || '') : '',
+            edited: !!old.edited,
+            priceSource: old.tierEnabled ? (old.priceSource || 'tier') : 'baseUnit',
+            locked: !!(old.locked || old.tierEnabled),
+            remark: old.remark || nl.remark,
+          }));
+        });
+      } else {
+        g.lines = built.lines;
+      }
+      // 本期仅保留装卸费
+      billFeeGroups = billFeeGroups.filter((x) => x.feeName === '装卸费');
+      if (!billFeeGroups.length) billFeeGroups.push(g);
       flushFeeGroupsToVersion();
-      closeApplyPanel();
+      activeFee = '装卸费';
       renderFeeSide();
-      if (added) BMS.toast('已套用 ' + added + ' 行标准费率' + (skipped ? '（跳过 ' + skipped + '）' : ''));
-      else BMS.toast('没有新增行（可能均已套用）', 'warn');
+      const tip = built.missing
+        ? ('已同步 ' + g.lines.length + ' 行（' + built.missing + ' 个货种缺基础单价）')
+        : ('已同步 ' + g.lines.length + ' 行基础单价过程');
+      BMS.toast(tip);
+    }
+
+    function prepareTierWizardContext() {
+      const c = contracts.find((x) => x.code === billingCode);
+      if (!c) return false;
+      if (!cargoItemsOf(c).length) {
+        BMS.toast('合同尚未添加货种，无法启用阶梯', 'warn');
+        return false;
+      }
+      // 若本地阶梯库缺少带档位模板，写入预置模拟数据
+      try {
+        const loadFees = (BMSFeeConfig.enabledFees() || []).filter((m) => m.category === '装卸');
+        const hasTier = loadFees.some((m) => {
+          const p = (m.processModes && m.processModes[0]) || m;
+          return (p.tiers || m.tiers || []).length > 0;
+        });
+        if (!hasTier && BMSFeeConfig.resetFees) BMSFeeConfig.resetFees();
+      } catch (e) { /* ignore */ }
+      const g = ensureFeeGroup('装卸费');
+      if (!g.lines.length) syncBasePriceLines(true);
+      return true;
+    }
+
+    function openTierWizard() {
+      closeEditDrawer();
+      if (!prepareTierWizardContext()) return;
+      tierWizardMode = 'create';
+      tierWizardStep = 1;
+      tierWizardCargo = '';
+      tierWizardTplId = '';
+      tierWizardDraft = null;
+      document.getElementById('feeApplyView').classList.remove('hidden');
+      renderTierWizard();
+    }
+
+    /** 从基础单价行快捷启用阶梯：预选货种并进入选模板 */
+    function openTierWizardForCargo(cargoKind) {
+      closeEditDrawer();
+      if (!prepareTierWizardContext()) return;
+      const kind = cargoKind || '';
+      if (!kind) {
+        BMS.toast('货种无效', 'warn');
+        return;
+      }
+      const g = ensureFeeGroup('装卸费');
+      const rows = (g.lines || []).filter((l) => l.cargoType === kind);
+      if (!rows.length) {
+        BMS.toast('该货种尚无基础单价行，请先同步基础单价', 'warn');
+        return;
+      }
+      if (rows.every((l) => isLineLocked(l))) {
+        openEditTierForCargo(kind);
+        return;
+      }
+      tierWizardMode = 'create';
+      tierWizardStep = 2;
+      tierWizardCargo = kind;
+      tierWizardTplId = '';
+      tierWizardDraft = null;
+      document.getElementById('feeApplyView').classList.remove('hidden');
+      renderTierWizard();
+    }
+
+    function openEditTierForCargo(cargoKind) {
+      closeEditDrawer();
+      const g = ensureFeeGroup('装卸费');
+      const line = (g.lines || []).find((l) => l.cargoType === cargoKind && l.tierEnabled);
+      if (!line) {
+        BMS.toast('该货种尚未启用阶梯', 'warn');
+        return;
+      }
+      tierWizardMode = 'edit';
+      tierWizardStep = 3;
+      tierWizardCargo = cargoKind;
+      tierWizardTplId = line.sourceId || '';
+      tierWizardDraft = {
+        id: line.sourceId || '',
+        name: line.sourceName || '阶梯费率',
+        modeName: line.modeName || '',
+        algorithm: line.algorithm || '分段累进',
+        window: line.window || '自然月累计',
+        contractYearStart: line.contractYearStart || '',
+        tiers: JSON.parse(JSON.stringify(line.tiers || [])),
+      };
+      document.getElementById('feeApplyView').classList.remove('hidden');
+      renderTierWizard();
+    }
+
+    function closeTierWizard() {
+      const view = document.getElementById('feeApplyView');
+      if (view) view.classList.add('hidden');
+      tierWizardMode = 'create';
+      tierWizardStep = 1;
+      tierWizardCargo = '';
+      tierWizardTplId = '';
+      tierWizardDraft = null;
+    }
+
+    function closeApplyPanel() { closeTierWizard(); }
+
+    function contractCargoOptions() {
+      const c = contracts.find((x) => x.code === billingCode);
+      return cargoItemsOf(c || {});
+    }
+
+    function listTierTemplatesForCargo(cargoKind) {
+      const cargoMeta = contractCargoOptions().find((x) => x.cargoKind === cargoKind);
+      const allLoad = (BMSFeeConfig.enabledFees() || []).filter((m) => m.category === '装卸');
+      let tpls = allLoad.filter((m) => m.cargoKind === cargoKind || m.cargoKind === '通用');
+      if (!tpls.length && cargoMeta && cargoMeta.cargoClass) {
+        tpls = allLoad.filter((m) => m.cargoClass === cargoMeta.cargoClass);
+      }
+      const withTier = tpls.filter((m) => {
+        const proc = (m.processModes && m.processModes[0]) || m;
+        return ((proc.tiers || m.tiers || []).length > 0);
+      });
+      if (withTier.length) return withTier.concat(tpls.filter((m) => withTier.indexOf(m) < 0));
+      return tpls;
+    }
+
+    function buildTierDraftFromTemplate(tplId) {
+      const tpl = BMSFeeConfig.cloneForContract(tplId) || (BMSFeeConfig.enabledFees() || []).find((m) => m.id === tplId);
+      if (!tpl) return null;
+      const modeSrc = (tpl.processModes && tpl.processModes[0]) || tpl;
+      let algo = modeSrc.algorithm || tpl.algorithm || '分段累进';
+      let win = modeSrc.window || tpl.window || '自然月累计';
+      if (algo === '全量落档') win = '自然月累计';
+      if (CUM_WINDOWS.indexOf(win) < 0) win = '自然月累计';
+      return {
+        id: tpl.id || tplId,
+        name: tpl.name || tplId,
+        modeName: modeSrc.modeName || '',
+        algorithm: algo,
+        window: win,
+        contractYearStart: modeSrc.contractYearStart || '',
+        tiers: JSON.parse(JSON.stringify(modeSrc.tiers || tpl.tiers || [])),
+      };
+    }
+
+    function sampleBasePriceForWizard() {
+      const g = ensureFeeGroup('装卸费');
+      const rows = (g.lines || []).filter((l) => l.cargoType === tierWizardCargo);
+      const hit = rows.find((l) => !isLineLocked(l)) || rows[0];
+      return hit && hit.basePrice != null ? Number(hit.basePrice) : 0;
+    }
+
+    function renderTierConfirmStep() {
+      if (!tierWizardDraft) return;
+      document.getElementById('tierConfirmCargo').textContent = tierWizardCargo || '—';
+      document.getElementById('tierConfirmTpl').textContent = tierWizardDraft.name || '—';
+      const algoSel = document.getElementById('tierConfirmAlgo');
+      const winSel = document.getElementById('tierConfirmWindow');
+      algoSel.value = tierWizardDraft.algorithm === '全量落档' ? '全量落档' : '分段累进';
+      onTierConfirmAlgoChange(true);
+      if (algoSel.value !== '全量落档') {
+        winSel.value = CUM_WINDOWS.indexOf(tierWizardDraft.window) >= 0 ? tierWizardDraft.window : '自然月累计';
+      }
+      document.getElementById('tierConfirmYearStart').value = tierWizardDraft.contractYearStart || '';
+      onTierConfirmWindowChange();
+      renderTierConfirmTierBody();
+    }
+
+    function onTierConfirmAlgoChange(silent) {
+      const algo = document.getElementById('tierConfirmAlgo').value;
+      const winSel = document.getElementById('tierConfirmWindow');
+      const hint = document.getElementById('tierConfirmWindowHint');
+      if (algo === '全量落档') {
+        winSel.innerHTML = '<option>自然月累计</option>';
+        winSel.value = '自然月累计';
+        winSel.disabled = true;
+        hint.classList.remove('hidden');
+      } else {
+        const cur = winSel.value;
+        winSel.disabled = false;
+        winSel.innerHTML = CUM_WINDOWS.map((w) => '<option>' + w + '</option>').join('');
+        winSel.value = CUM_WINDOWS.indexOf(cur) >= 0 ? cur : (tierWizardDraft && tierWizardDraft.window) || '自然月累计';
+        hint.classList.add('hidden');
+      }
+      if (tierWizardDraft) tierWizardDraft.algorithm = algo;
+      onTierConfirmWindowChange();
+      if (!silent) renderTierConfirmTierBody();
+    }
+
+    function onTierConfirmWindowChange() {
+      const win = document.getElementById('tierConfirmWindow').value;
+      const wrap = document.getElementById('tierConfirmYearWrap');
+      wrap.classList.toggle('hidden', win !== '合同年累计');
+      if (tierWizardDraft) {
+        tierWizardDraft.window = win;
+        if (win !== '合同年累计') tierWizardDraft.contractYearStart = '';
+      }
+    }
+
+    function syncTierWizardYearStart() {
+      if (!tierWizardDraft) return;
+      tierWizardDraft.contractYearStart = document.getElementById('tierConfirmYearStart').value || '';
+    }
+
+    function wizardTierEff(adjust) {
+      const base = sampleBasePriceForWizard();
+      return (base + (Number(adjust) || 0)).toFixed(2);
+    }
+
+    function refreshWizardTierEff() {
+      document.querySelectorAll('#tierConfirmTierBody tr').forEach(function (tr) {
+        const out = tr.querySelector('[data-k="eff"]');
+        if (!out) return;
+        const adj = tr.querySelector('input[data-k="adjust"]');
+        out.textContent = wizardTierEff(adj ? adj.value : 0);
+      });
+    }
+
+    function collectWizardTiers() {
+      const base = sampleBasePriceForWizard();
+      const rows = Array.from(document.querySelectorAll('#tierConfirmTierBody tr')).filter(function (tr) {
+        return tr.querySelector('input');
+      });
+      const raw = rows.map(function (tr, i) {
+        const get = function (k) {
+          const el = tr.querySelector('input[data-k="' + k + '"]');
+          return el ? el.value : '';
+        };
+        const maxRaw = get('max');
+        const min = Number(get('min'));
+        const max = maxRaw === '' || maxRaw == null ? null : Number(maxRaw);
+        const adjust = Number(get('adjust')) || 0;
+        return {
+          level: i + 1,
+          name: get('name') || ('档' + (i + 1)),
+          min: isNaN(min) ? 0 : min,
+          max: max == null || isNaN(max) ? null : max,
+          adjust: adjust,
+          discountAmt: 0,
+          price: base + adjust,
+          discount: 100,
+        };
+      });
+      raw.sort(function (a, b) { return a.min - b.min; });
+      return raw.map(function (r, i) { return Object.assign({}, r, { level: i + 1 }); });
+    }
+
+    function syncWizardDraftFromForm() {
+      if (!tierWizardDraft) return;
+      const algo = document.getElementById('tierConfirmAlgo').value || '分段累进';
+      let win = document.getElementById('tierConfirmWindow').value || '自然月累计';
+      if (algo === '全量落档') win = '自然月累计';
+      tierWizardDraft.algorithm = algo;
+      tierWizardDraft.window = win;
+      tierWizardDraft.contractYearStart = win === '合同年累计'
+        ? (document.getElementById('tierConfirmYearStart').value || '')
+        : '';
+      tierWizardDraft.tiers = collectWizardTiers();
+    }
+
+    function renderTierConfirmTierBody() {
+      const body = document.getElementById('tierConfirmTierBody');
+      if (!body || !tierWizardDraft) return;
+      const base = sampleBasePriceForWizard();
+      const tiers = BMSFeeConfig.normalizeTier(tierWizardDraft.tiers || [], base);
+      if (!tiers.length) {
+        body.innerHTML = '<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400 text-xs">暂无档位，可点上方「增加档位」或返回重选模板</td></tr>';
+        return;
+      }
+      body.innerHTML = tiers.map(function (t, i) {
+        const maxVal = t.max == null || t.max === '' ? '' : t.max;
+        return `
+        <tr class="border-t border-slate-100">
+          <td class="px-2 py-1.5"><input data-k="name" class="w-full min-w-[5rem] border border-slate-200 rounded-lg px-2 py-1.5 text-sm" value="${String(t.name || '').replace(/"/g, '&quot;')}" /></td>
+          <td class="px-2 py-1.5"><input data-k="min" type="number" class="w-28 border border-slate-200 rounded-lg px-2 py-1.5 text-sm tabular-nums" value="${t.min != null ? t.min : 0}" /></td>
+          <td class="px-2 py-1.5"><input data-k="max" type="number" class="w-28 border border-slate-200 rounded-lg px-2 py-1.5 text-sm tabular-nums" value="${maxVal}" placeholder="及以上" /></td>
+          <td class="px-2 py-1.5"><input data-k="adjust" type="number" step="0.01" class="w-28 border border-slate-200 rounded-lg px-2 py-1.5 text-sm tabular-nums" value="${t.adjust != null ? t.adjust : 0}" oninput="refreshWizardTierEff()" /></td>
+          <td class="px-2 py-1.5 tabular-nums text-teal-800 font-medium" data-k="eff">${wizardTierEff(t.adjust)}</td>
+          <td class="px-2 py-1.5 text-right"><button type="button" class="text-slate-300 hover:text-rose-500" title="删除档位" onclick="removeWizardTierRow(${i})"><i class="fa-solid fa-xmark"></i></button></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function addWizardTierRow() {
+      if (!tierWizardDraft) return;
+      syncWizardDraftFromForm();
+      const tiers = tierWizardDraft.tiers || [];
+      const last = tiers[tiers.length - 1];
+      tiers.push({
+        level: tiers.length + 1,
+        name: '档' + (tiers.length + 1),
+        min: last ? (last.max != null ? last.max : last.min) : 0,
+        max: null,
+        adjust: last ? last.adjust : 0,
+        discountAmt: 0,
+        price: 0,
+        discount: 100,
+      });
+      tierWizardDraft.tiers = tiers;
+      renderTierConfirmTierBody();
+    }
+
+    function removeWizardTierRow(i) {
+      if (!tierWizardDraft) return;
+      syncWizardDraftFromForm();
+      const tiers = tierWizardDraft.tiers || [];
+      if (tiers.length <= 1) {
+        BMS.toast('至少保留一档', 'warn');
+        return;
+      }
+      tiers.splice(i, 1);
+      tierWizardDraft.tiers = tiers;
+      renderTierConfirmTierBody();
+    }
+
+    function setTierStepBadge(active) {
+      const map = {
+        1: document.getElementById('tierStep1Badge'),
+        2: document.getElementById('tierStep2Badge'),
+        3: document.getElementById('tierStep3Badge'),
+      };
+      [1, 2, 3].forEach((n) => {
+        map[n].className = n === active
+          ? 'px-2.5 py-1 rounded-lg bg-teal-700 text-white'
+          : 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500';
+      });
+      document.getElementById('tierStep1').classList.toggle('hidden', active !== 1);
+      document.getElementById('tierStep2').classList.toggle('hidden', active !== 2);
+      document.getElementById('tierStep3').classList.toggle('hidden', active !== 3);
+    }
+
+    function renderTierWizard() {
+      const backBtn = document.getElementById('tierBackBtn');
+      const nextBtn = document.getElementById('tierNextBtn');
+      const sub = document.getElementById('applyPanelSub');
+      const hint = document.getElementById('applySelHint');
+      const titleEl = document.querySelector('#feeApplyView .text-sm.font-semibold');
+      if (titleEl) titleEl.textContent = tierWizardMode === 'edit' ? '编辑阶梯计价' : '启用阶梯计价';
+      setTierStepBadge(tierWizardStep);
+      backBtn.classList.toggle('hidden', tierWizardStep === 1 || tierWizardMode === 'edit');
+
+      if (tierWizardStep === 1) {
+        nextBtn.textContent = '下一步';
+        sub.textContent = '第一步：选择合同货种';
+        const cargos = contractCargoOptions();
+        const step1 = document.getElementById('tierStep1');
+        if (!cargos.length) {
+          step1.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center text-sm text-slate-400">合同暂无货种</div>';
+          hint.textContent = '请先在合同中添加货种';
+          return;
+        }
+        step1.innerHTML = cargos.map((x) => {
+          const rows = (ensureFeeGroup('装卸费').lines || []).filter((l) => l.cargoType === x.cargoKind);
+          const n = rows.length;
+          const locked = n > 0 && rows.every((l) => isLineLocked(l));
+          const on = tierWizardCargo === x.cargoKind;
+          if (locked) {
+            return `<div class="w-full text-left rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-slate-700">${x.cargoClass ? (x.cargoClass + ' → ') : ''}${x.cargoKind}
+                  <span class="ml-2 text-[10px] px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-100">已启用</span>
+                </p>
+                <p class="text-[11px] text-slate-400 mt-0.5">${n} 条过程已启用阶梯，可编辑合同内参数</p>
+              </div>
+              <button type="button" onclick="openEditTierForCargo('${x.cargoKind}')" class="shrink-0 text-sm px-3 py-1.5 rounded-lg border border-teal-200 text-teal-800 bg-white hover:bg-teal-50">编辑</button>
+            </div>`;
+          }
+          return `<button type="button" onclick="selectTierCargo('${x.cargoKind}')" class="w-full text-left rounded-xl border px-4 py-3 ${on ? 'border-teal-300 bg-teal-50' : 'border-slate-200 bg-white hover:border-teal-200'}">
+            <p class="text-sm font-medium text-slate-900">${x.cargoClass ? (x.cargoClass + ' → ') : ''}${x.cargoKind}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">可启用 · 已有 ${n} 条过程行</p>
+          </button>`;
+        }).join('');
+        hint.textContent = tierWizardCargo ? ('已选货种：' + tierWizardCargo) : '请选择货种';
+        return;
+      }
+
+      if (tierWizardStep === 2) {
+        nextBtn.textContent = '下一步';
+        sub.textContent = '第二步：选择「' + tierWizardCargo + '」的阶梯模板';
+        const step2 = document.getElementById('tierStep2');
+        const tpls = listTierTemplatesForCargo(tierWizardCargo);
+        if (!tpls.length) {
+          step2.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center text-sm text-slate-400">该货种暂无阶梯模板。<br/>请到「阶梯费率」恢复预置后再试。</div>';
+          hint.textContent = '无可用模板';
+          return;
+        }
+        step2.innerHTML = tpls.map((m) => {
+          const on = tierWizardTplId === m.id;
+          const proc = (m.processModes && m.processModes[0]) || m;
+          const tiers = proc.tiers || m.tiers || [];
+          const tierN = tiers.length;
+          const algo = proc.algorithm || m.algorithm || '—';
+          const win = proc.window || m.window || '自然月累计';
+          return `<button type="button" onclick="selectTierTemplate('${m.id}')" class="w-full text-left rounded-xl border px-4 py-3 ${on ? 'border-teal-300 bg-teal-50' : 'border-slate-200 bg-white hover:border-teal-200'}">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-sm font-medium text-slate-900">${m.name}</p>
+              ${tierN ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-700 text-white shrink-0">' + tierN + ' 档</span>' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 shrink-0">无档位</span>'}
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">算法：${algo}</p>
+            <p class="text-[11px] text-slate-500">累计窗口：${win}</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">${m.cargoClass ? (m.cargoClass + ' → ') : ''}${m.cargoKind || '—'}</p>
+          </button>`;
+      }).join('');
+        hint.textContent = tierWizardTplId ? ('已选模板：' + ((tpls.find((x) => x.id === tierWizardTplId) || {}).name || tierWizardTplId)) : '请选择模板';
+        return;
+      }
+
+      // step 3
+      nextBtn.textContent = tierWizardMode === 'edit' ? '保存修改' : '确认启用';
+      sub.textContent = tierWizardMode === 'edit'
+        ? '编辑本合同阶梯：算法、累计窗口与档位均可改'
+        : '第三步：确认并编辑累计窗口、跨档算法与档位';
+      if (!tierWizardDraft) tierWizardDraft = buildTierDraftFromTemplate(tierWizardTplId);
+      renderTierConfirmStep();
+      const tierN = (tierWizardDraft && tierWizardDraft.tiers || []).length;
+      hint.textContent = (tierWizardMode === 'edit' ? '保存后覆盖本合同该货种阶梯 · ' : '确认后写入列表 · ') + tierN + ' 档（可增删改）';
+    }
+
+    function selectTierCargo(cargoKind) {
+      tierWizardCargo = cargoKind || '';
+      tierWizardTplId = '';
+      tierWizardDraft = null;
+      renderTierWizard();
+    }
+
+    function selectTierTemplate(id) {
+      tierWizardTplId = id || '';
+      tierWizardDraft = buildTierDraftFromTemplate(tierWizardTplId);
+      renderTierWizard();
+    }
+
+    function tierWizardBack() {
+      if (tierWizardStep === 3) {
+        tierWizardStep = 2;
+        renderTierWizard();
+        return;
+      }
+      if (tierWizardStep === 2) {
+        tierWizardStep = 1;
+        tierWizardTplId = '';
+        tierWizardDraft = null;
+        renderTierWizard();
+      }
+    }
+
+    function tierWizardNext() {
+      if (tierWizardStep === 1) {
+        if (!tierWizardCargo) { BMS.toast('请先选择货种', 'warn'); return; }
+        tierWizardStep = 2;
+        renderTierWizard();
+        return;
+      }
+      if (tierWizardStep === 2) {
+        if (!tierWizardTplId) { BMS.toast('请先选择阶梯模板', 'warn'); return; }
+        tierWizardDraft = buildTierDraftFromTemplate(tierWizardTplId);
+        if (!tierWizardDraft) { BMS.toast('模板无效', 'error'); return; }
+        if (!(tierWizardDraft.tiers || []).length) {
+          BMS.toast('请选择带档位的阶梯模板', 'warn');
+          return;
+        }
+        tierWizardStep = 3;
+        renderTierWizard();
+        return;
+      }
+      confirmEnableTier();
+    }
+
+    function confirmEnableTier() {
+      if (!tierWizardCargo || !tierWizardDraft) {
+        BMS.toast('请完成货种、模板与参数确认', 'warn');
+        return;
+      }
+      if (tierWizardMode !== 'edit' && !tierWizardTplId) {
+        BMS.toast('请先选择阶梯模板', 'warn');
+        return;
+      }
+      syncWizardDraftFromForm();
+      const g = ensureFeeGroup('装卸费');
+      const cargoLines = g.lines.filter((l) => l.cargoType === tierWizardCargo);
+      if (!cargoLines.length) {
+        BMS.toast('该货种尚无基础单价行，请先同步基础单价', 'warn');
+        return;
+      }
+      if (tierWizardMode !== 'edit' && cargoLines.every((l) => isLineLocked(l))) {
+        BMS.toast('该货种已启用阶梯，请点「编辑」修改', 'warn');
+        return;
+      }
+      const algo = tierWizardDraft.algorithm || '分段累进';
+      let win = tierWizardDraft.window || '自然月累计';
+      if (algo === '全量落档') win = '自然月累计';
+      if (CUM_WINDOWS.indexOf(win) < 0) win = '自然月累计';
+      let yearStart = tierWizardDraft.contractYearStart || '';
+      if (win !== '合同年累计') yearStart = '';
+      if (win === '合同年累计' && !yearStart) {
+        BMS.toast('合同年累计请填写起算日', 'warn');
+        return;
+      }
+      const tiers = JSON.parse(JSON.stringify(tierWizardDraft.tiers || []));
+      if (!tiers.length) { BMS.toast('档位为空，无法保存', 'warn'); return; }
+      for (let i = 0; i < tiers.length; i++) {
+        if (tiers[i].max != null && tiers[i].max < tiers[i].min) {
+          BMS.toast('「' + (tiers[i].name || ('档' + (i + 1))) + '」结束量不能小于开始量', 'warn');
+          return;
+        }
+      }
+      const isEdit = tierWizardMode === 'edit';
+      let hit = 0;
+      g.lines.forEach((line) => {
+        if (line.cargoType !== tierWizardCargo) return;
+        if (!isEdit && isLineLocked(line)) return;
+        line.tierEnabled = true;
+        line.algorithm = algo;
+        line.window = win;
+        line.contractYearStart = yearStart;
+        line.tiers = JSON.parse(JSON.stringify(tiers));
+        line.trigger = '累计计费量';
+        line.resultType = '单价';
+        line.sourceId = tierWizardDraft.id || tierWizardTplId || line.sourceId || '';
+        line.sourceName = tierWizardDraft.name || line.sourceName || '阶梯费率';
+        line.modeName = tierWizardDraft.modeName || line.modeName || '';
+        line.priceSource = 'tier';
+        line.edited = isEdit || line.edited;
+        line.locked = true;
+        normalizeLineRules(line);
+        line.tiers = BMSFeeConfig.normalizeTier(line.tiers, line.basePrice);
+        hit += 1;
+      });
+      if (!hit) {
+        BMS.toast('没有可写入的过程行', 'warn');
+        return;
+      }
+      billingFocusCargo = tierWizardCargo;
+      flushFeeGroupsToVersion();
+      closeTierWizard();
+      renderFeeSide();
+      BMS.toast((isEdit ? '已更新：' : '已启用：') + tierWizardCargo + ' · ' + algo + ' · ' + win + ' · ' + hit + ' 行');
+      setTimeout(function () {
+        const el = document.getElementById('feeFocus-' + encodeURIComponent(billingFocusCargo));
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 80);
+    }
+
+    function isLineLocked(line) {
+      return !!(line && (line.locked || line.tierEnabled));
+    }
+
+    function tierSummaryCell(line) {
+      if (!line.tierEnabled) return '<span class="text-slate-400">一口价（按基准价）</span>';
+      const tiers = BMSFeeConfig.normalizeTier(line.tiers || [], line.basePrice);
+      const algo = line.algorithm || '—';
+      const win = line.window || '自然月累计';
+      const cy = (win === '合同年累计' && line.contractYearStart) ? ('（起算 ' + line.contractYearStart + '）') : '';
+      if (!tiers.length) {
+        return '<div class="text-teal-900"><span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-50 border border-teal-100 mr-1">阶梯</span>'
+          + algo + ' · ' + win + cy + '</div>';
+      }
+      const rows = tiers.map((t) => {
+        const span = (t.min != null ? t.min : '—') + '~' + (t.max == null ? '及以上' : t.max);
+        const adj = (t.adjust > 0 ? '+' : '') + t.adjust;
+        return '<div class="tabular-nums">' + (t.name || '档') + '：' + span + ' · 增减 ' + adj + ' · 生效 ' + Number(t.price).toLocaleString('zh-CN') + '</div>';
+      }).join('');
+      return '<div class="text-teal-900">'
+        + '<div><span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-50 border border-teal-100 mr-1">阶梯</span>'
+        + algo + ' · ' + win + cy + '</div>'
+        + '<div class="text-[11px] text-slate-600 mt-1 space-y-0.5">' + rows + '</div></div>';
     }
 
     function renderFeeSide() {
@@ -1275,7 +2024,7 @@
       activeFee = name;
       closeEditDrawer();
       if (!document.getElementById('feeApplyView').classList.contains('hidden')) {
-        openApplyPanel();
+        renderTierWizard();
       } else {
         renderFeeSide();
       }
@@ -1340,12 +2089,12 @@
 
     function ruleSummary(line) {
       const unit = BMSFeeConfig.unitName(line.unitCode);
-      const tier = line.tierEnabled
-        ? ((line.algorithm || '') + ' · ' + ((line.tiers || []).length) + ' 档')
-        : '一口价';
+      const base = '基准 ' + (line.basePrice != null ? line.basePrice : 0) + ' 元/' + unit;
+      if (!line.tierEnabled) return base + ' · 一口价（按基础单价）';
+      const tier = (line.algorithm || '') + ' · ' + ((line.tiers || []).length) + ' 档';
       const win = line.window || '自然月累计';
       const cy = (win === '合同年累计' && line.contractYearStart) ? ('（起算 ' + line.contractYearStart + '）') : '';
-      return (line.priceMode || '—') + ' · ' + unit + ' · ' + line.basePrice + ' 元 · ' + tier + ' · ' + win + cy;
+      return base + ' · 阶梯 ' + tier + ' · ' + win + cy;
     }
 
     function syncElFreeWrap() {
@@ -1390,50 +2139,70 @@
       return line;
     }
 
-    function renderEditTierBody(tiers, resultType) {
+    function elTierEff(adjust, disc) {
+      const base = Number(document.getElementById('elBase').value) || 0;
+      return (base + (Number(adjust) || 0) - (Number(disc) || 0)).toFixed(2);
+    }
+
+    function refreshElTierEff() {
+      document.querySelectorAll('#elTierBody tr').forEach(function (tr) {
+        const out = tr.querySelector('[data-k="eff"]');
+        if (!out) return;
+        const adj = tr.querySelector('input[data-k="adjust"]');
+        const disc = tr.querySelector('input[data-k="discountAmt"]');
+        out.textContent = elTierEff(adj ? adj.value : 0, disc ? disc.value : 0);
+      });
+    }
+
+    function renderEditTierBody(tiers) {
       const body = document.getElementById('elTierBody');
-      const list = tiers && tiers.length ? tiers : [];
+      const base = Number(document.getElementById('elBase').value) || 0;
+      const list = BMSFeeConfig.normalizeTier(tiers || [], base);
       if (!list.length) {
-        body.innerHTML = '<tr><td colspan="5" class="px-3 py-3 text-slate-400 text-center">暂无等级，可点下方增加</td></tr>';
+        body.innerHTML = '<tr><td colspan="7" class="px-3 py-3 text-slate-400 text-center">暂无档位，可点下方增加</td></tr>';
         return;
       }
-      body.innerHTML = list.map((t, i) => `
+      body.innerHTML = list.map(function (t, i) {
+        const maxVal = t.max == null || t.max === '' ? '' : t.max;
+        return `
         <tr class="border-t border-slate-50">
-          <td class="px-2 py-1.5">${i + 1}</td>
-          <td class="px-2 py-1.5"><input data-k="name" data-i="${i}" class="w-full border border-slate-200 rounded-lg px-2 py-1" value="${t.name || ''}" /></td>
-          <td class="px-2 py-1.5"><input data-k="qty" data-i="${i}" type="number" class="w-24 border border-slate-200 rounded-lg px-2 py-1" value="${t.min != null ? t.min : 0}" /></td>
-          <td class="px-2 py-1.5"><input data-k="${resultType === '折扣' ? 'discount' : 'price'}" data-i="${i}" type="number" step="0.01" class="w-20 border border-slate-200 rounded-lg px-2 py-1" value="${resultType === '折扣' ? (t.discount != null ? t.discount : 100) : (t.price != null ? t.price : 0)}" /></td>
+          <td class="px-2 py-1.5"><input data-k="name" class="w-full border border-slate-200 rounded-lg px-2 py-1" value="${t.name || ''}" /></td>
+          <td class="px-2 py-1.5"><input data-k="min" type="number" class="w-24 border border-slate-200 rounded-lg px-2 py-1" value="${t.min != null ? t.min : 0}" /></td>
+          <td class="px-2 py-1.5"><input data-k="max" type="number" class="w-24 border border-slate-200 rounded-lg px-2 py-1" value="${maxVal}" placeholder="及以上" /></td>
+          <td class="px-2 py-1.5"><input data-k="adjust" type="number" step="0.01" class="w-24 border border-slate-200 rounded-lg px-2 py-1" value="${t.adjust != null ? t.adjust : 0}" oninput="refreshElTierEff()" /></td>
+          <td class="px-2 py-1.5"><input data-k="discountAmt" type="number" step="0.01" min="0" class="w-24 border border-slate-200 rounded-lg px-2 py-1" value="${t.discountAmt != null ? t.discountAmt : 0}" oninput="refreshElTierEff()" /></td>
+          <td class="px-2 py-1.5 font-mono text-slate-600" data-k="eff">${elTierEff(t.adjust, t.discountAmt)}</td>
           <td class="px-2 py-1.5"><button type="button" class="text-slate-300 hover:text-rose-500" onclick="removeEditTierRow(${i})"><i class="fa-solid fa-xmark"></i></button></td>
-        </tr>`).join('');
+        </tr>`;
+      }).join('');
     }
 
     function collectEditTiers() {
-      const resultType = document.getElementById('elResult').value;
-      const rows = Array.from(document.querySelectorAll('#elTierBody tr')).filter((tr) => tr.querySelector('input'));
-      const raw = rows.map((tr, i) => {
-        const get = (k) => {
-          const el = tr.querySelector(`input[data-k="${k}"]`);
+      const base = Number(document.getElementById('elBase').value) || 0;
+      const rows = Array.from(document.querySelectorAll('#elTierBody tr')).filter(function (tr) { return tr.querySelector('input'); });
+      const raw = rows.map(function (tr, i) {
+        const get = function (k) {
+          const el = tr.querySelector('input[data-k="' + k + '"]');
           return el ? el.value : '';
         };
-        const row = {
-          name: get('name') || ('等级' + (i + 1)),
-          qty: Number(get('qty')) || 0,
-          price: 0,
+        const maxRaw = get('max');
+        const min = Number(get('min'));
+        const max = maxRaw === '' || maxRaw == null ? null : Number(maxRaw);
+        const adjust = Number(get('adjust')) || 0;
+        const discountAmt = Number(get('discountAmt')) || 0;
+        return {
+          level: i + 1,
+          name: get('name') || ('档' + (i + 1)),
+          min: isNaN(min) ? 0 : min,
+          max: max == null || isNaN(max) ? null : max,
+          adjust: adjust,
+          discountAmt: discountAmt,
+          price: base + adjust - discountAmt,
           discount: 100,
         };
-        if (resultType === '折扣') row.discount = Number(get('discount')) || 100;
-        else row.price = Number(get('price')) || 0;
-        return row;
       });
-      raw.sort((a, b) => a.qty - b.qty);
-      return raw.map((r, i) => ({
-        level: i + 1,
-        name: r.name,
-        min: r.qty,
-        max: i < raw.length - 1 ? raw[i + 1].qty : null,
-        price: r.price,
-        discount: r.discount,
-      }));
+      raw.sort(function (a, b) { return a.min - b.min; });
+      return raw.map(function (r, i) { return Object.assign({}, r, { level: i + 1 }); });
     }
 
     function addEditTierRow() {
@@ -1441,19 +2210,21 @@
       const last = tiers[tiers.length - 1];
       tiers.push({
         level: tiers.length + 1,
-        name: '等级' + (tiers.length + 1),
-        min: last ? (last.min + 1) : 0,
+        name: '档' + (tiers.length + 1),
+        min: last ? (last.max != null ? last.max : last.min) : 0,
         max: null,
-        price: last ? last.price : Number(document.getElementById('elBase').value) || 0,
+        adjust: last ? last.adjust : 0,
+        discountAmt: 0,
+        price: 0,
         discount: 100,
       });
-      renderEditTierBody(tiers, document.getElementById('elResult').value);
+      renderEditTierBody(tiers);
     }
 
     function removeEditTierRow(i) {
       const tiers = collectEditTiers();
       tiers.splice(i, 1);
-      renderEditTierBody(tiers, document.getElementById('elResult').value);
+      renderEditTierBody(tiers);
     }
 
     function closeEditDrawer() {
@@ -1467,6 +2238,11 @@
     function openEditLine(idx) {
       const g = ensureFeeGroup(activeFee);
       const line = g.lines[idx];
+      if (!line) return;
+      if (isLineLocked(line)) {
+        BMS.toast('已启用阶梯的行不可修改', 'warn');
+        return;
+      }
       if (!line) return;
       closeApplyPanel();
       editLineIdx = idx;
@@ -1492,7 +2268,12 @@
       document.getElementById('elRemark').value = line.remark || '';
       syncElFreeWrap();
       syncElYearStart();
-      renderEditTierBody(line.tiers || [], '单价');
+      renderEditTierBody(line.tiers || []);
+      const elBase = document.getElementById('elBase');
+      if (elBase && !elBase._tierBound) {
+        elBase.addEventListener('input', refreshElTierEff);
+        elBase._tierBound = true;
+      }
       document.getElementById('elPriceMode').onchange = syncElFreeWrap;
       document.getElementById('feeEditMask').classList.remove('hidden');
       document.getElementById('feeEditDrawer').classList.remove('hidden');
@@ -1504,7 +2285,14 @@
       const line = g.lines[editLineIdx];
       const tierOn = document.getElementById('elTierOn').checked;
       const tiers = tierOn ? collectEditTiers() : [];
-      if (tierOn && !tiers.length) { BMS.toast('启用等级时请至少一档', 'warn'); return; }
+      if (tierOn && !tiers.length) { BMS.toast('启用阶梯时请至少一档', 'warn'); return; }
+      if (tierOn) {
+        for (let i = 0; i < tiers.length; i++) {
+          if (tiers[i].max != null && tiers[i].max < tiers[i].min) {
+            BMS.toast('「' + tiers[i].name + '」结束量不能小于开始量', 'warn'); return;
+          }
+        }
+      }
       line.priceMode = document.getElementById('elPriceMode').value;
       line.unitCode = document.getElementById('elUnit').value;
       line.basePrice = Number(document.getElementById('elBase').value) || 0;
@@ -1532,7 +2320,7 @@
       normalizeLineRules(line);
       closeEditDrawer();
       renderFeeSide();
-      BMS.toast('已保存改价（已偏离标准费率）');
+      BMS.toast('已保存改价（仅本合同生效）');
     }
 
     function renderFeePanel() {
@@ -1541,41 +2329,126 @@
       const hint = document.getElementById('feePanelHint');
       const box = document.getElementById('feeItemList');
 
-      title.textContent = activeFee + ' · 合同费率';
-      hint.textContent = needsProcessForFee(activeFee)
-        ? '主路径：从费率库勾选标准费率（一模板一过程）套用；特价点「改价」'
-        : '主路径：从费率库勾选货种标准费率套用；特价点「改价」';
-
-      if (manualAddOpen) {
-        fillCargoClassPick();
-        fillCargoPick();
-        syncProcessPickVisibility();
-      }
+      title.textContent = '装卸费 · 合同计价';
+      hint.textContent = '一口价可直接改基准价，或「改价 / 启用阶梯」；阶梯已启用行基准价只读，点「编辑」改档位';
 
       if (!g.lines.length) {
         box.innerHTML = `<div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/60 p-8 text-center">
-          <p class="text-sm text-slate-500 mb-3">「${activeFee}」尚未配置</p>
-          <button type="button" onclick="openApplyPanel()" class="text-sm px-4 py-2 rounded-xl btn-cta text-white inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-book"></i>从费率库套用</button>
-          <p class="text-[11px] text-slate-400 mt-3">库中无匹配时，再用右上角「手工加行」</p>
+          <p class="text-sm text-slate-500 mb-3">尚未带出基础单价过程行</p>
+          <button type="button" onclick="syncBasePriceLines(true)" class="text-sm px-4 py-2 rounded-xl btn-cta text-white inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate"></i>同步基础单价</button>
+          <p class="text-[11px] text-slate-400 mt-3">货种范围以合同已添加货种为准</p>
         </div>`;
         return;
       }
 
-      box.innerHTML = g.lines.map((line, idx) => `
-        <div class="rounded-xl border border-slate-200 p-4 bg-white">
-          <div class="flex flex-wrap justify-between gap-2 items-start">
-            <div class="min-w-0">
-              <p class="text-sm font-semibold text-slate-900">${line.cargoClass ? (line.cargoClass + ' → ') : ''}${line.cargoType}${line.processLabel ? (' → ' + line.processLabel) : ''}${line.edited ? ' <span class="text-amber-600 text-xs font-normal">已偏离标准</span>' : ''}</p>
-              <p class="text-[11px] text-slate-400 mt-0.5 truncate">${line.modeName ? ('计费模式：' + line.modeName + ' · ') : ''}${line.sourceName ? ('来源：' + line.sourceName) : '手工录入'}</p>
-              <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">${ruleSummary(line)}</p>
-            </div>
-            <button type="button" class="text-slate-400 hover:text-rose-600 text-xs px-2 py-1 shrink-0" onclick="removeCargoLine(${idx})"><i class="fa-solid fa-trash-can"></i></button>
-          </div>
-          <div class="mt-3 flex flex-wrap gap-2">
-            <button type="button" onclick="openEditLine(${idx})" class="text-sm px-3 py-1.5 rounded-lg border border-teal-200 text-teal-800 bg-teal-50 hover:bg-teal-100"><i class="fa-solid fa-pen-to-square mr-1"></i>改价</button>
-          </div>
-        </div>`).join('');
+      const focus = billingFocusCargo || '';
+      const editedCargos = {};
+      const tierLaunchCargos = {};
+      box.innerHTML = `<div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+        <table class="w-full text-sm min-w-[860px]">
+          <thead class="bg-slate-50 text-slate-500 text-xs">
+            <tr>
+              <th class="px-3 py-2.5 text-left font-medium w-10">#</th>
+              <th class="px-3 py-2.5 text-left font-medium">货类 / 货种</th>
+              <th class="px-3 py-2.5 text-left font-medium">作业过程</th>
+              <th class="px-3 py-2.5 text-right font-medium">基准价</th>
+              <th class="px-3 py-2.5 text-left font-medium">计价结果</th>
+              <th class="px-3 py-2.5 text-left font-medium">来源</th>
+              <th class="px-3 py-2.5 text-left font-medium">状态</th>
+              <th class="px-3 py-2.5 text-right font-medium w-44">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${g.lines.map((line, idx) => {
+              const locked = isLineLocked(line);
+              const unit = BMSFeeConfig.unitName(line.unitCode);
+              const focused = focus && line.cargoType === focus;
+              const focusId = focused && g.lines.findIndex((x) => x.cargoType === focus) === idx
+                ? (' id="feeFocus-' + encodeURIComponent(focus) + '"')
+                : '';
+              const cargoText = (line.cargoClass ? (line.cargoClass + ' / ') : '') + (line.cargoType || '—');
+              const cargoEsc = String(line.cargoType || '').replace(/'/g, "\\'");
+              const status = locked
+                ? ('<span class="text-[10px] px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-100">阶梯已启用</span>'
+                  + (line.edited ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-100">已改</span>' : ''))
+                : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-50 text-slate-600 border border-slate-100" title="按基础单价一口价计价，尚未启用阶梯">一口价</span>';
+              let ops = '';
+              if (locked) {
+                const showEdit = !editedCargos[line.cargoType];
+                if (showEdit) editedCargos[line.cargoType] = true;
+                ops = showEdit
+                  ? `<button type="button" class="text-teal-700 hover:text-teal-900 text-xs" onclick="openEditTierForCargo('${cargoEsc}')">编辑</button>`
+                  : '<span class="text-[11px] text-slate-300">—</span>';
+              } else {
+                const showTierLaunch = !tierLaunchCargos[line.cargoType];
+                if (showTierLaunch) tierLaunchCargos[line.cargoType] = true;
+                ops = `<div class="inline-flex items-center justify-end gap-2 flex-wrap">`
+                  + `<button type="button" class="text-teal-700 hover:text-teal-900 text-xs" onclick="openEditLine(${idx})">改价</button>`
+                  + (showTierLaunch
+                    ? `<button type="button" class="text-teal-700 hover:text-teal-900 text-xs" onclick="openTierWizardForCargo('${cargoEsc}')">启用阶梯</button>`
+                    : '')
+                  + `<button type="button" class="text-slate-400 hover:text-rose-600 text-xs" onclick="removeCargoLine(${idx})">删除</button>`
+                  + `</div>`;
+              }
+              const baseVal = line.basePrice != null ? Number(line.basePrice) : 0;
+              const baseCell = locked
+                ? (`<span class="tabular-nums text-slate-500">${baseVal.toLocaleString('zh-CN')}</span>`
+                  + `<span class="text-slate-400 text-xs ml-0.5">元/${unit}</span>`)
+                : (`<div class="inline-flex items-center justify-end gap-1">`
+                  + `<input type="number" step="0.01" min="0" value="${baseVal}"`
+                  + ` class="w-[5.5rem] border border-slate-200 rounded-lg px-2 py-1 text-right text-sm tabular-nums text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-600/20 focus:border-teal-600"`
+                  + ` title="行内改基准价，仅本合同生效"`
+                  + ` onchange="saveInlineBasePrice(${idx}, this)"`
+                  + ` onkeydown="if(event.key==='Enter'){this.blur();}" />`
+                  + `<span class="text-slate-400 text-xs shrink-0">元/${unit}</span>`
+                  + `</div>`);
+              return `<tr${focusId} class="border-t border-slate-100 ${focused ? 'bg-teal-50/50' : ''} ${locked && !focused ? 'bg-slate-50/50' : ''}">
+                <td class="px-3 py-2.5 text-slate-400 tabular-nums">${idx + 1}</td>
+                <td class="px-3 py-2.5 text-slate-800">${cargoText}</td>
+                <td class="px-3 py-2.5">
+                  <div class="text-slate-800">${line.processLabel || '—'}</div>
+                  <div class="text-[10px] text-slate-400 font-mono">${line.processCode || ''}</div>
+                </td>
+                <td class="px-3 py-2.5 text-right">${baseCell}</td>
+                <td class="px-3 py-2.5 min-w-[14rem]">${tierSummaryCell(line)}</td>
+                <td class="px-3 py-2.5 text-slate-600 text-xs">${line.sourceName || '基础单价'}</td>
+                <td class="px-3 py-2.5">${status}</td>
+                <td class="px-3 py-2.5 text-right whitespace-nowrap">${ops}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+    }
+
+    /** 一口价行：基准价行内编辑（与改价抽屉共用 basePrice） */
+    function saveInlineBasePrice(idx, inputEl) {
+      const g = ensureFeeGroup(activeFee);
+      const line = g.lines[idx];
+      if (!line) return;
+      if (isLineLocked(line)) {
+        BMS.toast('阶梯已启用，基准价只读；请点「编辑」改档位', 'warn');
+        if (inputEl) inputEl.value = line.basePrice != null ? line.basePrice : 0;
+        return;
+      }
+      const raw = inputEl ? inputEl.value : '';
+      const next = Number(raw);
+      if (!Number.isFinite(next) || next < 0) {
+        BMS.toast('基准价需为 ≥0 的数字', 'warn');
+        if (inputEl) inputEl.value = line.basePrice != null ? line.basePrice : 0;
+        return;
+      }
+      const rounded = Math.round(next * 100) / 100;
+      if (Number(line.basePrice) === rounded) {
+        if (inputEl) inputEl.value = rounded;
+        return;
+      }
+      line.basePrice = rounded;
+      line.edited = true;
+      if (inputEl) inputEl.value = rounded;
+      flushFeeGroupsToVersion();
+      BMS.toast('已更新基准价（仅本合同生效）');
     }
 
     function addCargoLine() {
@@ -1605,6 +2478,11 @@
 
     function removeCargoLine(idx) {
       const g = ensureFeeGroup(activeFee);
+      const line = g.lines[idx];
+      if (isLineLocked(line)) {
+        BMS.toast('已启用阶梯的行不可删除', 'warn');
+        return;
+      }
       g.lines.splice(idx, 1);
       if (!g.lines.length) {
         const kept = billFeeGroups.filter((x) => x.feeName !== activeFee || x.lines.length);
@@ -1623,21 +2501,34 @@
       billVersions = b.versions && b.versions.length
         ? JSON.parse(JSON.stringify(b.versions))
         : [{ id: uid(), name: '版本1', effectiveFrom: c.start || '2026-01-01', status: '启用', feeGroups: [] }];
+      // 本期仅装卸费：清洗历史其它费种
+      billVersions.forEach((v) => {
+        v.feeGroups = (v.feeGroups || []).filter((g) => g.feeName === '装卸费');
+      });
       const sorted = sortedVersions();
       activeVersionId = sorted[sorted.length - 1].id;
       syncActiveFeeGroupsFromVersion();
-      const firstUsed = billFeeGroups.find((g) => g.lines.length);
-      activeFee = firstUsed ? firstUsed.feeName : ALL_FEE_TYPES[0];
+      activeFee = '装卸费';
       document.getElementById('billingSub').textContent =
         (fromCreate ? '合同已保存 · ' : '') + c.name + '（' + c.code + '）';
-      manualAddOpen = false;
-      document.getElementById('feeManualBar').classList.add('hidden');
-      document.getElementById('btnManualAdd').classList.remove('border-amber-300', 'bg-amber-50', 'text-amber-900');
-      closeApplyPanel();
+      closeTierWizard();
       closeEditDrawer();
+      const loadG = ensureFeeGroup('装卸费');
+      if (!loadG.lines.length) {
+        const built = buildLinesFromContractBase(c);
+        if (built.lines.length) {
+          loadG.lines = built.lines;
+          flushFeeGroupsToVersion();
+        }
+      }
       renderVersionTabs();
       renderFeeSide();
       BMS.openModal('modal-billing');
+      if (!cargoItemsOf(c).length) {
+        BMS.toast('合同暂无货种，计费行将为空', 'warn');
+      } else if (!loadG.lines.length) {
+        BMS.toast('未匹配到基础单价过程，请先维护基础单价或点击同步', 'warn');
+      }
     }
 
     function saveBilling() {
@@ -1689,49 +2580,456 @@
       BMS.closeModal('modal-billing');
     }
 
+    function cargoKindOptionsHtml(cargoClass, selectedKind) {
+      const list = BMSFeeConfig.cargosByClass(cargoClass || '') || [];
+      if (!list.length) return '<option value="">暂无货种</option>';
+      return '<option value="">请选择货种</option>' + list.map((c) =>
+        `<option value="${c.name}" ${c.name === selectedKind ? 'selected' : ''}>${c.name}</option>`
+      ).join('');
+    }
+
+    function processSummaryText(row, opts) {
+      const n = Array.isArray(row.processes) ? row.processes.length : 0;
+      const total = (opts || []).length;
+      if (!total) return '暂无过程';
+      if (n === 0) return '请选择作业过程';
+      if (n === total) return '全部过程（' + total + '）';
+      const names = (row.processes || []).map((code) => {
+        const hit = (opts || []).find((o) => o.code === processLetterCode(code));
+        return hit ? hit.label : processLabelFromCode(code);
+      });
+      if (n <= 2) return names.join('、');
+      return '已选 ' + n + '/' + total + ' 项';
+    }
+
+    function renderCargoRows() {
+      const body = document.getElementById('cCargoRows');
+      if (!selectedCargoKinds.length) {
+        openProcessDropIdx = -1;
+        body.innerHTML = '<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400 text-xs">暂无货种，请点击「增加一行」</td></tr>';
+        return;
+      }
+      const classOpts = (BMSFeeConfig.CARGO_CLASSES || []).map((cls) => cls);
+      body.innerHTML = selectedCargoKinds.map((row, i) => {
+        const opts = ensureRowProcesses(row);
+        const clsHtml = classOpts.map((cls) =>
+          `<option value="${cls}" ${cls === row.cargoClass ? 'selected' : ''}>${cls}</option>`
+        ).join('');
+        const ieVal = normalizeCargoIe(row.ieType);
+        const ieHtml = CARGO_IE_OPTS.map((ie) =>
+          `<option value="${ie}" ${ie === ieVal ? 'selected' : ''}>${ie}</option>`
+        ).join('');
+        const canView = !!(row.cargoClass && row.cargoKind);
+        const dropOpen = openProcessDropIdx === i;
+        let procHtml;
+        if (!row.cargoKind) {
+          procHtml = '<span class="text-[11px] text-slate-400">请先选择货种</span>';
+        } else if (!opts.length) {
+          procHtml = '<span class="text-[11px] text-slate-400">暂无过程可选</span>';
+        } else {
+          procHtml = `<div class="relative proc-multi" data-proc-row="${i}">
+            <button type="button" id="procTrigger-${i}" onclick="toggleProcessDrop(${i}, event)" class="w-full min-w-[10rem] border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm bg-white text-left flex items-center justify-between gap-2 hover:border-teal-300 ${dropOpen ? 'border-teal-300 ring-2 ring-teal-100' : ''}">
+              <span class="truncate ${!(row.processes || []).length ? 'text-slate-400' : 'text-slate-800'}">${processSummaryText(row, opts)}</span>
+              <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>
+            </button>
+          </div>`;
+        }
+        return `<tr class="border-t border-slate-100 align-top">
+          <td class="px-3 py-2 text-slate-400 tabular-nums">${i + 1}</td>
+          <td class="px-3 py-2">
+            <select class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm bg-white" onchange="onCargoRowClassChange(${i}, this.value)">
+              <option value="">请选择货类</option>${clsHtml}
+            </select>
+          </td>
+          <td class="px-3 py-2">
+            <select class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm bg-white" onchange="onCargoRowKindChange(${i}, this.value)">
+              ${cargoKindOptionsHtml(row.cargoClass, row.cargoKind)}
+            </select>
+          </td>
+          <td class="px-3 py-2">
+            <select class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm bg-white" onchange="onCargoRowIeChange(${i}, this.value)">
+              ${ieHtml}
+            </select>
+          </td>
+          <td class="px-3 py-2 min-w-[12rem]">${procHtml}</td>
+          <td class="px-3 py-2 text-right whitespace-nowrap">
+            <button type="button" class="text-teal-700 hover:underline text-xs mr-2 ${canView ? '' : 'opacity-40 pointer-events-none'}" onclick="viewBasePriceAt(${i})">查看单价</button>
+            <button type="button" class="text-slate-400 hover:text-rose-500 text-xs" onclick="removeCargoRow(${i})">删除</button>
+          </td>
+        </tr>`;
+      }).join('');
+      syncProcessDropPortal();
+    }
+
+    function processDropOptionsHtml(i, row, opts) {
+      return `<div class="px-2.5 py-1.5 border-b border-slate-100 flex items-center gap-2">
+          <button type="button" class="text-[11px] text-teal-700 hover:underline" onclick="setCargoProcessesAll(${i}, true)">全选</button>
+          <button type="button" class="text-[11px] text-slate-500 hover:underline" onclick="setCargoProcessesAll(${i}, false)">清空</button>
+          <span class="text-[11px] text-slate-400 ml-auto">已选 ${(row.processes || []).length}/${opts.length}</span>
+        </div>
+        ${opts.map((p) => {
+          const on = isProcessSelected(row, p.code);
+          const safe = String(p.code).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          return `<label class="flex items-center gap-2 px-2.5 py-1.5 text-sm cursor-pointer text-slate-700">
+            <input type="checkbox" class="rounded border-slate-300" ${on ? 'checked' : ''} onchange="toggleCargoProcess(${i}, '${safe}', this.checked)" />
+            <span class="min-w-0 flex-1 truncate">${p.label}</span>
+            <span class="text-[10px] text-slate-400 font-mono shrink-0">${p.code}</span>
+          </label>`;
+        }).join('')}`;
+    }
+
+    function syncProcessDropPortal() {
+      const portal = document.getElementById('procDropPortal');
+      if (!portal) return;
+      const i = openProcessDropIdx;
+      const row = i >= 0 ? selectedCargoKinds[i] : null;
+      if (!row || !row.cargoKind) {
+        portal.classList.add('hidden');
+        portal.innerHTML = '';
+        return;
+      }
+      const opts = processOptionsForCargo(row.cargoClass, row.cargoKind);
+      if (!opts.length) {
+        portal.classList.add('hidden');
+        portal.innerHTML = '';
+        return;
+      }
+      portal.innerHTML = processDropOptionsHtml(i, row, opts);
+      portal.classList.remove('hidden');
+      positionProcessDropPortal(i);
+    }
+
+    function positionProcessDropPortal(i) {
+      const trigger = document.getElementById('procTrigger-' + i);
+      const portal = document.getElementById('procDropPortal');
+      if (!trigger || !portal || portal.classList.contains('hidden')) return;
+      // 挂到 body，彻底避开弹窗 overflow 裁切
+      if (portal.parentElement !== document.body) document.body.appendChild(portal);
+      const rect = trigger.getBoundingClientRect();
+      const width = Math.max(rect.width, 220);
+      portal.style.width = width + 'px';
+      portal.style.left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8) + 'px';
+      portal.style.maxHeight = '240px';
+      // 先按下方打开测量高度
+      portal.style.top = (rect.bottom + 4) + 'px';
+      const dropH = Math.min(240, portal.offsetHeight || 240);
+      const spaceBelow = window.innerHeight - rect.bottom;
+      if (spaceBelow < dropH + 12 && rect.top > dropH + 12) {
+        portal.style.top = Math.max(8, rect.top - dropH - 4) + 'px';
+      }
+    }
+
+    function toggleProcessDrop(i, ev) {
+      if (ev) ev.stopPropagation();
+      openProcessDropIdx = openProcessDropIdx === i ? -1 : i;
+      renderCargoRows();
+    }
+
+    function closeProcessDrops() {
+      if (openProcessDropIdx < 0) return;
+      openProcessDropIdx = -1;
+      renderCargoRows();
+    }
+
+    window.addEventListener('resize', function () {
+      if (openProcessDropIdx >= 0) positionProcessDropPortal(openProcessDropIdx);
+    });
+    document.addEventListener('scroll', function () {
+      if (openProcessDropIdx >= 0) positionProcessDropPortal(openProcessDropIdx);
+    }, true);
+
+    function cargoRowKey(x) {
+      return (x.cargoClass || '') + '|' + (x.cargoKind || '') + '|' + normalizeCargoIe(x.ieType);
+    }
+
+    function addCargoRow() {
+      openProcessDropIdx = -1;
+      const defaultClass = (BMSFeeConfig.CARGO_CLASSES || [])[0] || '散货';
+      selectedCargoKinds.push({ cargoClass: defaultClass, cargoKind: '', ieType: '进口', processes: null });
+      renderCargoRows();
+    }
+
+    function onCargoRowClassChange(i, cargoClass) {
+      if (!selectedCargoKinds[i]) return;
+      openProcessDropIdx = -1;
+      selectedCargoKinds[i].cargoClass = cargoClass || '';
+      selectedCargoKinds[i].cargoKind = '';
+      selectedCargoKinds[i].processes = null;
+      renderCargoRows();
+    }
+
+    function onCargoRowKindChange(i, cargoKind) {
+      if (!selectedCargoKinds[i]) return;
+      openProcessDropIdx = -1;
+      const cargoClass = selectedCargoKinds[i].cargoClass || '';
+      const ieType = normalizeCargoIe(selectedCargoKinds[i].ieType);
+      if (cargoKind && selectedCargoKinds.some((x, j) => j !== i && x.cargoClass === cargoClass && x.cargoKind === cargoKind && normalizeCargoIe(x.ieType) === ieType)) {
+        BMS.toast('同一货类+货种+进出口不可重复', 'error');
+        selectedCargoKinds[i].cargoKind = '';
+        selectedCargoKinds[i].processes = null;
+        renderCargoRows();
+        return;
+      }
+      selectedCargoKinds[i].cargoKind = cargoKind || '';
+      selectedCargoKinds[i].processes = null; // ensureRowProcesses 将默认全选
+      renderCargoRows();
+    }
+
+    function onCargoRowIeChange(i, ieType) {
+      if (!selectedCargoKinds[i]) return;
+      openProcessDropIdx = -1;
+      const nextIe = normalizeCargoIe(ieType);
+      const row = selectedCargoKinds[i];
+      if (row.cargoKind && selectedCargoKinds.some((x, j) => j !== i && x.cargoClass === row.cargoClass && x.cargoKind === row.cargoKind && normalizeCargoIe(x.ieType) === nextIe)) {
+        BMS.toast('同一货类+货种+进出口不可重复', 'error');
+        renderCargoRows();
+        return;
+      }
+      selectedCargoKinds[i].ieType = nextIe;
+      renderCargoRows();
+    }
+
+    function toggleCargoProcess(i, processCode, on) {
+      const row = selectedCargoKinds[i];
+      if (!row) return;
+      openProcessDropIdx = i;
+      const opts = ensureRowProcesses(row);
+      const code = processLetterCode(processCode);
+      const canonical = (opts.find((o) => o.code === code) || {}).code || code;
+      if (on) {
+        if (!isProcessSelected(row, canonical)) row.processes.push(canonical);
+      } else {
+        row.processes = (row.processes || []).filter((p) => processLetterCode(p) !== canonical);
+      }
+      renderCargoRows();
+    }
+
+    function setCargoProcessesAll(i, on) {
+      const row = selectedCargoKinds[i];
+      if (!row) return;
+      openProcessDropIdx = i;
+      const opts = processOptionsForCargo(row.cargoClass, row.cargoKind);
+      row.processes = on ? opts.map((o) => o.code) : [];
+      renderCargoRows();
+    }
+
+    function removeCargoRow(i) {
+      openProcessDropIdx = -1;
+      selectedCargoKinds.splice(i, 1);
+      renderCargoRows();
+    }
+
+    document.addEventListener('click', function (e) {
+      if (openProcessDropIdx < 0) return;
+      if (e.target && e.target.closest && (e.target.closest('.proc-multi') || e.target.closest('#procDropPortal'))) return;
+      closeProcessDrops();
+    });
+
+    function viewBasePriceAt(i) {
+      const row = selectedCargoKinds[i];
+      if (!row || !row.cargoKind) { BMS.toast('请先选择货种', 'error'); return; }
+      viewBasePrice(row.cargoClass, row.cargoKind);
+    }
+
+    function formatAttachSize(bytes) {
+      const n = Number(bytes) || 0;
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      return (n / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function renderAttachRows() {
+      const body = document.getElementById('cAttachRows');
+      if (!body) return;
+      if (!selectedAttachments.length) {
+        body.innerHTML = '<tr><td colspan="3" class="px-3 py-6 text-center text-slate-400 text-xs">暂无附件，点击「上传附件」添加</td></tr>';
+        return;
+      }
+      body.innerHTML = selectedAttachments.map((f, i) => `
+        <tr class="border-t border-slate-100">
+          <td class="px-3 py-2 text-slate-800">
+            <i class="fa-regular fa-file-lines text-slate-400 mr-1.5"></i>${f.name}
+          </td>
+          <td class="px-3 py-2 text-slate-500 tabular-nums">${formatAttachSize(f.size)}</td>
+          <td class="px-3 py-2 text-right whitespace-nowrap">
+            <button type="button" class="text-teal-700 hover:underline text-xs mr-2" onclick="previewAttach(${i})">预览</button>
+            <button type="button" class="text-slate-400 hover:text-rose-500 text-xs" onclick="removeAttach(${i})">删除</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function onAttachFilesSelected(input) {
+      const files = Array.from(input.files || []);
+      input.value = '';
+      if (!files.length) return;
+      let added = 0;
+      files.forEach((file) => {
+        const ext = String(file.name || '').split('.').pop().toLowerCase();
+        if (ATTACH_EXT_OK.indexOf(ext) < 0) {
+          BMS.toast('不支持的文件类型：' + file.name, 'error');
+          return;
+        }
+        if (file.size > ATTACH_MAX_BYTES) {
+          BMS.toast('超过 20MB：' + file.name, 'error');
+          return;
+        }
+        if (selectedAttachments.some((x) => x.name === file.name && x.size === file.size)) return;
+        selectedAttachments.push({
+          id: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+          name: file.name,
+          size: file.size,
+          type: file.type || ext,
+        });
+        added += 1;
+      });
+      if (added) {
+        renderAttachRows();
+        BMS.toast('已添加 ' + added + ' 个附件');
+      }
+    }
+
+    function previewAttach(i) {
+      const f = selectedAttachments[i];
+      if (!f) return;
+      BMS.toast('原型预览：' + f.name + '（' + formatAttachSize(f.size) + '）');
+    }
+
+    function removeAttach(i) {
+      selectedAttachments.splice(i, 1);
+      renderAttachRows();
+    }
+
+    function loadBasePriceGroups() {
+      try {
+        const raw = localStorage.getItem(BASE_PRICE_KEY);
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (Array.isArray(data)) return data;
+        }
+        const legacy = localStorage.getItem('bms_v5_base_unit_price');
+        if (legacy) {
+          const data = JSON.parse(legacy);
+          if (Array.isArray(data)) return data;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function viewBasePrice(cargoClass, cargoKind) {
+      document.getElementById('bpTitle').textContent = (cargoClass || '—') + ' → ' + (cargoKind || '—');
+      const groups = loadBasePriceGroups();
+      const hit = groups.find((g) => String(g.cargo || '') === String(cargoKind)
+        && (!cargoClass || String(g.cargoType || g.cargoClass || '') === String(cargoClass)
+          || String(g.cargoType || '') === '散杂货' && cargoClass === '散货'));
+      const body = document.getElementById('bpBody');
+      if (!hit || !Array.isArray(hit.lines) || !hit.lines.length) {
+        body.innerHTML = '<tr><td colspan="4" class="px-3 py-8 text-center text-slate-400">该货种暂无基础单价，请先在基础单价页维护</td></tr>';
+      } else {
+        body.innerHTML = hit.lines.map((l) => `
+          <tr class="border-t">
+            <td class="px-3 py-2">${l.process || '—'}</td>
+            <td class="px-3 py-2 text-right tabular-nums">${Number(l.price).toLocaleString('zh-CN')}</td>
+            <td class="px-3 py-2">${l.unit || '—'}</td>
+            <td class="px-3 py-2 text-slate-500">${l.remark || '—'}</td>
+          </tr>`).join('');
+      }
+      BMS.openModal('modal-base-price');
+    }
+
+    function genContractCode(silent) {
+      if (document.getElementById('cFormMode').value === 'edit') return;
+      let code = '';
+      do {
+        code = 'HT-2026-' + String(Math.floor(Math.random() * 9000) + 1000);
+      } while (contracts.some((c) => c.code === code));
+      document.getElementById('cCode').value = code;
+      if (!silent) BMS.toast('已生成合同编号');
+    }
+
     function openContractForm(mode, code) {
       formMode = mode;
       document.getElementById('cFormMode').value = mode;
       document.getElementById('contractFormTitle').textContent = mode === 'create' ? '新建合同' : '编辑合同';
       const c = code ? contracts.find((x) => x.code === code) : null;
+      const btnGen = document.getElementById('btnGenCode');
       if (c) {
         document.getElementById('cName').value = c.name;
         document.getElementById('cCode').value = c.code;
         document.getElementById('cCode').disabled = true;
+        if (btnGen) btnGen.classList.add('hidden');
         setCustomerValue(c.customer || '');
-        document.getElementById('cType').value = c.type;
-        document.getElementById('cAmount').value = c.amount;
+        document.getElementById('cType').value = CONTRACT_TYPES.indexOf(c.type) >= 0 ? c.type : '年度合同';
+        document.getElementById('cAmount').value = c.amount != null ? c.amount : 0;
+        document.getElementById('cAuthAmount').value = c.authAmount != null ? c.authAmount : 0;
         document.getElementById('cSign').value = c.sign || '';
-        document.getElementById('cDept').value = c.dept || '商务部';
         document.getElementById('cPayType').value = c.payType || '月结';
-        document.getElementById('cUnitPrice').value = c.unitPrice != null ? c.unitPrice : '';
-        document.getElementById('cTerms').value = c.terms;
-        document.getElementById('cDueFrom').value = c.dueFrom || '货到 / 作业完成后 N 天';
+        document.getElementById('cPayDays').value = c.payType === '预付款' ? 0 : (c.payDays != null ? c.payDays : 30);
+        document.getElementById('cDueStart').value = '结算确认日';
         document.getElementById('cStart').value = c.start || '';
         document.getElementById('cEnd').value = c.end || '';
-        document.getElementById('cOwner').value = c.owner || '陈敏';
         document.getElementById('cStatus').value = c.status;
         document.getElementById('cRemark').value = c.remark || '';
+        document.getElementById('cVirtual').value = c.virtual || '否';
+        document.getElementById('cSettleFlag').value = c.settleFlag || '是';
+        document.getElementById('cMeasure').value = c.measure || '过磅吨';
+        selectedCargoKinds = cargoItemsOf(c).map((x) => ({
+          cargoClass: x.cargoClass || '',
+          cargoKind: x.cargoKind || '',
+          ieType: normalizeCargoIe(x.ieType),
+          processes: Array.isArray(x.processes) ? x.processes.slice() : null,
+        }));
+        if (!selectedCargoKinds.length) selectedCargoKinds = [{ cargoClass: '散货', cargoKind: '', ieType: '进口', processes: null }];
+        selectedCargoKinds.forEach((row) => ensureRowProcesses(row));
+        selectedAttachments = (c.attachments || []).map((a) => ({
+          id: a.id || ('att_' + Math.random().toString(36).slice(2, 8)),
+          name: a.name || '未命名',
+          size: a.size || 0,
+          type: a.type || '',
+        }));
       } else {
         document.getElementById('cCode').disabled = false;
+        if (btnGen) btnGen.classList.remove('hidden');
         document.getElementById('cName').value = '';
-        document.getElementById('cCode').value = 'HT-2026-' + String(Math.floor(Math.random() * 9000) + 1000);
+        genContractCode(true);
         setCustomerValue('');
-        document.getElementById('cType').value = '装卸服务';
-        document.getElementById('cAmount').value = '';
+        document.getElementById('cType').value = '年度合同';
+        document.getElementById('cAmount').value = '0';
+        document.getElementById('cAuthAmount').value = '0';
         document.getElementById('cSign').value = '2026-03-01';
-        document.getElementById('cDept').value = '商务部';
         document.getElementById('cPayType').value = '月结';
-        document.getElementById('cUnitPrice').value = '';
-        document.getElementById('cTerms').value = '货到后 45 天';
-        document.getElementById('cDueFrom').value = '货到 / 作业完成后 N 天';
+        document.getElementById('cPayDays').value = '30';
+        document.getElementById('cDueStart').value = '结算确认日';
         document.getElementById('cStart').value = '2026-01-01';
         document.getElementById('cEnd').value = '2026-12-31';
-        document.getElementById('cOwner').value = '陈敏';
         document.getElementById('cStatus').value = '执行中';
         document.getElementById('cRemark').value = '';
+        document.getElementById('cVirtual').value = '否';
+        document.getElementById('cSettleFlag').value = '是';
+        document.getElementById('cMeasure').value = '过磅吨';
+        selectedCargoKinds = [{ cargoClass: '件杂货', cargoKind: '钢筋', ieType: '出口', processes: null }];
+        ensureRowProcesses(selectedCargoKinds[0]);
+        selectedAttachments = [];
       }
+      onPayTypeChange();
+      openProcessDropIdx = -1;
+      renderCargoRows();
+      renderAttachRows();
       BMS.openModal('modal-contract');
+    }
+
+    function onPayTypeChange() {
+      const pay = document.getElementById('cPayType').value;
+      const wrap = document.getElementById('payTermWrap');
+      const daysEl = document.getElementById('cPayDays');
+      if (pay === '预付款') {
+        wrap.classList.add('opacity-50');
+        daysEl.value = '0';
+        daysEl.disabled = true;
+      } else {
+        wrap.classList.remove('opacity-50');
+        daysEl.disabled = false;
+        if (!daysEl.value || Number(daysEl.value) <= 0) daysEl.value = '30';
+      }
     }
 
     function saveContract() {
@@ -1742,30 +3040,70 @@
         const hit = CUSTOMERS.find((n) => n === document.getElementById('cCustomerSearch').value.trim());
         if (hit) { setCustomerValue(hit); cust = hit; }
       }
-      const amt = Number(document.getElementById('cAmount').value);
+      const amtRaw = document.getElementById('cAmount').value;
+      const amt = amtRaw === '' || amtRaw == null ? 0 : Number(amtRaw);
+      const authAmount = Number(document.getElementById('cAuthAmount').value) || 0;
+      const sign = document.getElementById('cSign').value;
+      const start = document.getElementById('cStart').value;
+      const end = document.getElementById('cEnd').value;
+      const measure = document.getElementById('cMeasure').value;
       if (!name || !code) { BMS.toast('请填写合同名称与编号', 'error'); return; }
-      if (!cust) { BMS.toast('请搜索并从列表选择客户', 'error'); return; }
-      if (!amt || amt <= 0) { BMS.toast('请填写有效合同金额', 'error'); return; }
+      if (sign && start && start < sign) { BMS.toast('生效日期不能早于签订日期', 'error'); return; }
+      if (start && end && end < start) { BMS.toast('截止日期不能早于生效日期', 'error'); return; }
+      if (amtRaw !== '' && amtRaw != null && (isNaN(amt) || amt < 0)) { BMS.toast('初始金额须为不小于 0 的数字', 'error'); return; }
 
-      const unitPriceRaw = document.getElementById('cUnitPrice').value;
+      const cargoItems = selectedCargoKinds
+        .filter((x) => x.cargoClass && x.cargoKind)
+        .map((x) => {
+          const opts = processOptionsForCargo(x.cargoClass, x.cargoKind);
+          const processes = Array.isArray(x.processes)
+            ? opts.filter((o) => x.processes.some((p) => processLetterCode(p) === o.code)).map((o) => o.code)
+            : opts.map((o) => o.code);
+          return {
+            cargoClass: x.cargoClass,
+            cargoKind: x.cargoKind,
+            ieType: normalizeCargoIe(x.ieType),
+            processes: processes,
+          };
+        });
+      if (cargoItems.some((x) => !x.ieType)) { BMS.toast('请为每个货种选择进出口', 'error'); return; }
+      const pairKeys = cargoItems.map((x) => cargoRowKey(x));
+      if (new Set(pairKeys).size !== pairKeys.length) { BMS.toast('同一货类+货种+进出口不可重复', 'error'); return; }
+
+      const payType = document.getElementById('cPayType').value || '月结';
+      let payDays = Number(document.getElementById('cPayDays').value);
+      if (payType === '预付款') {
+        payDays = 0;
+      } else {
+        if (isNaN(payDays) || payDays < 0 || document.getElementById('cPayDays').value === '') {
+          BMS.toast('月结合同请填写账期天数（≥0）', 'error'); return;
+        }
+        payDays = Math.floor(payDays);
+      }
+
       const row = {
         code, name,
         type: document.getElementById('cType').value,
-        customer: cust,
-        payType: document.getElementById('cPayType').value || '月结',
-        unitPrice: unitPriceRaw === '' ? null : Number(unitPriceRaw),
-        terms: document.getElementById('cTerms').value,
-        amount: amt,
+        customer: cust || '',
+        payType: payType,
+        payDays: payDays,
+        dueStart: '结算确认日',
+        amount: isNaN(amt) ? 0 : amt,
+        authAmount: authAmount,
         invoice: 0,
         receipt: 0,
         status: document.getElementById('cStatus').value,
-        sign: document.getElementById('cSign').value,
-        start: document.getElementById('cStart').value,
-        end: document.getElementById('cEnd').value,
-        dept: document.getElementById('cDept').value,
-        owner: document.getElementById('cOwner').value,
-        dueFrom: document.getElementById('cDueFrom').value,
+        sign: sign,
+        start: start,
+        end: end,
         remark: document.getElementById('cRemark').value.trim(),
+        cargoItems: cargoItems,
+        cargoClass: cargoItems[0] ? cargoItems[0].cargoClass : '',
+        cargoKind: cargoItems[0] ? cargoItems[0].cargoKind : '',
+        virtual: document.getElementById('cVirtual').value,
+        settleFlag: document.getElementById('cSettleFlag').value,
+        measure: measure || '',
+        attachments: selectedAttachments.map((a) => ({ id: a.id, name: a.name, size: a.size, type: a.type })),
       };
 
       const mode = document.getElementById('cFormMode').value;
@@ -1827,9 +3165,9 @@
 
       document.getElementById('dName').textContent = c.name;
       document.getElementById('dMeta').textContent = `${c.code} · ${c.type} · ${c.customer} · ${c.status}`;
-      document.getElementById('dAmount').textContent = Number(c.amount).toLocaleString('zh-CN') + ' 万';
-      document.getElementById('dInvoice').textContent = Number(c.invoice || 0).toLocaleString('zh-CN') + ' 万';
-      document.getElementById('dReceipt').textContent = Number(c.receipt || 0).toLocaleString('zh-CN') + ' 万';
+      document.getElementById('dAmount').textContent = Number(c.amount).toLocaleString('zh-CN') + ' 元';
+      document.getElementById('dInvoice').textContent = Number(c.invoice || 0).toLocaleString('zh-CN') + ' 元';
+      document.getElementById('dReceipt').textContent = Number(c.receipt || 0).toLocaleString('zh-CN') + ' 元';
       const ok = vers.some((v) => (v.feeGroups || []).some((g) => (g.lines || []).length));
       document.getElementById('dBilling').textContent = ok
         ? (`版本 ${vers.length} · 参数 ${vers.reduce((s, v) => s + lineCount(v.feeGroups), 0)}`)
@@ -1838,16 +3176,29 @@
 
       document.getElementById('dBasicGrid').innerHTML = [
         kv('合同编号', c.code),
-        kv('客户', c.customer),
+        kv('货主', c.customer),
         kv('合同类型', c.type),
+        kv('货种 / 过程', cargoItemsOf(c).map((x) => {
+          const head = (x.cargoClass ? x.cargoClass + '→' : '') + x.cargoKind + '·' + (x.ieType || '进口');
+          const ps = !Array.isArray(x.processes) ? '全部过程'
+            : (x.processes.length
+              ? x.processes.map((code) => processLabelFromCode(code) + '(' + processLetterCode(code) + ')').join('、')
+              : '未选过程');
+          return head + '：' + ps;
+        }).join('<br/>') || '—'),
         kv('合同状态', c.status),
         kv('签订日期', c.sign),
-        kv('有效期', (c.start || '—') + ' ~ ' + (c.end || '—')),
-        kv('责任部门', c.dept),
-        kv('负责人', c.owner),
-        kv('付款条件 / 账期', c.terms),
-        kv('应付日起算', c.dueFrom),
-        kv('剩余收款', remain.toLocaleString('zh-CN') + ' 万'),
+        kv('生效 / 截止', (c.start || '—') + ' ~ ' + (c.end || '—')),
+        kv('初始金额', Number(c.amount || 0).toLocaleString('zh-CN') + ' 元'),
+        kv('授权款', Number(c.authAmount || 0).toLocaleString('zh-CN') + ' 元'),
+        kv('虚拟合同', c.virtual || '—'),
+        kv('结算合同', c.settleFlag || '—'),
+        kv('计量口径', c.measure || '—'),
+        kv('付款方式', c.payType || '—'),
+        kv('账期天数', c.payType === '预付款' ? '不参与超期' : ((c.payDays != null ? c.payDays : 30) + ' 天')),
+        kv('应付日起算', c.dueStart || '结算确认日'),
+        kv('附件', (c.attachments && c.attachments.length) ? (c.attachments.map((a) => a.name).join('、')) : '无'),
+        kv('剩余收款', remain.toLocaleString('zh-CN') + ' 元'),
         kv('合同说明', c.remark || '无'),
       ].join('');
 

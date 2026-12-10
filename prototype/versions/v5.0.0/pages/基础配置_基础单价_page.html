@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>基础单价 · 经营管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
+    .row-hover:hover { background:#f8fafc; }
+  </style>
+</head>
+<body class="bg-slate-50" data-page="base-price" data-title="基础单价">
+  <div id="app-root"></div>
+  <div id="page-main">
+    <p class="text-xs text-slate-500 mb-4">按货类维护各操作过程的基础单价。阶梯费率录入时不再重复选过程，以本页配置为准；合同套用不直接读取这里的价格。阶梯计价见 <a href="标准费率_费率库_page.html" class="text-teal-700">阶梯费率</a>。</p>
+
+    <div class="flex flex-wrap gap-3 justify-between mb-5">
+      <div class="flex flex-wrap gap-2 items-center">
+        <select id="qCargo" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm min-w-[8.5rem]">
+          <option value="">全部货种</option>
+        </select>
+        <select id="qType" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm min-w-[8.5rem]">
+          <option value="">全部货类</option>
+          <option>散货</option>
+          <option>件杂货</option>
+          <option>集装箱</option>
+        </select>
+        <button type="button" onclick="doQuery()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2"><i class="fa-solid fa-magnifying-glass text-xs"></i>查询</button>
+        <button type="button" onclick="doReset()" class="border bg-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2 text-slate-600"><i class="fa-solid fa-rotate-left text-xs"></i>重置</button>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="openAdd()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i>添加</button>
+        <button type="button" onclick="openAddLine()" class="border border-teal-200 bg-teal-50 text-teal-800 text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i>添加单项</button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[880px]">
+          <thead class="bg-slate-50 text-slate-500">
+            <tr>
+              <th class="px-4 py-3 text-left w-16">序号</th>
+              <th class="px-4 py-3 text-left">货类</th>
+              <th class="px-4 py-3 text-left">货种</th>
+              <th class="px-4 py-3 text-left">操作过程</th>
+              <th class="px-4 py-3 text-right">单价/元</th>
+              <th class="px-4 py-3 text-left">单位</th>
+              <th class="px-4 py-3 text-left">备注</th>
+              <th class="px-5 py-3 text-left w-28">操作</th>
+            </tr>
+          </thead>
+          <tbody id="priceBody"></tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3 border-t flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
+        <div>共 <span id="totalCount">0</span> 条</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-2">
+            <span>每页</span>
+            <select id="pageSize" onchange="onPageSize()" class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-sm">
+              <option value="10" selected>10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+          <button type="button" id="pagePrev" onclick="goPage(page - 1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600">‹</button>
+          <div id="pageNums" class="flex items-center gap-1"></div>
+          <button type="button" id="pageNext" onclick="goPage(page + 1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600">›</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-group" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-group')"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-center">
+          <h3 id="groupTitle" class="text-lg font-semibold">添加基础单价</h3>
+          <button type="button" onclick="BMS.closeModal('modal-group')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+        </div>
+        <div class="px-6 py-5 space-y-4 overflow-auto">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">货类 <span class="text-red-500">*</span></label>
+              <select id="gClass" onchange="onGClassChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"></select>
+            </div>
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">货种 <span class="text-red-500">*</span></label>
+              <select id="gKind" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"></select>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-sm text-slate-600">操作过程单价 <span class="text-red-500">*</span></label>
+              <button type="button" onclick="addDraftRow()" class="text-xs text-teal-700 hover:underline">+ 增加过程</button>
+            </div>
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 text-slate-500">
+                  <tr>
+                    <th class="px-3 py-2 text-left">操作过程</th>
+                    <th class="px-3 py-2 text-left w-28">单价/元</th>
+                    <th class="px-3 py-2 text-left w-28">单位</th>
+                    <th class="px-3 py-2 text-left">备注</th>
+                    <th class="px-3 py-2 text-left w-16"></th>
+                  </tr>
+                </thead>
+                <tbody id="draftBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="shrink-0 px-6 py-4 border-t flex gap-3">
+          <button type="button" onclick="saveGroup()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存</button>
+          <button type="button" onclick="BMS.closeModal('modal-group')" class="text-sm text-slate-500 px-3">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-line" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-line')"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-lg overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-center">
+          <h3 class="text-lg font-semibold">添加单项</h3>
+          <button type="button" onclick="BMS.closeModal('modal-line')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+        </div>
+        <div class="px-6 py-5 space-y-4">
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">货类 <span class="text-red-500">*</span></label>
+            <select id="lineCargo" onchange="onLineCargoChange()" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"></select>
+            <p id="lineExist" class="text-xs text-slate-400 mt-1"></p>
+          </div>
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">操作过程 <span class="text-red-500">*</span></label>
+            <input id="lineProcess" list="processList" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="如 皮带-船" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">单价/元 <span class="text-red-500">*</span></label>
+              <input id="linePrice" type="number" min="0" step="0.01" value="1" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+            </div>
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">单位 <span class="text-red-500">*</span></label>
+              <select id="lineUnit" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"></select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">备注</label>
+            <input id="lineRemark" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="选填" />
+          </div>
+        </div>
+        <div class="shrink-0 px-6 py-4 border-t flex gap-3">
+          <button type="button" onclick="saveLine()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存</button>
+          <button type="button" onclick="BMS.closeModal('modal-line')" class="text-sm text-slate-500 px-3">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-del" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-del')"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-md overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-center">
+          <h3 class="text-lg font-semibold">删除基础单价</h3>
+          <button type="button" onclick="BMS.closeModal('modal-del')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+        </div>
+        <div class="px-6 py-5 text-sm text-slate-600" id="delText">确认删除该货类下的全部单价？</div>
+        <div class="shrink-0 px-6 py-4 border-t flex gap-3">
+          <button type="button" onclick="confirmDelete()" class="bg-rose-600 hover:bg-rose-700 text-white text-sm px-5 py-2.5 rounded-xl">删除</button>
+          <button type="button" onclick="BMS.closeModal('modal-del')" class="text-sm text-slate-500 px-3">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <datalist id="processList"></datalist>
+  </div>
+  <script src="../assets/fee-config.js"></script>
+  <script src="../assets/common.js"></script>
+  <script>
+    const STORAGE_KEY = 'bms_v5_base_unit_price_v2';
+    const UNITS = ['吨', 'TEU', '自然箱', '艘次', '车次'];
+    const PRESET_PROCESSES = ['皮带-船', '船-皮带', '堆场-船', '船-堆场', '车-船', '船-车'];
+    const CLASS_ALIAS = { '散杂货': '散货' };
+    let seq = 1;
+    let groups = [];
+    let applied = { cargo: '', type: '' };
+    let page = 1;
+    let pageSize = 10;
+    let editingId = null;
+    let draftLines = [];
+    let pendingDeleteId = null;
+
+    function normalizeClass(v) {
+      const s = String(v || '').trim();
+      return CLASS_ALIAS[s] || s;
+    }
+
+    function fillGClass(selected) {
+      const sel = document.getElementById('gClass');
+      const list = BMSFeeConfig.CARGO_CLASSES.slice();
+      sel.innerHTML = list.map(function (c) {
+        return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+      }).join('');
+      const prefer = selected && list.indexOf(selected) >= 0 ? selected : list[0];
+      sel.value = prefer;
+    }
+
+    function fillGKind(cargoClass, selected) {
+      const sel = document.getElementById('gKind');
+      const list = BMSFeeConfig.cargosByClass(cargoClass);
+      if (!list.length) {
+        sel.innerHTML = '<option value="">暂无货种</option>';
+        sel.disabled = true;
+        return;
+      }
+      sel.disabled = false;
+      sel.innerHTML = list.map(function (c) {
+        return '<option value="' + esc(c.name) + '">' + esc(c.name) + '</option>';
+      }).join('');
+      if (selected && list.some(function (c) { return c.name === selected; })) sel.value = selected;
+      else sel.value = list[0].name;
+    }
+
+    function onGClassChange() {
+      fillGKind(document.getElementById('gClass').value, '');
+    }
+
+    function uid(prefix) {
+      seq += 1;
+      return prefix + '_' + seq + '_' + Math.random().toString(36).slice(2, 6);
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function formatPrice(n) {
+      const x = Math.round(Number(n) * 100) / 100;
+      if (!isFinite(x)) return '';
+      return String(x);
+    }
+
+    function parsePrice(v) {
+      if (v === '' || v == null) return null;
+      const n = Number(v);
+      if (!isFinite(n) || n < 0) return null;
+      return Math.round(n * 100) / 100;
+    }
+
+    function makeLine(process, price, unit, remark) {
+      return { id: uid('l'), process: process, price: price, unit: unit || '吨', remark: remark || '' };
+    }
+
+    function seedGroups() {
+      const spec = [
+        ['散货', '铁矿', ['皮带-船', '船-皮带', '堆场-船', '船-堆场', '车-船', '船-车']],
+        ['散货', '煤炭', ['船-皮带', '船-车', '皮带-船', '车-船', '船-堆场', '堆场-船']],
+        ['件杂货', '钢筋', ['皮带-船', '船-皮带', '堆场-船', '船-堆场', '车-船', '船-车']],
+      ];
+      return spec.map(function (item) {
+        return {
+          id: uid('g'),
+          cargo: item[1],
+          cargoType: item[0],
+          lines: item[2].map(function (p) { return makeLine(p, 1, '吨', ''); }),
+        };
+      });
+    }
+
+    function normalizeGroup(g) {
+      const cargoType = normalizeClass(g.cargoType || g.cargoClass || '');
+      const cargo = String(g.cargo || g.cargoKind || '').trim();
+      return {
+        id: g.id || uid('g'),
+        cargo: cargo,
+        cargoType: cargoType || '散货',
+        lines: Array.isArray(g.lines) ? g.lines : [],
+      };
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw != null) {
+          const data = JSON.parse(raw);
+          if (Array.isArray(data) && data.length) return data.map(normalizeGroup);
+        }
+        const legacy = localStorage.getItem('bms_v5_base_unit_price');
+        if (legacy != null) {
+          const old = JSON.parse(legacy);
+          if (Array.isArray(old) && old.length) {
+            const migrated = old.map(normalizeGroup);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+            return migrated;
+          }
+        }
+      } catch (e) {}
+      const data = seedGroups();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return data;
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(groups));
+    }
+
+    function unitOptions(selected) {
+      return UNITS.map(function (u) {
+        return '<option' + (u === selected ? ' selected' : '') + '>' + esc(u) + '</option>';
+      }).join('');
+    }
+
+    function fillCargoFilter() {
+      const sel = document.getElementById('qCargo');
+      const cur = sel.value;
+      const names = [];
+      groups.forEach(function (g) {
+        if (names.indexOf(g.cargo) < 0) names.push(g.cargo);
+      });
+      sel.innerHTML = '<option value="">全部货种</option>' + names.map(function (n) {
+        return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+      }).join('');
+      if ([].some.call(sel.options, function (o) { return o.value === cur; })) sel.value = cur;
+    }
+
+    function filteredGroups() {
+      return groups.filter(function (g) {
+        if (applied.cargo && g.cargo !== applied.cargo) return false;
+        if (applied.type && g.cargoType !== applied.type) return false;
+        return true;
+      });
+    }
+
+    function flatten(list) {
+      const rows = [];
+      list.forEach(function (g) {
+        g.lines.forEach(function (line) {
+          rows.push({ groupId: g.id, cargo: g.cargo, cargoType: g.cargoType, line: line });
+        });
+      });
+      return rows;
+    }
+
+    function render() {
+      if (applied.cargo && !groups.some(function (g) { return g.cargo === applied.cargo; })) {
+        applied.cargo = '';
+      }
+      fillCargoFilter();
+      const all = flatten(filteredGroups());
+      const total = all.length;
+      const pages = Math.max(1, Math.ceil(total / pageSize) || 1);
+      if (page > pages) page = pages;
+      if (page < 1) page = 1;
+      const start = (page - 1) * pageSize;
+      const slice = all.slice(start, start + pageSize);
+      const spanAt = {};
+      for (let i = 0; i < slice.length;) {
+        let j = i + 1;
+        while (j < slice.length && slice[j].groupId === slice[i].groupId) j += 1;
+        spanAt[i] = j - i;
+        i = j;
+      }
+      const body = document.getElementById('priceBody');
+      if (!slice.length) {
+        body.innerHTML = '<tr><td colspan="8" class="px-5 py-12 text-center text-slate-400">无匹配的基础单价</td></tr>';
+      } else {
+        body.innerHTML = slice.map(function (row, i) {
+          const span = spanAt[i];
+          const merged = span
+            ? '<td class="px-4 py-3 align-middle text-slate-600" rowspan="' + span + '">' + esc(row.cargoType) + '</td>'
+              + '<td class="px-4 py-3 align-middle font-medium text-slate-800" rowspan="' + span + '">' + esc(row.cargo) + '</td>'
+            : '';
+          const ops = span
+            ? '<td class="px-5 py-3 align-middle whitespace-nowrap" rowspan="' + span + '">'
+              + '<button type="button" class="text-teal-700 hover:underline" onclick="openEdit(\'' + row.groupId + '\')">编辑</button>'
+              + '<button type="button" class="text-rose-600 hover:underline ml-3" onclick="askDelete(\'' + row.groupId + '\')">删除</button>'
+              + '</td>'
+            : '';
+          const remark = row.line.remark ? esc(row.line.remark) : '<span class="text-slate-300">—</span>';
+          return '<tr class="border-t ' + (span ? 'border-slate-200' : 'border-slate-100') + ' row-hover">'
+            + '<td class="px-4 py-3 text-slate-500">' + (start + i + 1) + '</td>'
+            + merged
+            + '<td class="px-4 py-3">' + esc(row.line.process) + '</td>'
+            + '<td class="px-4 py-3 text-right tabular-nums">' + esc(formatPrice(row.line.price)) + '</td>'
+            + '<td class="px-4 py-3">' + esc(row.line.unit) + '</td>'
+            + '<td class="px-4 py-3 text-slate-500">' + remark + '</td>'
+            + ops
+            + '</tr>';
+        }).join('');
+      }
+      document.getElementById('totalCount').textContent = String(total);
+      document.getElementById('pageSize').value = String(pageSize);
+      document.getElementById('pagePrev').disabled = page <= 1;
+      document.getElementById('pageNext').disabled = page >= pages;
+      const nums = document.getElementById('pageNums');
+      let html = '';
+      for (let n = 1; n <= pages; n += 1) {
+        const on = n === page;
+        html += '<button type="button" onclick="goPage(' + n + ')" class="min-w-8 h-8 px-2 rounded-lg border text-sm '
+          + (on ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-200 bg-white text-slate-600') + '">' + n + '</button>';
+      }
+      nums.innerHTML = html;
+    }
+
+    function doQuery() {
+      applied = {
+        cargo: document.getElementById('qCargo').value,
+        type: document.getElementById('qType').value,
+      };
+      page = 1;
+      render();
+    }
+
+    function doReset() {
+      document.getElementById('qCargo').value = '';
+      document.getElementById('qType').value = '';
+      applied = { cargo: '', type: '' };
+      page = 1;
+      render();
+    }
+
+    function onPageSize() {
+      pageSize = Number(document.getElementById('pageSize').value) || 10;
+      page = 1;
+      render();
+    }
+
+    function goPage(n) {
+      const total = flatten(filteredGroups()).length;
+      const pages = Math.max(1, Math.ceil(total / pageSize) || 1);
+      if (n < 1 || n > pages) return;
+      page = n;
+      render();
+    }
+
+    function renderDraft() {
+      document.getElementById('draftBody').innerHTML = draftLines.map(function (row, i) {
+        return '<tr class="border-t">'
+          + '<td class="px-3 py-2"><input list="processList" value="' + esc(row.process) + '" oninput="draftLines[' + i + '].process=this.value" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm" placeholder="操作过程" /></td>'
+          + '<td class="px-3 py-2"><input type="number" min="0" step="0.01" value="' + esc(row.price) + '" oninput="draftLines[' + i + '].price=this.value" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm" /></td>'
+          + '<td class="px-3 py-2"><select onchange="draftLines[' + i + '].unit=this.value" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm">' + unitOptions(row.unit) + '</select></td>'
+          + '<td class="px-3 py-2"><input value="' + esc(row.remark) + '" oninput="draftLines[' + i + '].remark=this.value" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm" placeholder="选填" /></td>'
+          + '<td class="px-3 py-2"><button type="button" class="text-rose-600 text-xs" onclick="removeDraftRow(' + i + ')">移除</button></td>'
+          + '</tr>';
+      }).join('');
+    }
+
+    function openAdd() {
+      editingId = null;
+      document.getElementById('groupTitle').textContent = '添加基础单价';
+      fillGClass('散货');
+      fillGKind('散货', '');
+      document.getElementById('gClass').disabled = false;
+      document.getElementById('gKind').disabled = false;
+      draftLines = PRESET_PROCESSES.map(function (p) {
+        return { process: p, price: '1', unit: '吨', remark: '' };
+      });
+      renderDraft();
+      BMS.openModal('modal-group');
+    }
+
+    function openEdit(id) {
+      const g = groups.find(function (x) { return x.id === id; });
+      if (!g) return;
+      editingId = id;
+      document.getElementById('groupTitle').textContent = '编辑基础单价';
+      const cls = normalizeClass(g.cargoType) || '散货';
+      fillGClass(cls);
+      fillGKind(cls, g.cargo);
+      document.getElementById('gClass').disabled = false;
+      document.getElementById('gKind').disabled = false;
+      draftLines = g.lines.map(function (l) {
+        return { id: l.id, process: l.process, price: formatPrice(l.price), unit: l.unit, remark: l.remark || '' };
+      });
+      renderDraft();
+      BMS.openModal('modal-group');
+    }
+
+    function addDraftRow() {
+      draftLines.push({ process: '', price: '', unit: '吨', remark: '' });
+      renderDraft();
+    }
+
+    function removeDraftRow(i) {
+      if (draftLines.length <= 1) {
+        BMS.toast('至少保留一条操作过程', 'warn');
+        return;
+      }
+      draftLines.splice(i, 1);
+      renderDraft();
+    }
+
+    function saveGroup() {
+      const cargoType = document.getElementById('gClass').value;
+      const cargo = document.getElementById('gKind').value.trim();
+      if (!cargoType) { BMS.toast('请选择货类', 'error'); return; }
+      if (!cargo) { BMS.toast('请选择货种', 'error'); return; }
+      const dup = groups.find(function (g) { return g.cargo === cargo && g.id !== editingId; });
+      if (dup) { BMS.toast('该货种已存在，请编辑或使用添加单项', 'error'); return; }
+      const seen = {};
+      const lines = [];
+      for (let i = 0; i < draftLines.length; i += 1) {
+        const row = draftLines[i];
+        const process = String(row.process || '').trim();
+        if (!process) { BMS.toast('操作过程不能为空', 'error'); return; }
+        if (seen[process]) { BMS.toast('操作过程「' + process + '」重复', 'error'); return; }
+        seen[process] = true;
+        const price = parsePrice(row.price);
+        if (price == null) { BMS.toast('单价须为大于等于 0 的数字', 'error'); return; }
+        if (UNITS.indexOf(row.unit) < 0) { BMS.toast('请选择单位', 'error'); return; }
+        lines.push({
+          id: row.id || uid('l'),
+          process: process,
+          price: price,
+          unit: row.unit,
+          remark: String(row.remark || '').trim(),
+        });
+      }
+      if (!lines.length) { BMS.toast('请至少添加一条操作过程', 'error'); return; }
+      if (editingId) {
+        const g = groups.find(function (x) { return x.id === editingId; });
+        if (!g) return;
+        g.cargo = cargo;
+        g.cargoType = cargoType;
+        g.lines = lines;
+        BMS.toast('已保存');
+      } else {
+        groups.push({ id: uid('g'), cargo: cargo, cargoType: cargoType, lines: lines });
+        BMS.toast('已添加');
+      }
+      persist();
+      BMS.closeModal('modal-group');
+      render();
+    }
+
+    function fillLineCargo() {
+      const sel = document.getElementById('lineCargo');
+      sel.innerHTML = groups.map(function (g) {
+        return '<option value="' + esc(g.id) + '">' + esc(g.cargoType) + ' → ' + esc(g.cargo) + '</option>';
+      }).join('');
+      onLineCargoChange();
+    }
+
+    function onLineCargoChange() {
+      const g = groups.find(function (x) { return x.id === document.getElementById('lineCargo').value; });
+      document.getElementById('lineExist').textContent = g
+        ? '已有过程：' + g.lines.map(function (l) { return l.process; }).join('、')
+        : '';
+    }
+
+    function openAddLine() {
+      if (!groups.length) { BMS.toast('请先添加货种单价', 'warn'); return; }
+      fillLineCargo();
+      document.getElementById('lineProcess').value = '';
+      document.getElementById('linePrice').value = '1';
+      document.getElementById('lineUnit').innerHTML = unitOptions('吨');
+      document.getElementById('lineRemark').value = '';
+      BMS.openModal('modal-line');
+    }
+
+    function saveLine() {
+      const g = groups.find(function (x) { return x.id === document.getElementById('lineCargo').value; });
+      if (!g) { BMS.toast('请选择货种', 'error'); return; }
+      const process = document.getElementById('lineProcess').value.trim();
+      if (!process) { BMS.toast('请填写操作过程', 'error'); return; }
+      if (g.lines.some(function (l) { return l.process === process; })) {
+        BMS.toast('该货种已有此操作过程', 'error');
+        return;
+      }
+      const price = parsePrice(document.getElementById('linePrice').value);
+      if (price == null) { BMS.toast('单价须为大于等于 0 的数字', 'error'); return; }
+      const unit = document.getElementById('lineUnit').value;
+      if (UNITS.indexOf(unit) < 0) { BMS.toast('请选择单位', 'error'); return; }
+      g.lines.push(makeLine(process, price, unit, document.getElementById('lineRemark').value.trim()));
+      persist();
+      BMS.closeModal('modal-line');
+      BMS.toast('已添加单项');
+      render();
+    }
+
+    function askDelete(id) {
+      const g = groups.find(function (x) { return x.id === id; });
+      if (!g) return;
+      pendingDeleteId = id;
+      document.getElementById('delText').textContent = '将删除「' + g.cargoType + ' → ' + g.cargo + '」下全部 ' + g.lines.length + ' 条单价，删除后不可恢复。';
+      BMS.openModal('modal-del');
+    }
+
+    function confirmDelete() {
+      groups = groups.filter(function (g) { return g.id !== pendingDeleteId; });
+      pendingDeleteId = null;
+      persist();
+      BMS.closeModal('modal-del');
+      BMS.toast('已删除');
+      render();
+    }
+
+    document.getElementById('processList').innerHTML = PRESET_PROCESSES.map(function (p) {
+      return '<option value="' + esc(p) + '"></option>';
+    }).join('');
+    groups = load();
+    render();
+  </script>
+</body>
+</html>

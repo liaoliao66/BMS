@@ -2,144 +2,376 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>应收台账 · 经营管理系统</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <style>.btn-cta{background:#0f766e}.btn-cta:hover{background:#0d9488}</style>
+  <style>
+    .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
+    .row-hover:hover { background:#f8fafc; }
+  </style>
 </head>
 <body class="bg-slate-50" data-page="ar-ledger" data-title="应收台账">
   <div id="app-root"></div>
-  <div id="page-main" class="hidden space-y-4">
-    <p class="text-xs text-slate-500">
-      对齐市场部应收表明细口径：一单一行，贯通作业日、合同付款方式、结算（自动/确认）、对账、开票、回款与应收派生。金额单位：元。
+  <div id="page-main">
+    <p class="text-xs text-slate-500 mb-4">
+      以<a href="合同收款_作业结算_page.html" class="text-teal-700">作业结算</a>已确认单据为一行，贯通
+      <a href="合同收款_结算开票_page.html" class="text-teal-700">结算开票</a>与
+      <a href="合同收款_回款管理_page.html" class="text-teal-700">回款管理</a>。
+      总应收 = 结算金额 − 已回款。超期：今日 &gt; 应付日且剩余应收 &gt; 0（预付款不考核）。金额单位：元。
     </p>
-    <div class="flex flex-wrap gap-2 justify-between">
-      <div class="flex gap-2">
-        <input id="q" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="客户 / 货物 / 订单号" oninput="render()" />
-        <select id="fMonth" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="render()">
-          <option value="">全部业务月</option>
+
+    <div class="flex flex-wrap gap-3 justify-between mb-4">
+      <div class="flex flex-wrap gap-2">
+        <input id="q" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm w-52" placeholder="客户 / 合同 / 结算单号" oninput="render()" />
+        <select id="fCustomer" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="render()">
+          <option value="">全部客户</option>
+        </select>
+        <input id="fMonth" type="month" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="render()" />
+        <select id="fInv" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="render()">
+          <option value="">全部开票状态</option>
+          <option>待开票</option>
+          <option>已开票</option>
+        </select>
+        <select id="fPaySt" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="render()">
+          <option value="">全部回款状态</option>
+          <option>待回款</option>
+          <option>部分回款</option>
+          <option>已回款</option>
+        </select>
+        <select id="fOverdue" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="render()">
+          <option value="">全部账龄</option>
+          <option value="overdue">仅超期</option>
+          <option value="normal">未超期</option>
         </select>
       </div>
-      <a href="合同收款_结算订单_page.html" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">结算订单</a>
+      <a href="合同收款_作业结算_page.html" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5">去作业结算</a>
     </div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 text-sm">
-      <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-slate-500">确认结算</div><div class="text-lg font-semibold mt-1" id="s1">—</div></div>
-      <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-slate-500">已开票</div><div class="text-lg font-semibold mt-1 text-violet-700" id="s2">—</div></div>
-      <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-slate-500">已回款</div><div class="text-lg font-semibold mt-1 text-emerald-700" id="s3">—</div></div>
-      <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-slate-500">未开票金额</div><div class="text-lg font-semibold mt-1" id="s4">—</div></div>
-      <div class="bg-white rounded-2xl border p-4"><div class="text-xs text-slate-500">总应收</div><div class="text-lg font-semibold mt-1 text-rose-700" id="s5">—</div></div>
+    <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 mb-4 text-sm">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs text-slate-500">确认结算</div><div class="text-lg font-semibold mt-1 tabular-nums" id="s1">—</div></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs text-slate-500">已开票</div><div class="text-lg font-semibold mt-1 text-violet-700 tabular-nums" id="s2">—</div></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs text-slate-500">已回款</div><div class="text-lg font-semibold mt-1 text-emerald-700 tabular-nums" id="s3">—</div></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs text-slate-500">未开票金额</div><div class="text-lg font-semibold mt-1 tabular-nums" id="s4">—</div></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs text-slate-500">总应收</div><div class="text-lg font-semibold mt-1 text-rose-700 tabular-nums" id="s5">—</div></div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4"><div class="text-xs text-slate-500">超期应收</div><div class="text-lg font-semibold mt-1 text-rose-800 tabular-nums" id="s6">—</div></div>
     </div>
 
-    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+    <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="w-full text-xs min-w-[1400px]">
+        <table class="w-full text-sm min-w-[1480px]">
           <thead class="bg-slate-50 text-slate-500">
             <tr>
-              <th class="px-3 py-2.5 text-left">订单号</th>
-              <th class="px-3 py-2.5 text-left">客户名称</th>
-              <th class="px-3 py-2.5 text-left">货种</th>
-              <th class="px-3 py-2.5 text-left">货物名称</th>
-              <th class="px-3 py-2.5 text-left">进出口</th>
-              <th class="px-3 py-2.5 text-left">业务日</th>
-              <th class="px-3 py-2.5 text-left">业务月</th>
-              <th class="px-3 py-2.5 text-left">付款方式</th>
-              <th class="px-3 py-2.5 text-right">预付金额</th>
-              <th class="px-3 py-2.5 text-right">结算吨位</th>
-              <th class="px-3 py-2.5 text-right">自动结算</th>
-              <th class="px-3 py-2.5 text-right">确认结算</th>
-              <th class="px-3 py-2.5 text-left">对账状态</th>
-              <th class="px-3 py-2.5 text-left">对结日期</th>
-              <th class="px-3 py-2.5 text-right">开票金额</th>
-              <th class="px-3 py-2.5 text-left">开票日期</th>
-              <th class="px-3 py-2.5 text-right">回款金额</th>
-              <th class="px-3 py-2.5 text-left">回款日期</th>
-              <th class="px-3 py-2.5 text-left">开票状态</th>
-              <th class="px-3 py-2.5 text-right">未开票</th>
-              <th class="px-3 py-2.5 text-right">预付退补</th>
-              <th class="px-3 py-2.5 text-right">已开票应收</th>
-              <th class="px-3 py-2.5 text-right">待开票应收</th>
-              <th class="px-3 py-2.5 text-right">总应收</th>
-              <th class="px-3 py-2.5 text-left">回款状态</th>
-              <th class="px-3 py-2.5 text-left">备注</th>
+              <th class="px-4 py-3 text-left whitespace-nowrap">结算单号</th>
+              <th class="px-3 py-3 text-left min-w-[8rem]">客户</th>
+              <th class="px-3 py-3 text-left min-w-[9rem]">合同</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">结算月</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">结算日期</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">付款方式</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">应付日</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">超期</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">预付金额</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">确认总量</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">结算金额</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">开票状态</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">开票金额</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">开票日期</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">发票号码</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">已回款</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">剩余应收</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">回款状态</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">总应收</th>
             </tr>
           </thead>
           <tbody id="tbody"></tbody>
         </table>
       </div>
+      <div class="px-5 py-3 border-t text-sm text-slate-500">共 <span id="listCount">0</span> 条</div>
     </div>
   </div>
-  <script src="../assets/fee-config.js"></script>
-  <script src="../assets/biz-data.js"></script>
-  <script src="../assets/settle-ar.js"></script>
   <script src="../assets/common.js"></script>
   <script>
-    BMSSettleAR.ensureSeeded();
-    function money(n) {
-      return (Number(n) || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const SETTLE_KEY = 'bms_v5_work_settle';
+    const INVOICE_KEY = 'bms_v5_settle_invoice';
+    const RECEIPT_KEY = 'bms_v5_settle_receipt';
+
+    const FALLBACK_SETTLES = [
+      {
+        id: 'WS-202612-002', customer: '荆州港华贸易有限公司', contractCode: 'HT-2026-0076', contractName: '港华散货长期合同',
+        month: '2026-12', settleDate: '2026-12-08', payType: '月结', payDays: 30, dueDate: '2027-01-07', prepaid: 0, confirmTon: 8400, amount: 73080, status: '已确认',
+      },
+      {
+        id: 'WS-202612-003', customer: '远洋航运有限公司', contractCode: 'HT-2026-OY-01', contractName: '远洋集装箱合同',
+        month: '2026-12', settleDate: '2026-11-01', payType: '月结', payDays: 30, dueDate: '2026-12-01', prepaid: 0, confirmTon: 1250, amount: 22500, status: '已确认',
+      },
+      {
+        id: 'WS-202612-004', customer: '湖北民本钙业有限公司', contractCode: 'DSLY-2026-SC-001', contractName: '民本钙业装卸服务合同',
+        month: '2026-12', settleDate: '2026-12-09', payType: '月结', payDays: 30, dueDate: '2027-01-08', prepaid: 0, confirmTon: 1433.3, amount: 17199.6, status: '已确认',
+      },
+      {
+        id: 'WS-202612-005', customer: '湖北新祥云新材料科技有限公司', contractCode: 'DSLY-2026-SC-002', contractName: '新祥云预付装卸合同',
+        month: '2026-12', settleDate: '2026-12-09', payType: '预付款', payDays: 0, dueDate: '', prepaid: 50000, confirmTon: 765.6, amount: 9034.08, status: '已确认',
+      },
+    ];
+
+    const FALLBACK_INVOICES = [
+      { id: 'SI-202612-001', settleId: 'WS-202612-002', invoiceNo: 'FP20261208001', invoiceDate: '2026-12-08', amount: 73080 },
+      { id: 'SI-202612-002', settleId: 'WS-202612-003', invoiceNo: '', invoiceDate: '2026-12-07', amount: 22500 },
+      { id: 'SI-202612-003', settleId: 'WS-202612-004', invoiceNo: 'FP20261209002', invoiceDate: '2026-12-09', amount: 17199.6 },
+    ];
+
+    const FALLBACK_RECEIPTS = [
+      { id: 'SR-001', settleId: 'WS-202612-002', payDate: '2026-12-09', amount: 30000 },
+      { id: 'SR-002', settleId: 'WS-202612-004', payDate: '2026-12-09', amount: 17199.6 },
+    ];
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) { /* ignore */ }
+      return JSON.parse(JSON.stringify(fallback || []));
     }
-    (function fillMonth() {
-      const ms = [];
-      BMSSettleAR.getOrders().forEach(function (o) {
-        if (o.bizMonth && ms.indexOf(o.bizMonth) < 0) ms.push(o.bizMonth);
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function money(n) {
+      return Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function ton(n) {
+      return Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function round2(n) {
+      return Math.round((Number(n) || 0) * 100) / 100;
+    }
+
+    function loadSettles() {
+      const raw = loadJson(SETTLE_KEY, FALLBACK_SETTLES);
+      let list = raw.filter(function (s) { return s.status === '已确认'; });
+      const ids = {};
+      list.forEach(function (s) { ids[s.id] = true; });
+      FALLBACK_SETTLES.forEach(function (s) {
+        if (!ids[s.id]) list.push(JSON.parse(JSON.stringify(s)));
       });
-      ms.sort();
-      document.getElementById('fMonth').innerHTML = '<option value="">全部业务月</option>' +
-        ms.map(function (m) { return '<option value="' + m + '">' + m + '</option>'; }).join('');
-    })();
+      return list;
+    }
+
+    function loadInvoices() {
+      const list = loadJson(INVOICE_KEY, FALLBACK_INVOICES);
+      const map = {};
+      list.forEach(function (i) { map[i.settleId] = true; });
+      FALLBACK_INVOICES.forEach(function (i) {
+        if (!map[i.settleId]) list.push(JSON.parse(JSON.stringify(i)));
+      });
+      return list;
+    }
+
+    function loadReceipts() {
+      const list = loadJson(RECEIPT_KEY, FALLBACK_RECEIPTS);
+      if (!list.length) return JSON.parse(JSON.stringify(FALLBACK_RECEIPTS));
+      return list;
+    }
+
+    const settles = loadSettles();
+    const invoices = loadInvoices();
+    const receipts = loadReceipts();
+
+    function invoiceOf(settleId) {
+      return invoices.find(function (x) { return x.settleId === settleId; });
+    }
+
+    function paidSum(settleId) {
+      return round2(receipts.filter(function (r) { return r.settleId === settleId; })
+        .reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0));
+    }
+
+    function todayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function addDays(dateStr, days) {
+      if (!dateStr) return '';
+      const parts = String(dateStr).split('-').map(Number);
+      if (parts.length < 3 || parts.some(function (n) { return isNaN(n); })) return '';
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      d.setDate(d.getDate() + (Number(days) || 0));
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function resolveDueDate(s) {
+      if (s.payType === '预付款') return '';
+      if (s.dueDate) return s.dueDate;
+      const days = s.payDays != null ? s.payDays : 30;
+      return addDays(s.settleDate, days);
+    }
+
+    function dayDiff(fromStr, toStr) {
+      if (!fromStr || !toStr) return 0;
+      const a = fromStr.split('-').map(Number);
+      const b = toStr.split('-').map(Number);
+      const da = new Date(a[0], a[1] - 1, a[2]);
+      const db = new Date(b[0], b[1] - 1, b[2]);
+      return Math.floor((db - da) / 86400000);
+    }
+
+    function buildRow(s) {
+      const inv = invoiceOf(s.id);
+      const settleAmt = round2(s.amount);
+      const invAmt = inv ? round2(inv.amount != null ? inv.amount : settleAmt) : 0;
+      const paid = paidSum(s.id);
+      const remain = round2(Math.max(0, settleAmt - paid));
+      const invStatus = inv ? '已开票' : '待开票';
+      let payStatus = '待回款';
+      if (paid > 0 && paid + 0.001 < settleAmt) payStatus = '部分回款';
+      if (paid + 0.001 >= settleAmt && settleAmt > 0) payStatus = '已回款';
+      if (!inv && paid <= 0) payStatus = '待回款';
+      const dueDate = resolveDueDate(s);
+      const today = todayStr();
+      const overdueSkip = s.payType === '预付款';
+      const isOverdue = !overdueSkip && !!dueDate && remain > 0 && today > dueDate;
+      const overdueDays = isOverdue ? dayDiff(dueDate, today) : 0;
+      return {
+        settle: s,
+        inv: inv,
+        settleAmt: settleAmt,
+        invAmt: invAmt,
+        paid: paid,
+        remain: remain,
+        arTotal: remain,
+        uninvoiced: inv ? 0 : settleAmt,
+        invStatus: invStatus,
+        payStatus: payStatus,
+        dueDate: dueDate,
+        isOverdue: isOverdue,
+        overdueDays: overdueDays,
+        overdueSkip: overdueSkip,
+      };
+    }
+
+    function allRows() {
+      return settles.map(buildRow).sort(function (a, b) {
+        return String(b.settle.id).localeCompare(String(a.settle.id));
+      });
+    }
+
+    function fillCustomer() {
+      const set = {};
+      settles.forEach(function (s) { set[s.customer] = true; });
+      document.getElementById('fCustomer').innerHTML = '<option value="">全部客户</option>'
+        + Object.keys(set).sort().map(function (n) {
+          return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+        }).join('');
+    }
+
+    function filtered() {
+      const q = (document.getElementById('q').value || '').trim().toLowerCase();
+      const cust = document.getElementById('fCustomer').value;
+      const month = document.getElementById('fMonth').value;
+      const invSt = document.getElementById('fInv').value;
+      const paySt = document.getElementById('fPaySt').value;
+      const od = document.getElementById('fOverdue').value;
+      return allRows().filter(function (r) {
+        const s = r.settle;
+        if (cust && s.customer !== cust) return false;
+        if (month && s.month !== month) return false;
+        if (invSt && r.invStatus !== invSt) return false;
+        if (paySt && r.payStatus !== paySt) return false;
+        if (od === 'overdue' && !r.isOverdue) return false;
+        if (od === 'normal' && r.isOverdue) return false;
+        if (q) {
+          const blob = (s.id + s.customer + s.contractCode + (s.contractName || '')).toLowerCase();
+          if (blob.indexOf(q) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function overdueBadge(r) {
+      if (r.overdueSkip) return '<span class="text-xs text-slate-400">不考核</span>';
+      if (r.isOverdue) return '<span class="text-xs px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 whitespace-nowrap">超期 ' + r.overdueDays + ' 天</span>';
+      if (r.remain <= 0) return '<span class="text-xs text-slate-400">已结清</span>';
+      if (!r.dueDate) return '<span class="text-xs text-slate-400">—</span>';
+      return '<span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">未超期</span>';
+    }
+
+    function invBadge(st) {
+      if (st === '已开票') return '<span class="text-xs px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 whitespace-nowrap">已开票</span>';
+      return '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 whitespace-nowrap">待开票</span>';
+    }
+
+    function payBadge(st) {
+      if (st === '已回款') return '<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 whitespace-nowrap">已回款</span>';
+      if (st === '部分回款') return '<span class="text-xs px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 whitespace-nowrap">部分回款</span>';
+      return '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 whitespace-nowrap">待回款</span>';
+    }
 
     function render() {
-      const q = (document.getElementById('q').value || '').trim();
-      const m = document.getElementById('fMonth').value;
-      let rows = BMSSettleAR.getOrders();
-      if (m) rows = rows.filter(function (o) { return o.bizMonth === m; });
-      if (q) rows = rows.filter(function (o) {
-        return (o.customer + o.kind + o.orderNo + o.contractCode).indexOf(q) >= 0;
-      });
-      let s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0;
-      document.getElementById('tbody').innerHTML = rows.map(function (o) {
-        const d = BMSSettleAR.derive(o);
-        s1 += d.settleAmount;
-        s2 += o.invoiceStatus === '已开票' ? (Number(o.invoiceAmount) || 0) : 0;
-        s3 += Number(o.receiptAmount) || 0;
-        s4 += d.uninvoiced;
-        s5 += d.arTotal;
-        return '<tr class="border-t border-slate-100 hover:bg-slate-50">' +
-          '<td class="px-3 py-2 font-mono">' + o.orderNo + '</td>' +
-          '<td class="px-3 py-2">' + o.customer + '</td>' +
-          '<td class="px-3 py-2">' + o.cargo + '</td>' +
-          '<td class="px-3 py-2">' + o.kind + '</td>' +
-          '<td class="px-3 py-2">' + o.ieType + '</td>' +
-          '<td class="px-3 py-2 whitespace-nowrap">' + o.bizDate + '</td>' +
-          '<td class="px-3 py-2">' + o.bizMonth + '</td>' +
-          '<td class="px-3 py-2">' + o.payType + '</td>' +
-          '<td class="px-3 py-2 text-right">' + money(o.prepaidAmount) + '</td>' +
-          '<td class="px-3 py-2 text-right">' + money(o.settleTon) + '</td>' +
-          '<td class="px-3 py-2 text-right text-slate-500">' + money(o.autoAmount) + '</td>' +
-          '<td class="px-3 py-2 text-right font-medium">' + money(o.confirmAmount) + '</td>' +
-          '<td class="px-3 py-2">' + o.reconcileStatus + '</td>' +
-          '<td class="px-3 py-2 whitespace-nowrap">' + (o.reconcileDate || '—') + '</td>' +
-          '<td class="px-3 py-2 text-right">' + money(o.invoiceAmount) + '</td>' +
-          '<td class="px-3 py-2 whitespace-nowrap">' + (o.invoiceDate || '—') + '</td>' +
-          '<td class="px-3 py-2 text-right">' + money(o.receiptAmount) + '</td>' +
-          '<td class="px-3 py-2 whitespace-nowrap">' + (o.receiptDate || '—') + '</td>' +
-          '<td class="px-3 py-2">' + o.invoiceStatus + '</td>' +
-          '<td class="px-3 py-2 text-right">' + money(d.uninvoiced) + '</td>' +
-          '<td class="px-3 py-2 text-right">' + money(o.prepaidRefund) + '</td>' +
-          '<td class="px-3 py-2 text-right">' + money(d.arInvoiced) + '</td>' +
-          '<td class="px-3 py-2 text-right">' + money(d.arPending) + '</td>' +
-          '<td class="px-3 py-2 text-right font-medium">' + money(d.arTotal) + '</td>' +
-          '<td class="px-3 py-2">' + d.receiptStatus + '</td>' +
-          '<td class="px-3 py-2 max-w-[12rem] truncate" title="' + (o.remark || '') + '">' + (o.remark || '—') + '</td>' +
-          '</tr>';
-      }).join('') || '<tr><td colspan="26" class="px-4 py-10 text-center text-slate-400">无数据</td></tr>';
+      const rows = filtered();
+      let s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, s6 = 0;
+      const body = document.getElementById('tbody');
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="19" class="px-5 py-12 text-center text-slate-400">暂无已确认结算单。请先在作业结算中确认。</td></tr>';
+      } else {
+        body.innerHTML = rows.map(function (r) {
+          const s = r.settle;
+          s1 += r.settleAmt;
+          s2 += r.invStatus === '已开票' ? r.invAmt : 0;
+          s3 += r.paid;
+          s4 += r.uninvoiced;
+          s5 += r.arTotal;
+          if (r.isOverdue) s6 += r.remain;
+          return '<tr class="border-t row-hover align-top">'
+            + '<td class="px-4 py-3 whitespace-nowrap font-mono text-xs">' + esc(s.id) + '</td>'
+            + '<td class="px-3 py-3"><div class="leading-snug break-words">' + esc(s.customer) + '</div></td>'
+            + '<td class="px-3 py-3">'
+            +   '<div class="font-mono text-xs leading-snug break-all">' + esc(s.contractCode) + '</div>'
+            +   '<div class="mt-0.5 text-xs text-slate-500 leading-snug break-words">' + esc(s.contractName || '') + '</div>'
+            + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc(s.month || '—') + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc(s.settleDate || '—') + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc(s.payType || '—') + (s.payType === '月结' && s.payDays != null ? (' · ' + s.payDays + '天') : '') + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + (r.overdueSkip ? '不考核' : esc(r.dueDate || '—')) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + overdueBadge(r) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + money(s.prepaid || 0) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + ton(s.confirmTon) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums font-medium">' + money(r.settleAmt) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + invBadge(r.invStatus) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + (r.inv ? money(r.invAmt) : '—') + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + (r.inv && r.inv.invoiceDate ? esc(r.inv.invoiceDate) : '—') + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap font-mono text-xs">' + (r.inv && r.inv.invoiceNo ? esc(r.inv.invoiceNo) : '—') + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + money(r.paid) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums ' + (r.remain > 0 ? 'text-rose-700' : '') + '">' + money(r.remain) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + payBadge(r.payStatus) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums font-medium text-rose-700">' + money(r.arTotal) + '</td>'
+            + '</tr>';
+        }).join('');
+      }
       document.getElementById('s1').textContent = money(s1);
       document.getElementById('s2').textContent = money(s2);
       document.getElementById('s3').textContent = money(s3);
       document.getElementById('s4').textContent = money(s4);
       document.getElementById('s5').textContent = money(s5);
+      document.getElementById('s6').textContent = money(s6);
+      document.getElementById('listCount').textContent = String(rows.length);
     }
+
+    fillCustomer();
     render();
   </script>
 </body>

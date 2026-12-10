@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>作业结算 · 经营管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
+    .row-hover:hover { background:#f8fafc; }
+    .row-hover:hover td.col-sticky-ops { background:#f8fafc; }
+    .col-sticky-ops {
+      position: sticky; right: 0; z-index: 2; background: #fff;
+      box-shadow: -6px 0 10px -8px rgba(15, 23, 42, 0.25);
+    }
+    thead .col-sticky-ops { z-index: 3; background: #f8fafc; }
+    .ss-combo { position: relative; min-width: 12rem; }
+    .ss-combo.is-disabled { opacity: 0.55; pointer-events: none; }
+    .ss-trigger {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; text-align: left;
+    }
+    .ss-trigger:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 2px rgba(15,118,110,0.12); }
+    .ss-trigger .ss-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #0f172a; }
+    .ss-trigger .ss-label.is-placeholder { color: #94a3b8; }
+    .ss-panel {
+      position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 4px);
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem;
+      box-shadow: 0 12px 28px rgba(15,23,42,0.12); overflow: hidden;
+    }
+    .ss-panel.hidden { display: none; }
+    .ss-search { width: 100%; border: 0; border-bottom: 1px solid #e2e8f0; padding: 0.55rem 0.75rem; font-size: 0.8125rem; outline: none; }
+    .ss-list { max-height: 14rem; overflow-y: auto; padding: 0.25rem; }
+    .ss-opt { display: block; width: 100%; text-align: left; padding: 0.45rem 0.65rem; border-radius: 0.5rem; font-size: 0.8125rem; color: #334155; }
+    .ss-opt:hover, .ss-opt.is-active { background: #f0fdfa; color: #0f766e; }
+    .ss-empty { padding: 0.75rem; font-size: 0.75rem; color: #94a3b8; text-align: center; }
+  </style>
+</head>
+<body class="bg-slate-50" data-page="work-settle" data-title="作业结算">
+  <div id="app-root"></div>
+  <div id="page-main">
+    <p class="text-xs text-slate-500 mb-4">按客户、合同、结算月归集<a href="生产作业_月作业量_page.html" class="text-teal-700">月作业量</a>生成结算单；同一月作业量可分入多张结算单。确认后可至<a href="合同收款_结算开票_page.html" class="text-teal-700">结算开票</a>。结算金额按合同计费规则（演示：基准单价 + 可选阶梯）计算。</p>
+
+    <div class="flex flex-wrap gap-3 justify-between mb-4">
+      <div class="flex flex-wrap gap-2 items-end">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">起始月</label>
+          <input id="fMonthFrom" type="month" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">结束月</label>
+          <input id="fMonthTo" type="month" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">客户</label>
+          <div id="fCustomerCombo" class="ss-combo w-52"></div>
+          <input type="hidden" id="fCustomer" value="" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">合同</label>
+          <div id="fContractCombo" class="ss-combo w-60"></div>
+          <input type="hidden" id="fContract" value="" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">付款方式</label>
+          <select id="fPay" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm">
+            <option value="">全部付款方式</option>
+            <option>月结</option>
+            <option>预付款</option>
+          </select>
+        </div>
+        <div class="min-w-[14rem] flex-1">
+          <label class="block text-[11px] text-slate-400 mb-1">关键字</label>
+          <input id="fKeyword" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="结算单号 / 客户 / 合同" />
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 items-end">
+        <button type="button" onclick="doSearch()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">查询</button>
+        <button type="button" onclick="doReset()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">重置</button>
+        <button type="button" onclick="openCreate()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5"><i class="fa-solid fa-plus"></i>新增</button>
+        <button type="button" onclick="resetDemo()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">恢复演示</button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
+      <div class="px-4 sm:px-5 border-b border-slate-100 flex flex-wrap gap-1">
+        <button type="button" data-tab="" class="ws-tab px-4 py-3 text-sm border-b-2 border-teal-700 text-teal-800 font-medium" onclick="switchStatusTab('')">全部 <span id="tabCntAll" class="text-[11px] text-slate-400 font-normal">0</span></button>
+        <button type="button" data-tab="待确认" class="ws-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700" onclick="switchStatusTab('待确认')">待确认 <span id="tabCntWait" class="text-[11px] text-slate-400 font-normal">0</span></button>
+        <button type="button" data-tab="已确认" class="ws-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700" onclick="switchStatusTab('已确认')">已确认 <span id="tabCntDone" class="text-[11px] text-slate-400 font-normal">0</span></button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[1180px]">
+          <thead class="bg-slate-50 text-slate-500">
+            <tr>
+              <th class="px-4 py-3 text-left whitespace-nowrap">结算单号</th>
+              <th class="px-3 py-3 text-left min-w-[11rem]">客户 / 合同</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">结算月</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">结算日期</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">付款方式</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">应付日</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">确认结算总量</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">结算金额</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">状态</th>
+              <th class="px-4 py-3 text-left whitespace-nowrap col-sticky-ops">操作</th>
+            </tr>
+          </thead>
+          <tbody id="listBody"></tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3 border-t text-sm text-slate-500">共 <span id="listCount">0</span> 条</div>
+    </div>
+
+    <!-- 新增 / 详情 -->
+    <div id="modal-form" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="closeForm()"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-start gap-3">
+          <div>
+            <h3 class="text-lg font-semibold" id="formTitle">新增作业结算</h3>
+            <p class="text-xs text-slate-400 mt-0.5" id="formSub">选择客户、合同与结算月后勾选月作业量</p>
+          </div>
+          <button type="button" onclick="closeForm()"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5" id="formBody">
+          <!-- 基本选择 -->
+          <section class="space-y-3">
+            <p class="text-sm font-medium text-slate-800">1. 客户 / 合同 / 结算月 / 结算日期</p>
+            <div class="space-y-3">
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">客户 <span class="text-red-500">*</span></label>
+                  <select id="cCustomer" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onCustomerChange()"></select>
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">合同 <span class="text-red-500">*</span></label>
+                  <select id="cContract" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onContractChange()"></select>
+                  <p id="cContractFull" class="mt-1.5 text-xs text-slate-500 leading-relaxed break-words min-h-[1.25rem]">—</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">结算月份 <span class="text-red-500">*</span></label>
+                  <input id="cMonth" type="month" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onMonthChange()" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">结算日期 <span class="text-red-500">*</span></label>
+                  <input id="cSettleDate" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onSettleDateChange()" />
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-3 text-xs text-slate-500">
+              <span>付款方式：<strong id="cPayType" class="text-slate-800">—</strong></span>
+              <span>账期：<strong id="cPayDays" class="text-slate-800">—</strong></span>
+              <span>计费示意：<strong id="cBillHint" class="text-slate-800">—</strong></span>
+            </div>
+            <div id="prepaidWrap" class="hidden max-w-xs">
+              <label class="block text-xs text-slate-500 mb-1">预付金额（元） <span class="text-red-500">*</span></label>
+              <input id="cPrepaid" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="请输入预付金额" />
+            </div>
+          </section>
+
+          <!-- 作业量：弹窗选择 -->
+          <section class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm font-medium text-slate-800">2. 选择月作业量</p>
+              <button type="button" id="btnOpenVol" onclick="openVolPicker()" class="text-sm px-3.5 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-table-list"></i><span id="btnOpenVolLabel">弹窗选择</span>
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-400">点击「弹窗选择」勾选月作业量（按剩余可结吨）；同月可分多次结算。</p>
+            <div id="volSummary" class="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center text-sm text-slate-400">尚未选择月作业量</div>
+            <div id="cargoSplitBox" class="hidden rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <p class="text-xs font-medium text-slate-700">货种反查分摊（按勾选子集）</p>
+                <p class="text-[11px] text-slate-400">结算金额按子集货种吨数占比拆分 · 货类随货种带出</p>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs min-w-[520px]">
+                  <thead class="text-slate-500">
+                    <tr>
+                      <th class="px-2 py-1.5 text-left">货类</th>
+                      <th class="px-2 py-1.5 text-left">货种</th>
+                      <th class="px-2 py-1.5 text-left">进出口</th>
+                      <th class="px-2 py-1.5 text-right">吨数</th>
+                      <th class="px-2 py-1.5 text-right">占比</th>
+                      <th class="px-2 py-1.5 text-right">分摊金额（元）</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cargoSplitBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- 汇总 -->
+          <section class="space-y-3">
+            <p class="text-sm font-medium text-slate-800">3. 结算汇总</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">预估结算总量（吨）</label>
+                <input id="cEstTon" type="text" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50" readonly />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">确认结算总量（吨） <span class="text-red-500">*</span></label>
+                <input id="cConfirmTon" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" oninput="onConfirmTonChange()" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">结算金额（元） <span class="text-red-500">*</span></label>
+                <input id="cAmount" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" oninput="renderCargoSplit()" />
+                <p class="text-[11px] text-slate-400 mt-1" id="cAmountHint">按确认总量与合同计费自动计算，可手改；改确认总量将重算</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-500 mb-2">状态 <span class="text-red-500">*</span></label>
+                <div class="flex flex-wrap gap-4 text-sm">
+                  <label class="inline-flex items-center gap-2"><input type="radio" name="cStatus" value="待确认" checked onchange="refreshDueDateField()" />待确认</label>
+                  <label class="inline-flex items-center gap-2"><input type="radio" name="cStatus" value="已确认" onchange="refreshDueDateField()" />已确认</label>
+                </div>
+              </div>
+              <div id="dueDateWrap">
+                <label class="block text-xs text-slate-500 mb-1">应付日</label>
+                <input id="cDueDate" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="dueDateManual = true" />
+                <p class="text-[11px] text-slate-400 mt-1" id="cDueHint">月结且已确认时：结算确认日（结算日期）+ 账期天数；可手改</p>
+              </div>
+            </div>
+          </section>
+        </div>
+        <div class="shrink-0 px-6 py-4 border-t flex flex-wrap justify-end gap-2" id="formFooter">
+          <button type="button" onclick="closeForm()" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
+          <button type="button" id="btnSave" onclick="saveForm()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 月作业量选择弹窗 -->
+    <div id="modal-vol" data-modal class="fixed inset-0 z-[60] hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="closeVolPicker(false)"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="shrink-0 px-5 py-4 border-b flex justify-between items-start gap-3">
+          <div>
+            <h3 class="text-base font-semibold text-slate-900">选择月作业量</h3>
+            <p class="text-xs text-slate-400 mt-0.5">默认按客户、合同、月份过滤；仅展示剩余可结 &gt; 0 的记录</p>
+          </div>
+          <button type="button" onclick="closeVolPicker(false)"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+        </div>
+        <div class="shrink-0 px-5 py-3 border-b flex flex-wrap gap-2 items-center">
+          <select id="vCustomer" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="onVolCustomerChange()"></select>
+          <select id="vContract" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="renderVolTable()"></select>
+          <input id="vMonth" type="month" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="renderVolTable()" />
+          <button type="button" onclick="syncVolFilterFromHeader()" class="text-xs px-3 py-2 rounded-lg border border-slate-200 text-slate-600">同步表头条件</button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-5 py-3">
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm min-w-[760px]">
+                <thead class="bg-slate-50 text-slate-500">
+                  <tr>
+                    <th class="px-3 py-2.5 text-left whitespace-nowrap w-10"><input type="checkbox" id="vCheckAll" onchange="toggleAllVol(this.checked)" /></th>
+                    <th class="px-3 py-2.5 text-left whitespace-nowrap">月份</th>
+                    <th class="px-3 py-2.5 text-left whitespace-nowrap">进出口</th>
+                    <th class="px-3 py-2.5 text-left whitespace-nowrap">货类</th>
+                    <th class="px-3 py-2.5 text-left whitespace-nowrap">货种</th>
+                    <th class="px-3 py-2.5 text-left whitespace-nowrap">作业过程</th>
+                    <th class="px-3 py-2.5 text-right whitespace-nowrap">作业吨数</th>
+                    <th class="px-3 py-2.5 text-right whitespace-nowrap">剩余可结</th>
+                  </tr>
+                </thead>
+                <tbody id="volBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="shrink-0 px-5 py-4 border-t flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-slate-500">已勾选 <span id="volDraftCount">0</span> 行 · 合计 <span id="volDraftTon">0</span> 吨</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeVolPicker(false)" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
+            <button type="button" onclick="closeVolPicker(true)" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">确定</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="../assets/common.js"></script>
+  <script>
+    const STORAGE_KEY = 'bms_v5_work_settle';
+
+    /** 合同：含付款方式与计费（演示） */
+    const CONTRACTS = [
+      { code: 'DSLY-2026-SC-001', name: '民本钙业装卸服务合同', customer: '湖北民本钙业有限公司', payType: '月结', payDays: 30, dueStart: '结算确认日', unitPrice: 12.5, tiers: [{ min: 0, max: 1000, adjust: 0 }, { min: 1000, max: null, adjust: -1 }] },
+      { code: 'DSLY-2026-SC-002', name: '新祥云预付装卸合同', customer: '湖北新祥云新材料科技有限公司', payType: '预付款', payDays: 0, dueStart: '结算确认日', unitPrice: 11.8, tiers: [] },
+      { code: 'HT-2026-0012', name: '长江供应链件杂合同', customer: '武汉长江供应链有限公司', payType: '月结', payDays: 45, dueStart: '结算确认日', unitPrice: 15, tiers: [] },
+      { code: 'HT-2026-0076', name: '港华散货长期合同', customer: '荆州港华贸易有限公司', payType: '月结', payDays: 30, dueStart: '结算确认日', unitPrice: 9.5, tiers: [{ min: 0, max: 5000, adjust: 0 }, { min: 5000, max: null, adjust: -0.8 }] },
+      { code: 'DSLY-2026-SC-003', name: '兴港物流月结合同', customer: '宜昌兴港物流有限公司', payType: '月结', payDays: 30, dueStart: '结算确认日', unitPrice: 13, tiers: [] },
+      { code: 'HT-2026-0008', name: '黄冈港务批量合同', customer: '黄冈港务集团有限公司', payType: '预付款', payDays: 0, dueStart: '结算确认日', unitPrice: 10.2, tiers: [] },
+      { code: 'HT-2026-0015', name: '九江港口粮食合同', customer: '九江港口物流有限公司', payType: '月结', payDays: 15, dueStart: '结算确认日', unitPrice: 8.6, tiers: [] },
+      { code: 'DSLY-2026-SC-004', name: '襄阳航运件杂合同', customer: '襄阳汉江航运有限公司', payType: '月结', payDays: 30, dueStart: '结算确认日', unitPrice: 14, tiers: [] },
+      { code: 'DSLY-2026-SC-005', name: '咸宁港航预付合同', customer: '咸宁港航发展有限公司', payType: '预付款', payDays: 0, dueStart: '结算确认日', unitPrice: 12, tiers: [] },
+      { code: 'HT-2026-OY-01', name: '远洋集装箱合同', customer: '远洋航运有限公司', payType: '月结', payDays: 45, dueStart: '结算确认日', unitPrice: 18, tiers: [] },
+      { code: 'HT-2026-XY-01', name: '信阳淮河月结合同', customer: '信阳淮河港务有限公司', payType: '月结', payDays: 30, dueStart: '结算确认日', unitPrice: 9.8, tiers: [] },
+    ];
+
+    /** 与月作业量页同口径 */
+    const MONTHLY_VOL_KEY = 'bms_v5_monthly_volume_v1';
+    const BATCH_SETTLE_KEY = 'bms_v5_batch_settle_from_mv';
+    const MV_RETURN_URL = '生产作业_月作业量_page.html';
+    let batchFromMv = false;
+    const MONTHLY_VOL_SEED = [
+      { id: 'MV-202612-01', month: '2026-12', customer: '湖北民本钙业有限公司', owner: '湖北民本钙业有限公司', contract: 'DSLY-2026-SC-001', cargoClass: '件杂货', cargo: '氧化钙', ieType: '出口', actualTon: 1000.5 },
+      { id: 'MV-202612-02', month: '2026-12', customer: '湖北民本钙业有限公司', owner: '湖北民本钙业有限公司', contract: 'DSLY-2026-SC-001', cargoClass: '件杂货', cargo: '化肥', ieType: '出口', actualTon: 432.8 },
+      { id: 'MV-202612-03', month: '2026-12', customer: '湖北新祥云新材料科技有限公司', owner: '湖北新祥云新材料科技有限公司', contract: 'DSLY-2026-SC-002', cargoClass: '件杂货', cargo: '化肥', ieType: '出口', actualTon: 765.6 },
+      { id: 'MV-202612-04', month: '2026-12', customer: '武汉长江供应链有限公司', owner: '武汉长江供应链有限公司', contract: 'HT-2026-0012', cargoClass: '件杂货', cargo: '钢材', ieType: '出口', actualTon: 2100 },
+      { id: 'MV-202612-05', month: '2026-12', customer: '荆州港华贸易有限公司', owner: '荆州港华贸易有限公司', contract: 'HT-2026-0076', cargoClass: '散货', cargo: '煤炭', ieType: '进口', actualTon: 5000 },
+      { id: 'MV-202612-06', month: '2026-12', customer: '荆州港华贸易有限公司', owner: '荆州港华贸易有限公司', contract: 'HT-2026-0076', cargoClass: '散货', cargo: '煤炭', ieType: '进口', actualTon: 3400 },
+      { id: 'MV-202612-07', month: '2026-12', customer: '宜昌兴港物流有限公司', owner: '宜昌兴港物流有限公司', contract: 'DSLY-2026-SC-003', cargoClass: '件杂货', cargo: '氧化钙', ieType: '出口', actualTon: 980.2 },
+      { id: 'MV-202612-08', month: '2026-12', customer: '黄冈港务集团有限公司', owner: '黄冈港务集团有限公司', contract: 'HT-2026-0008', cargoClass: '散货', cargo: '铁矿', ieType: '进口', actualTon: 5600 },
+      { id: 'MV-202612-09', month: '2026-12', customer: '九江港口物流有限公司', owner: '九江港口物流有限公司', contract: 'HT-2026-0015', cargoClass: '散货', cargo: '粮食', ieType: '进口', actualTon: 3200 },
+      { id: 'MV-202612-10', month: '2026-11', customer: '襄阳汉江航运有限公司', owner: '襄阳汉江航运有限公司', contract: 'DSLY-2026-SC-004', cargoClass: '件杂货', cargo: '钢材', ieType: '出口', actualTon: 1560.4 },
+    ];
+
+    function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+
+    function loadMonthlyVol() {
+      try {
+        const raw = localStorage.getItem(MONTHLY_VOL_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) {
+            return parsed.map(function (r) {
+              return Object.assign({}, r, {
+                customer: r.customer || r.owner || '',
+                owner: r.owner || r.customer || '',
+                month: r.month || (r.settleDate ? String(r.settleDate).slice(0, 7) : ''),
+                ieType: (r.ieType === '出口' ? '出口' : '进口'),
+                actualTon: Number(r.actualTon) || 0,
+              });
+            });
+          }
+        }
+      } catch (e) { /* ignore */ }
+      return JSON.parse(JSON.stringify(MONTHLY_VOL_SEED));
+    }
+
+    let MONTHLY_VOL = loadMonthlyVol();
+
+    function occupiedTonMap(excludeOrderId) {
+      const map = {};
+      orders.forEach(function (o) {
+        if (excludeOrderId && o.id === excludeOrderId) return;
+        const alloc = o.volAllocs || {};
+        (o.volIds || []).forEach(function (vid) {
+          const t = alloc[vid] != null ? Number(alloc[vid]) || 0 : (function () {
+            const row = MONTHLY_VOL.find(function (r) { return r.id === vid; });
+            return row ? Number(row.actualTon) || 0 : 0;
+          })();
+          map[vid] = round2((map[vid] || 0) + t);
+        });
+        Object.keys(alloc).forEach(function (vid) {
+          if ((o.volIds || []).indexOf(vid) >= 0) return;
+          map[vid] = round2((map[vid] || 0) + (Number(alloc[vid]) || 0));
+        });
+      });
+      return map;
+    }
+
+    function remainTonOf(row, excludeOrderId) {
+      const used = occupiedTonMap(excludeOrderId)[row.id] || 0;
+      return round2(Math.max(0, (Number(row.actualTon) || 0) - used));
+    }
+
+    const SEED_ORDERS = [
+      {
+        id: 'WS-202612-001', customer: '湖北民本钙业有限公司', contractCode: 'DSLY-2026-SC-001', contractName: '民本钙业装卸服务合同',
+        month: '2026-12', settleDate: '2026-12-09', payType: '月结', payDays: 30, prepaid: 0, estTon: 1433.3, confirmTon: 1433.3, amount: 17199.6,
+        status: '待确认', dueDate: '', volIds: ['MV-202612-01', 'MV-202612-02'],
+        volAllocs: { 'MV-202612-01': 1000.5, 'MV-202612-02': 432.8 }, createdAt: '2026-12-08',
+      },
+      {
+        id: 'WS-202612-002', customer: '荆州港华贸易有限公司', contractCode: 'HT-2026-0076', contractName: '港华散货长期合同',
+        month: '2026-12', settleDate: '2026-12-08', payType: '月结', payDays: 30, prepaid: 0, estTon: 5000, confirmTon: 5000, amount: 47500,
+        status: '已确认', dueDate: '2027-01-07', volIds: ['MV-202612-05'],
+        volAllocs: { 'MV-202612-05': 5000 }, createdAt: '2026-12-08',
+      },
+    ];
+
+    let orders = loadOrders();
+    let formMode = 'create'; // create | view
+    let selectedVolIds = {};
+    let draftVolIds = {};
+    let statusTab = ''; // '' | 待确认 | 已确认
+    let dueDateManual = false;
+
+    function addDays(dateStr, days) {
+      if (!dateStr) return '';
+      const parts = String(dateStr).split('-').map(Number);
+      if (parts.length < 3 || parts.some(function (n) { return isNaN(n); })) return '';
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      d.setDate(d.getDate() + (Number(days) || 0));
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function calcDueDate(payType, settleDate, payDays, status) {
+      if (payType === '预付款') return '';
+      if (status !== '已确认') return '';
+      if (!settleDate) return '';
+      return addDays(settleDate, payDays != null ? payDays : 30);
+    }
+
+    function ensureOrderDue(o) {
+      if (!o) return o;
+      const ct = findContract(o.contractCode);
+      if (o.payDays == null) o.payDays = ct ? (ct.payDays != null ? ct.payDays : (o.payType === '预付款' ? 0 : 30)) : (o.payType === '预付款' ? 0 : 30);
+      if (o.payType === '预付款') {
+        o.dueDate = '';
+      } else if (o.status === '已确认' && !o.dueDate) {
+        o.dueDate = calcDueDate(o.payType, o.settleDate, o.payDays, o.status);
+      } else if (o.status !== '已确认') {
+        o.dueDate = o.dueDate || '';
+      }
+      return o;
+    }
+
+    function loadOrders() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.map(ensureOrderDue);
+          }
+        }
+      } catch (e) { /* ignore */ }
+      return JSON.parse(JSON.stringify(SEED_ORDERS)).map(ensureOrderDue);
+    }
+
+    function saveOrders() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(orders)); } catch (e) { /* ignore */ }
+    }
+
+    function resetDemo() {
+      orders = JSON.parse(JSON.stringify(SEED_ORDERS));
+      saveOrders();
+      renderList();
+      BMS.toast('已恢复演示数据');
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function todayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function money(n) {
+      return Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function ton(n) {
+      return Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function customers() {
+      const set = {};
+      CONTRACTS.forEach(function (c) { set[c.customer] = true; });
+      return Object.keys(set).sort();
+    }
+
+    function contractsOf(customer) {
+      return CONTRACTS.filter(function (c) { return !customer || c.customer === customer; });
+    }
+
+    function findContract(code) {
+      return CONTRACTS.find(function (c) { return c.code === code; });
+    }
+
+    /** 分段累进示意：确认量按档位拆分后 × (基准+增减) */
+    function calcAmountByRule(contract, confirmTon) {
+      const qty = Number(confirmTon) || 0;
+      if (!contract || qty <= 0) return 0;
+      const base = Number(contract.unitPrice) || 0;
+      const tiers = (contract.tiers || []).slice().sort(function (a, b) { return (a.min || 0) - (b.min || 0); });
+      if (!tiers.length) return Math.round(qty * base * 100) / 100;
+      let remain = qty;
+      let prev = 0;
+      let sum = 0;
+      for (let i = 0; i < tiers.length; i += 1) {
+        const t = tiers[i];
+        const lo = t.min != null ? Number(t.min) : prev;
+        const hi = t.max == null ? null : Number(t.max);
+        const span = hi == null ? remain : Math.max(0, Math.min(remain, hi - lo));
+        if (qty <= lo) break;
+        const use = hi == null ? remain : Math.max(0, Math.min(qty, hi) - lo);
+        if (use > 0) sum += use * (base + (Number(t.adjust) || 0));
+        remain = qty - (hi == null ? qty : Math.min(qty, hi));
+        if (remain <= 0) break;
+        prev = hi == null ? qty : hi;
+      }
+      if (sum <= 0) sum = qty * base;
+      return Math.round(sum * 100) / 100;
+    }
+
+    function billHint(contract) {
+      if (!contract) return '—';
+      if ((contract.tiers || []).length) {
+        return '基准 ' + contract.unitPrice + ' 元/吨 · 分段累进 ' + contract.tiers.length + ' 档';
+      }
+      return '基准 ' + contract.unitPrice + ' 元/吨 · 一口价';
+    }
+
+    function fillCustomerSelect(sel, withAll) {
+      const list = customers();
+      sel.innerHTML = (withAll ? '<option value="">全部客户</option>' : '<option value="">请选择客户</option>')
+        + list.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+    }
+
+    function fillContractSelect(sel, customer, withAll) {
+      const list = contractsOf(customer);
+      sel.innerHTML = (withAll ? '<option value="">全部合同</option>' : '<option value="">请选择合同</option>')
+        + list.map(function (c) {
+          return '<option value="' + esc(c.code) + '">' + esc(c.code) + ' · ' + esc(c.name) + '</option>';
+        }).join('');
+    }
+
+    function createSearchSelect(cfg) {
+      const root = cfg.root;
+      const hidden = cfg.hidden;
+      let placeholder = cfg.placeholder || '请选择';
+      let options = [];
+      let open = false;
+      let q = '';
+      let disabled = !!cfg.disabled;
+
+      root.innerHTML = ''
+        + '<button type="button" class="ss-trigger" aria-expanded="false">'
+        + '<span class="ss-label is-placeholder">' + esc(placeholder) + '</span>'
+        + '<i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>'
+        + '</button>'
+        + '<div class="ss-panel hidden">'
+        + '<input type="text" class="ss-search" placeholder="输入关键字搜索" />'
+        + '<div class="ss-list"></div>'
+        + '</div>';
+
+      const trigger = root.querySelector('.ss-trigger');
+      const labelEl = root.querySelector('.ss-label');
+      const panel = root.querySelector('.ss-panel');
+      const search = root.querySelector('.ss-search');
+      const list = root.querySelector('.ss-list');
+
+      function syncDisabled() {
+        root.classList.toggle('is-disabled', disabled);
+        trigger.disabled = disabled;
+      }
+      function setLabel(text, isPlaceholder) {
+        labelEl.textContent = text || placeholder;
+        labelEl.classList.toggle('is-placeholder', !!isPlaceholder || !text);
+      }
+      function close() {
+        open = false;
+        panel.classList.add('hidden');
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+      function renderOpts() {
+        const qq = q.trim().toLowerCase();
+        const rows = options.filter(function (o) {
+          if (!qq) return true;
+          return String(o.search || o.label || o.value).toLowerCase().indexOf(qq) >= 0;
+        });
+        if (!rows.length) {
+          list.innerHTML = '<div class="ss-empty">无匹配选项</div>';
+          return;
+        }
+        const cur = hidden.value;
+        list.innerHTML = rows.map(function (o) {
+          const active = o.value === cur ? ' is-active' : '';
+          return '<button type="button" class="ss-opt' + active + '" data-value="' + esc(o.value) + '">' + esc(o.label) + '</button>';
+        }).join('');
+        list.querySelectorAll('.ss-opt').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const val = btn.getAttribute('data-value') || '';
+            const hit = options.find(function (o) { return o.value === val; });
+            hidden.value = val;
+            setLabel(hit ? hit.label : placeholder, !val);
+            close();
+            if (typeof cfg.onChange === 'function') cfg.onChange(val, hit || null);
+          });
+        });
+      }
+      function openPanel() {
+        if (disabled) return;
+        open = true;
+        q = '';
+        search.value = '';
+        panel.classList.remove('hidden');
+        trigger.setAttribute('aria-expanded', 'true');
+        renderOpts();
+        setTimeout(function () { search.focus(); }, 0);
+      }
+      trigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (open) close();
+        else openPanel();
+      });
+      search.addEventListener('input', function () { q = search.value || ''; renderOpts(); });
+      search.addEventListener('click', function (e) { e.stopPropagation(); });
+      panel.addEventListener('click', function (e) { e.stopPropagation(); });
+      if (!window.__bmsSsComboCloseBound) {
+        window.__bmsSsComboCloseBound = true;
+        document.addEventListener('click', function () {
+          document.querySelectorAll('.ss-panel').forEach(function (p) { p.classList.add('hidden'); });
+          document.querySelectorAll('.ss-trigger').forEach(function (t) { t.setAttribute('aria-expanded', 'false'); });
+        });
+      }
+      syncDisabled();
+      setLabel(placeholder, true);
+      return {
+        setOptions: function (listOpts) {
+          options = Array.isArray(listOpts) ? listOpts.slice() : [];
+          const cur = hidden.value;
+          const hit = options.find(function (o) { return o.value === cur; });
+          if (cur && !hit) {
+            hidden.value = '';
+            setLabel(placeholder, true);
+          } else if (hit) setLabel(hit.label, false);
+          if (open) renderOpts();
+        },
+        clear: function () { hidden.value = ''; setLabel(placeholder, true); },
+        setDisabled: function (on) { disabled = !!on; syncDisabled(); if (disabled) close(); },
+        setPlaceholder: function (text) { placeholder = text || '请选择'; if (!hidden.value) setLabel(placeholder, true); },
+        refresh: function () { if (typeof cfg.getOptions === 'function') this.setOptions(cfg.getOptions()); },
+      };
+    }
+
+    let filterCustomerCombo = null;
+    let filterContractCombo = null;
+
+    function filterCustomerOptions() {
+      return [{ value: '', label: '全部客户', search: '全部客户' }].concat(
+        customers().map(function (n) { return { value: n, label: n, search: n }; })
+      );
+    }
+
+    function filterContractOptions() {
+      const cust = document.getElementById('fCustomer').value;
+      if (!cust) return [];
+      return [{ value: '', label: '全部合同', search: '全部合同' }].concat(
+        contractsOf(cust).map(function (c) {
+          const label = c.code + ' · ' + c.name;
+          return { value: c.code, label: label, search: label };
+        })
+      );
+    }
+
+    function initListFilters() {
+      filterCustomerCombo = createSearchSelect({
+        root: document.getElementById('fCustomerCombo'),
+        hidden: document.getElementById('fCustomer'),
+        placeholder: '全部客户',
+        getOptions: filterCustomerOptions,
+        onChange: function (val) {
+          filterContractCombo.clear();
+          filterContractCombo.setDisabled(!val);
+          filterContractCombo.setPlaceholder(val ? '全部合同' : '请先选客户');
+          filterContractCombo.refresh();
+        },
+      });
+      filterContractCombo = createSearchSelect({
+        root: document.getElementById('fContractCombo'),
+        hidden: document.getElementById('fContract'),
+        placeholder: '请先选客户',
+        getOptions: filterContractOptions,
+        disabled: true,
+      });
+      filterCustomerCombo.refresh();
+      filterContractCombo.refresh();
+      filterContractCombo.setDisabled(true);
+      document.getElementById('fKeyword').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') doSearch();
+      });
+    }
+
+    function doSearch() {
+      const monthFrom = document.getElementById('fMonthFrom').value;
+      const monthTo = document.getElementById('fMonthTo').value;
+      if (monthFrom && monthTo && monthFrom > monthTo) {
+        BMS.toast('起始月不能晚于结束月', 'warn');
+        return;
+      }
+      renderList();
+    }
+
+    function doReset() {
+      document.getElementById('fMonthFrom').value = '';
+      document.getElementById('fMonthTo').value = '';
+      document.getElementById('fPay').value = '';
+      document.getElementById('fKeyword').value = '';
+      if (filterCustomerCombo) filterCustomerCombo.clear();
+      if (filterContractCombo) {
+        filterContractCombo.clear();
+        filterContractCombo.setPlaceholder('请先选客户');
+        filterContractCombo.setDisabled(true);
+        filterContractCombo.refresh();
+      }
+      renderList();
+    }
+
+    function baseFilteredOrders() {
+      const cust = document.getElementById('fCustomer').value;
+      const contract = document.getElementById('fContract').value;
+      const monthFrom = document.getElementById('fMonthFrom').value;
+      const monthTo = document.getElementById('fMonthTo').value;
+      const pay = document.getElementById('fPay').value;
+      const keyword = (document.getElementById('fKeyword').value || '').trim().toLowerCase();
+      return orders.filter(function (o) {
+        if (cust && o.customer !== cust) return false;
+        if (contract && o.contractCode !== contract) return false;
+        if (monthFrom && String(o.month || '') < monthFrom) return false;
+        if (monthTo && String(o.month || '') > monthTo) return false;
+        if (pay && o.payType !== pay) return false;
+        if (keyword) {
+          const blob = [o.id, o.customer, o.contractCode, o.contractName, o.payType, o.status].join(' ').toLowerCase();
+          if (blob.indexOf(keyword) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function filteredOrders() {
+      return baseFilteredOrders().filter(function (o) {
+        if (statusTab && o.status !== statusTab) return false;
+        return true;
+      }).slice().sort(function (a, b) {
+        return String(b.id).localeCompare(String(a.id));
+      });
+    }
+
+    function switchStatusTab(tab) {
+      statusTab = tab || '';
+      document.querySelectorAll('.ws-tab').forEach(function (btn) {
+        const on = (btn.getAttribute('data-tab') || '') === statusTab;
+        btn.className = on
+          ? 'ws-tab px-4 py-3 text-sm border-b-2 border-teal-700 text-teal-800 font-medium'
+          : 'ws-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700';
+      });
+      renderList();
+    }
+
+    function updateTabCounts() {
+      const base = baseFilteredOrders();
+      const all = base.length;
+      const wait = base.filter(function (o) { return o.status === '待确认'; }).length;
+      const done = base.filter(function (o) { return o.status === '已确认'; }).length;
+      document.getElementById('tabCntAll').textContent = String(all);
+      document.getElementById('tabCntWait').textContent = String(wait);
+      document.getElementById('tabCntDone').textContent = String(done);
+    }
+
+    function statusBadge(st) {
+      if (st === '已确认') return '<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 whitespace-nowrap">已确认</span>';
+      return '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 whitespace-nowrap">待确认</span>';
+    }
+
+    function renderList() {
+      const rows = filteredOrders();
+      const body = document.getElementById('listBody');
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="10" class="px-5 py-12 text-center text-slate-400">暂无作业结算单，请点击「新增」</td></tr>';
+      } else {
+        body.innerHTML = rows.map(function (o) {
+          const dueLabel = o.payType === '预付款' ? '不考核' : (o.dueDate || '—');
+          return '<tr class="border-t row-hover align-top">'
+            + '<td class="px-4 py-3 whitespace-nowrap font-mono text-xs">' + esc(o.id) + '</td>'
+            + '<td class="px-3 py-3">'
+            +   '<div class="text-slate-800 leading-snug break-words">' + esc(o.customer) + '</div>'
+            +   '<div class="mt-1 font-mono text-xs text-slate-500 leading-snug break-all">' + esc(o.contractCode) + '</div>'
+            +   '<div class="mt-0.5 text-xs text-slate-500 leading-snug break-words">' + esc(o.contractName || '') + '</div>'
+            + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc(o.month) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc(o.settleDate || '—') + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc(o.payType) + (o.payType === '月结' && o.payDays != null ? (' · ' + o.payDays + '天') : '') + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc(dueLabel) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + ton(o.confirmTon) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + money(o.amount) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + statusBadge(o.status) + '</td>'
+            + '<td class="px-4 py-3 whitespace-nowrap col-sticky-ops"><button type="button" class="text-teal-700 hover:underline" onclick="openDetail(\'' + esc(o.id) + '\')">详情</button></td>'
+            + '</tr>';
+        }).join('');
+      }
+      document.getElementById('listCount').textContent = String(rows.length);
+      updateTabCounts();
+    }
+
+    function openCreate() {
+      formMode = 'create';
+      dueDateManual = false;
+      selectedVolIds = {};
+      draftVolIds = {};
+      document.getElementById('formTitle').textContent = '新增作业结算';
+      document.getElementById('formSub').textContent = '选择客户、合同与结算月后，弹窗勾选月作业量';
+      document.getElementById('formBody').querySelectorAll('input, select').forEach(function (el) {
+        if (el.type === 'radio') return;
+        el.disabled = false;
+      });
+      document.getElementById('btnSave').classList.remove('hidden');
+      document.getElementById('btnOpenVol').classList.remove('hidden');
+      document.getElementById('btnOpenVolLabel').textContent = '弹窗选择';
+      fillCustomerSelect(document.getElementById('cCustomer'), false);
+      fillContractSelect(document.getElementById('cContract'), '', false);
+      document.getElementById('cCustomer').value = '';
+      document.getElementById('cContract').value = '';
+      document.getElementById('cMonth').value = '2026-12';
+      document.getElementById('cSettleDate').value = todayStr();
+      document.getElementById('cPayType').textContent = '—';
+      document.getElementById('cPayDays').textContent = '—';
+      document.getElementById('cBillHint').textContent = '—';
+      document.getElementById('prepaidWrap').classList.add('hidden');
+      document.getElementById('cPrepaid').value = '';
+      document.getElementById('cEstTon').value = '';
+      document.getElementById('cConfirmTon').value = '';
+      document.getElementById('cAmount').value = '';
+      document.getElementById('cDueDate').value = '';
+      document.querySelector('input[name="cStatus"][value="待确认"]').checked = true;
+      syncContractFullLabel();
+      renderSelectedSummary();
+      refreshDueDateField();
+      BMS.openModal('modal-form');
+    }
+
+    function ensureCustomerOption(customer) {
+      if (!customer) return;
+      const sel = document.getElementById('cCustomer');
+      const hit = Array.from(sel.options).some(function (o) { return o.value === customer; });
+      if (!hit) {
+        const opt = document.createElement('option');
+        opt.value = customer;
+        opt.textContent = customer;
+        sel.appendChild(opt);
+      }
+    }
+
+    function ensureContractForBatch(customer, code) {
+      if (!code) return null;
+      let ct = findContract(code);
+      if (ct) {
+        if (customer && ct.customer !== customer) {
+          // 允许月作业量侧客户名与结算种子不一致时临时覆盖展示
+          ct = Object.assign({}, ct, { customer: customer || ct.customer });
+        }
+        return ct;
+      }
+      ct = {
+        code: code,
+        name: code,
+        customer: customer || '',
+        payType: '月结',
+        payDays: 30,
+        dueStart: '结算确认日',
+        unitPrice: 0,
+        tiers: [],
+      };
+      CONTRACTS.push(ct);
+      return ct;
+    }
+
+    function applyContractFields(ct) {
+      document.getElementById('cPayType').textContent = ct ? ct.payType : '—';
+      document.getElementById('cPayDays').textContent = !ct
+        ? '—'
+        : (ct.payType === '预付款'
+          ? '不参与超期'
+          : ((ct.payDays != null ? ct.payDays : 30) + ' 天 · 起算结算确认日'));
+      document.getElementById('cBillHint').textContent = billHint(ct);
+      document.getElementById('prepaidWrap').classList.toggle('hidden', !(ct && ct.payType === '预付款'));
+      if (!(ct && ct.payType === '预付款')) document.getElementById('cPrepaid').value = '';
+      syncContractFullLabel();
+      refreshDueDateField();
+    }
+
+    function openCreateFromBatch(payload) {
+      if (!payload || !payload.customer || !payload.contract || !Array.isArray(payload.volIds) || !payload.volIds.length) {
+        openCreate();
+        return;
+      }
+      openCreate();
+      ensureCustomerOption(payload.customer);
+      ensureContractForBatch(payload.customer, payload.contract);
+      document.getElementById('cCustomer').value = payload.customer;
+      fillContractSelect(document.getElementById('cContract'), payload.customer, false);
+      // 合同下拉可能因客户过滤不含该码，补一条
+      const cSel = document.getElementById('cContract');
+      if (!Array.from(cSel.options).some(function (o) { return o.value === payload.contract; })) {
+        const opt = document.createElement('option');
+        opt.value = payload.contract;
+        const ct0 = findContract(payload.contract);
+        opt.textContent = payload.contract + (ct0 ? (' · ' + ct0.name) : '');
+        cSel.appendChild(opt);
+      }
+      document.getElementById('cContract').value = payload.contract;
+      document.getElementById('cMonth').value = payload.month || '2026-12';
+      selectedVolIds = {};
+      payload.volIds.forEach(function (id) { selectedVolIds[id] = true; });
+      document.getElementById('formSub').textContent = '来自月作业量批量结算 · 已预选 ' + payload.volIds.length + ' 条';
+      applyContractFields(findContract(payload.contract));
+      renderSelectedSummary();
+      refreshSummaryFromSelection();
+      BMS.toast('已带入 ' + payload.volIds.length + ' 条月作业量');
+    }
+
+    function consumeBatchSettlePayload() {
+      let payload = null;
+      try {
+        const raw = localStorage.getItem(BATCH_SETTLE_KEY);
+        if (raw) payload = JSON.parse(raw);
+      } catch (e) { payload = null; }
+      try { localStorage.removeItem(BATCH_SETTLE_KEY); } catch (e) { /* ignore */ }
+      const fromQuery = /(?:\?|&)batch=1(?:&|$)/.test(location.search || '');
+      if (payload && payload.volIds && payload.volIds.length) {
+        batchFromMv = true;
+        openCreateFromBatch(payload);
+        return true;
+      }
+      if (fromQuery) {
+        BMS.toast('未找到批量结算勾选数据，请返回月作业量重试', 'warn');
+      }
+      return false;
+    }
+
+    function returnToMonthlyVolume(flash) {
+      if (!batchFromMv) return false;
+      batchFromMv = false;
+      if (flash) {
+        try { sessionStorage.setItem('bms_mv_flash', flash); } catch (e) { /* ignore */ }
+      }
+      location.href = MV_RETURN_URL;
+      return true;
+    }
+
+    function setFormReadonly(on) {
+      document.getElementById('formBody').querySelectorAll('input, select').forEach(function (el) {
+        el.disabled = on;
+      });
+      document.getElementById('btnSave').classList.toggle('hidden', on);
+      document.getElementById('btnOpenVol').classList.toggle('hidden', on);
+    }
+
+    function openDetail(id) {
+      const o = orders.find(function (x) { return x.id === id; });
+      if (!o) return;
+      formMode = 'view';
+      document.getElementById('formTitle').textContent = '作业结算详情';
+      document.getElementById('formSub').textContent = o.id;
+      fillCustomerSelect(document.getElementById('cCustomer'), false);
+      document.getElementById('cCustomer').value = o.customer;
+      fillContractSelect(document.getElementById('cContract'), o.customer, false);
+      document.getElementById('cContract').value = o.contractCode;
+      document.getElementById('cMonth').value = o.month;
+      document.getElementById('cSettleDate').value = o.settleDate || '';
+      const ct = findContract(o.contractCode);
+      document.getElementById('cPayType').textContent = o.payType;
+      document.getElementById('cPayDays').textContent = o.payType === '预付款'
+        ? '不参与超期'
+        : ((o.payDays != null ? o.payDays : (ct && ct.payDays != null ? ct.payDays : 30)) + ' 天 · 起算结算确认日');
+      document.getElementById('cBillHint').textContent = billHint(ct);
+      syncContractFullLabel();
+      document.getElementById('prepaidWrap').classList.toggle('hidden', o.payType !== '预付款');
+      document.getElementById('cPrepaid').value = o.prepaid != null ? o.prepaid : '';
+      selectedVolIds = {};
+      (o.volIds || []).forEach(function (vid) { selectedVolIds[vid] = true; });
+      document.getElementById('cEstTon').value = ton(o.estTon);
+      document.getElementById('cConfirmTon').value = o.confirmTon;
+      document.getElementById('cAmount').value = o.amount;
+      const st = document.querySelector('input[name="cStatus"][value="' + o.status + '"]');
+      if (st) st.checked = true;
+      document.getElementById('cDueDate').value = o.dueDate || '';
+      dueDateManual = true;
+      refreshDueDateField(true);
+      renderSelectedSummary();
+      setFormReadonly(true);
+      document.getElementById('btnOpenVol').classList.remove('hidden');
+      document.getElementById('btnOpenVolLabel').textContent = '查看已选作业量';
+      BMS.openModal('modal-form');
+    }
+
+    function closeForm() {
+      setFormReadonly(false);
+      BMS.closeModal('modal-vol');
+      BMS.closeModal('modal-form');
+      if (returnToMonthlyVolume()) return;
+    }
+
+    function openVolPicker() {
+      if (formMode === 'create') {
+        const cust = document.getElementById('cCustomer').value;
+        const code = document.getElementById('cContract').value;
+        const month = document.getElementById('cMonth').value;
+        if (!cust || !code || !month) {
+          BMS.toast('请先选择客户、合同与结算月份', 'warn');
+          return;
+        }
+      }
+      draftVolIds = Object.assign({}, selectedVolIds);
+      syncVolFilterFromHeader();
+      renderVolTable();
+      BMS.openModal('modal-vol');
+    }
+
+    function closeVolPicker(apply) {
+      if (apply && formMode === 'create') {
+        selectedVolIds = Object.assign({}, draftVolIds);
+        renderSelectedSummary();
+        refreshSummaryFromSelection();
+        BMS.toast('已选择 ' + Object.keys(selectedVolIds).length + ' 条作业量');
+      }
+      BMS.closeModal('modal-vol');
+    }
+
+    /** 按勾选子集货种反查：吨数占比分摊结算金额 */
+    function allocByCargo(vols, amount) {
+      const map = {};
+      let totalTon = 0;
+      (vols || []).forEach(function (r) {
+        const cargo = r.cargo || '未命名货种';
+        const cargoClass = r.cargoClass || '—';
+        const key = cargoClass + '|' + cargo;
+        if (!map[key]) {
+          map[key] = { cargoClass: cargoClass, cargo: cargo, ton: 0, ieImp: 0, ieExp: 0, ieBoth: 0 };
+        }
+        const t = Number(r.actualTon) || 0;
+        map[key].ton += t;
+        totalTon += t;
+        if (r.ieType === '出口') map[key].ieExp += t;
+        else if (r.ieType === '进出口') map[key].ieBoth += t;
+        else map[key].ieImp += t;
+      });
+      const keys = Object.keys(map);
+      const amt = Number(amount) || 0;
+      let allocated = 0;
+      return keys.map(function (k, idx) {
+        const row = map[k];
+        const share = totalTon > 0 ? row.ton / totalTon : 0;
+        let splitAmt = Math.round(amt * share * 100) / 100;
+        if (idx === keys.length - 1) splitAmt = Math.round((amt - allocated) * 100) / 100;
+        else allocated += splitAmt;
+        let ieLabel = '进口';
+        if (row.ieExp > 0 && row.ieImp <= 0 && row.ieBoth <= 0) ieLabel = '出口';
+        else if (row.ieBoth > 0 || (row.ieImp > 0 && row.ieExp > 0)) ieLabel = '进出口';
+        else if (row.ieExp > 0 && row.ieImp > 0) ieLabel = '进出口';
+        return {
+          cargoClass: row.cargoClass,
+          cargo: row.cargo,
+          ieType: ieLabel,
+          ton: Math.round(row.ton * 100) / 100,
+          share: share,
+          amount: splitAmt,
+        };
+      }).sort(function (a, b) { return b.ton - a.ton; });
+    }
+
+    function renderCargoSplit() {
+      const box = document.getElementById('cargoSplitBox');
+      const body = document.getElementById('cargoSplitBody');
+      if (!box || !body) return;
+      const list = selectedVolList();
+      const amount = Number(document.getElementById('cAmount').value) || 0;
+      if (!list.length) {
+        box.classList.add('hidden');
+        body.innerHTML = '';
+        return;
+      }
+      const rows = allocByCargo(list, amount);
+      box.classList.remove('hidden');
+      body.innerHTML = rows.map(function (r) {
+        return '<tr class="border-t border-slate-100">'
+          + '<td class="px-2 py-1.5 whitespace-nowrap">' + esc(r.cargoClass) + '</td>'
+          + '<td class="px-2 py-1.5 whitespace-nowrap">' + esc(r.cargo) + '</td>'
+          + '<td class="px-2 py-1.5 whitespace-nowrap">' + esc(r.ieType) + '</td>'
+          + '<td class="px-2 py-1.5 whitespace-nowrap text-right tabular-nums">' + ton(r.ton) + '</td>'
+          + '<td class="px-2 py-1.5 whitespace-nowrap text-right tabular-nums">' + Math.round(r.share * 1000) / 10 + '%</td>'
+          + '<td class="px-2 py-1.5 whitespace-nowrap text-right tabular-nums">' + money(r.amount) + '</td>'
+          + '</tr>';
+      }).join('');
+    }
+
+    function renderSelectedSummary() {
+      const box = document.getElementById('volSummary');
+      const list = selectedVolList();
+      if (!list.length) {
+        box.className = 'rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center text-sm text-slate-400';
+        box.innerHTML = '尚未选择月作业量';
+        renderCargoSplit();
+        return;
+      }
+      const sum = list.reduce(function (s, r) { return s + (Number(r._allocTon != null ? r._allocTon : r.remainTon != null ? r.remainTon : r.actualTon) || 0); }, 0);
+      box.className = 'rounded-xl border border-slate-200 bg-white overflow-hidden';
+      box.innerHTML = '<div class="px-4 py-2.5 bg-slate-50 text-xs text-slate-500 flex justify-between gap-2">'
+        + '<span>已选 ' + list.length + ' 行</span><span>本次合计 ' + ton(sum) + ' 吨</span></div>'
+        + '<div class="overflow-x-auto max-h-40"><table class="w-full text-sm min-w-[640px]"><thead class="text-slate-500 text-xs"><tr>'
+        + '<th class="px-3 py-2 text-left whitespace-nowrap">月份</th>'
+        + '<th class="px-3 py-2 text-left whitespace-nowrap">进出口</th>'
+        + '<th class="px-3 py-2 text-left whitespace-nowrap">货类</th>'
+        + '<th class="px-3 py-2 text-left whitespace-nowrap">货种</th>'
+        + '<th class="px-3 py-2 text-right whitespace-nowrap">作业吨数</th>'
+        + '<th class="px-3 py-2 text-right whitespace-nowrap">本次勾选吨</th>'
+        + '</tr></thead><tbody>'
+        + list.map(function (r) {
+          const alloc = Number(r._allocTon != null ? r._allocTon : r.remainTon != null ? r.remainTon : r.actualTon) || 0;
+          return '<tr class="border-t border-slate-100">'
+            + '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.month) + '</td>'
+            + '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.ieType || '—') + '</td>'
+            + '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.cargoClass || '—') + '</td>'
+            + '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.cargo) + '</td>'
+            + '<td class="px-3 py-2 whitespace-nowrap text-right tabular-nums">' + ton(r.actualTon) + '</td>'
+            + '<td class="px-3 py-2 whitespace-nowrap text-right tabular-nums">' + ton(alloc) + '</td>'
+            + '</tr>';
+        }).join('')
+        + '</tbody></table></div>';
+      renderCargoSplit();
+    }
+
+    function onCustomerChange() {
+      const cust = document.getElementById('cCustomer').value;
+      fillContractSelect(document.getElementById('cContract'), cust, false);
+      document.getElementById('cContract').value = '';
+      document.getElementById('cPayType').textContent = '—';
+      document.getElementById('cBillHint').textContent = '—';
+      document.getElementById('prepaidWrap').classList.add('hidden');
+      syncContractFullLabel();
+      selectedVolIds = {};
+      renderSelectedSummary();
+      refreshSummaryFromSelection();
+    }
+
+    function syncContractFullLabel() {
+      const el = document.getElementById('cContractFull');
+      if (!el) return;
+      const ct = findContract(document.getElementById('cContract').value);
+      if (!ct) {
+        el.textContent = '—';
+        return;
+      }
+      el.textContent = ct.code + ' · ' + ct.name + '（' + ct.customer + '）';
+    }
+
+    function onContractChange() {
+      const code = document.getElementById('cContract').value;
+      const ct = findContract(code);
+      document.getElementById('cPayType').textContent = ct ? ct.payType : '—';
+      document.getElementById('cPayDays').textContent = !ct
+        ? '—'
+        : (ct.payType === '预付款'
+          ? '不参与超期'
+          : ((ct.payDays != null ? ct.payDays : 30) + ' 天 · 起算结算确认日'));
+      document.getElementById('cBillHint').textContent = billHint(ct);
+      document.getElementById('prepaidWrap').classList.toggle('hidden', !(ct && ct.payType === '预付款'));
+      if (!(ct && ct.payType === '预付款')) document.getElementById('cPrepaid').value = '';
+      dueDateManual = false;
+      syncContractFullLabel();
+      selectedVolIds = {};
+      renderSelectedSummary();
+      refreshSummaryFromSelection();
+      refreshDueDateField();
+    }
+
+    function onSettleDateChange() {
+      if (!dueDateManual) refreshDueDateField();
+    }
+
+    function refreshDueDateField(keepValue) {
+      const code = document.getElementById('cContract').value;
+      const ct = findContract(code);
+      const payType = ct ? ct.payType : '';
+      const statusEl = document.querySelector('input[name="cStatus"]:checked');
+      const status = statusEl ? statusEl.value : '待确认';
+      const settleDate = document.getElementById('cSettleDate').value;
+      const dueEl = document.getElementById('cDueDate');
+      const hint = document.getElementById('cDueHint');
+      const wrap = document.getElementById('dueDateWrap');
+
+      if (payType === '预付款') {
+        dueEl.value = '';
+        dueEl.disabled = true;
+        hint.textContent = '预付款合同不写入应付日、不参与超期考核';
+        wrap.classList.add('opacity-60');
+        return;
+      }
+
+      wrap.classList.remove('opacity-60');
+      if (status !== '已确认') {
+        if (!keepValue) dueEl.value = '';
+        dueEl.disabled = formMode === 'view' ? true : true;
+        hint.textContent = '待确认时不生成应付日；选「已确认」后按结算日期 + 账期自动带出，可手改';
+        return;
+      }
+
+      dueEl.disabled = formMode === 'view';
+      if (!keepValue && !dueDateManual) {
+        dueEl.value = calcDueDate('月结', settleDate, ct ? ct.payDays : 30, '已确认');
+      } else if (!dueEl.value && !keepValue) {
+        dueEl.value = calcDueDate('月结', settleDate, ct ? ct.payDays : 30, '已确认');
+      }
+      hint.textContent = '默认 = 结算确认日（结算日期）+ 账期天数；可手改';
+    }
+
+    function onMonthChange() {
+      selectedVolIds = {};
+      renderSelectedSummary();
+      refreshSummaryFromSelection();
+    }
+
+    function syncVolFilterFromHeader() {
+      const cust = document.getElementById('cCustomer').value;
+      const code = document.getElementById('cContract').value;
+      const month = document.getElementById('cMonth').value;
+      fillCustomerSelect(document.getElementById('vCustomer'), true);
+      if (cust) document.getElementById('vCustomer').value = cust;
+      fillContractSelect(document.getElementById('vContract'), document.getElementById('vCustomer').value, true);
+      if (code) document.getElementById('vContract').value = code;
+      if (month) document.getElementById('vMonth').value = month;
+      renderVolTable();
+    }
+
+    function onVolCustomerChange() {
+      const cust = document.getElementById('vCustomer').value;
+      fillContractSelect(document.getElementById('vContract'), cust, true);
+      document.getElementById('vContract').value = '';
+      renderVolTable();
+    }
+
+    function filteredVolRows() {
+      const cust = document.getElementById('vCustomer').value;
+      const code = document.getElementById('vContract').value;
+      const month = document.getElementById('vMonth').value;
+      MONTHLY_VOL = loadMonthlyVol();
+      return MONTHLY_VOL.filter(function (r) {
+        const customer = r.customer || r.owner || '';
+        if (cust && customer !== cust) return false;
+        if (code && r.contract !== code) return false;
+        if (month && r.month !== month) return false;
+        const remain = remainTonOf(r);
+        if (remain <= 0 && !draftVolIds[r.id] && !selectedVolIds[r.id]) return false;
+        return true;
+      }).map(function (r) {
+        return Object.assign({}, r, { remainTon: remainTonOf(r) });
+      });
+    }
+
+    function renderVolTable() {
+      const rows = filteredVolRows();
+      const body = document.getElementById('volBody');
+      const ro = formMode === 'view';
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400 text-xs">无匹配可结算月作业量</td></tr>';
+      } else {
+        body.innerHTML = rows.map(function (r) {
+          const on = !!draftVolIds[r.id];
+          const proc = (r.processNames && r.processNames.length) ? r.processNames.join('、')
+            : ((r.processCodes && r.processCodes.length) ? r.processCodes.join('、') : '—');
+          return '<tr class="border-t row-hover">'
+            + '<td class="px-3 py-2.5"><input type="checkbox" ' + (on ? 'checked ' : '') + (ro ? 'disabled ' : '') + 'onchange="toggleVol(\'' + esc(r.id) + '\', this.checked)" /></td>'
+            + '<td class="px-3 py-2.5 whitespace-nowrap">' + esc(r.month) + '</td>'
+            + '<td class="px-3 py-2.5 whitespace-nowrap">' + esc(r.ieType || '—') + '</td>'
+            + '<td class="px-3 py-2.5 whitespace-nowrap">' + esc(r.cargoClass || '—') + '</td>'
+            + '<td class="px-3 py-2.5 whitespace-nowrap">' + esc(r.cargo) + '</td>'
+            + '<td class="px-3 py-2.5 text-xs text-slate-600 max-w-[9rem]" title="' + esc(proc) + '">' + esc(proc) + '</td>'
+            + '<td class="px-3 py-2.5 whitespace-nowrap text-right tabular-nums">' + ton(r.actualTon) + '</td>'
+            + '<td class="px-3 py-2.5 whitespace-nowrap text-right tabular-nums">' + ton(r.remainTon) + '</td>'
+            + '</tr>';
+        }).join('');
+      }
+      const ids = rows.map(function (r) { return r.id; });
+      const allOn = ids.length && ids.every(function (id) { return draftVolIds[id]; });
+      const checkAll = document.getElementById('vCheckAll');
+      checkAll.checked = !!allOn;
+      checkAll.disabled = ro || !ids.length;
+      const draftList = rows.filter(function (r) { return draftVolIds[r.id]; });
+      const draftTon = draftList.reduce(function (s, r) { return s + (Number(r.remainTon) || 0); }, 0);
+      document.getElementById('volDraftCount').textContent = String(draftList.length);
+      document.getElementById('volDraftTon').textContent = ton(draftTon);
+    }
+
+    function toggleVol(id, on) {
+      if (formMode === 'view') return;
+      if (on) draftVolIds[id] = true;
+      else delete draftVolIds[id];
+      renderVolTable();
+    }
+
+    function toggleAllVol(on) {
+      if (formMode === 'view') return;
+      filteredVolRows().forEach(function (r) {
+        if (on) draftVolIds[r.id] = true;
+        else delete draftVolIds[r.id];
+      });
+      renderVolTable();
+    }
+
+    function selectedVolList() {
+      MONTHLY_VOL = loadMonthlyVol();
+      return MONTHLY_VOL.filter(function (r) { return selectedVolIds[r.id]; }).map(function (r) {
+        const remain = remainTonOf(r);
+        return Object.assign({}, r, {
+          remainTon: remain,
+          _allocTon: remain,
+          actualTon: Number(r.actualTon) || 0,
+        });
+      });
+    }
+
+    function refreshSummaryFromSelection() {
+      const list = selectedVolList();
+      const est = list.reduce(function (s, r) { return s + (Number(r._allocTon != null ? r._allocTon : r.actualTon) || 0); }, 0);
+      document.getElementById('cEstTon').value = list.length ? ton(est) : '';
+      document.getElementById('cConfirmTon').value = list.length ? (Math.round(est * 100) / 100) : '';
+      recalcAmount();
+    }
+
+    function onConfirmTonChange() {
+      recalcAmount();
+    }
+
+    function recalcAmount() {
+      const code = document.getElementById('cContract').value;
+      const ct = findContract(code);
+      const qty = Number(document.getElementById('cConfirmTon').value) || 0;
+      const amt = calcAmountByRule(ct, qty);
+      document.getElementById('cAmount').value = qty > 0 ? amt : '';
+      document.getElementById('cAmountHint').textContent = ct
+        ? ('规则：' + billHint(ct) + '；改确认总量将重算金额')
+        : '请先选择合同；改确认总量将重算金额';
+      renderCargoSplit();
+    }
+
+    function nextOrderId() {
+      const n = orders.length + 1;
+      const month = document.getElementById('cMonth').value || '2026-12';
+      return 'WS-' + month.replace('-', '') + '-' + String(n).padStart(3, '0');
+    }
+
+    function saveForm() {
+      if (formMode !== 'create') return;
+      const customer = document.getElementById('cCustomer').value;
+      const code = document.getElementById('cContract').value;
+      const month = document.getElementById('cMonth').value;
+      const settleDate = document.getElementById('cSettleDate').value;
+      const ct = findContract(code);
+      if (!customer) { BMS.toast('请选择客户', 'warn'); return; }
+      if (!code || !ct) { BMS.toast('请选择合同', 'warn'); return; }
+      if (!month) { BMS.toast('请选择结算月份', 'warn'); return; }
+      if (!settleDate) { BMS.toast('请选择结算日期', 'warn'); return; }
+      if (ct.payType === '预付款') {
+        const prepaid = Number(document.getElementById('cPrepaid').value);
+        if (!(prepaid > 0)) { BMS.toast('预付款合同请填写预付金额', 'warn'); return; }
+      }
+      const vols = selectedVolList();
+      if (!vols.length) { BMS.toast('请至少选择一条月作业量', 'warn'); return; }
+      const confirmTon = Number(document.getElementById('cConfirmTon').value);
+      if (!(confirmTon > 0)) { BMS.toast('确认结算总量须大于 0', 'warn'); return; }
+      const amount = Number(document.getElementById('cAmount').value);
+      if (!(amount >= 0) || document.getElementById('cAmount').value === '') {
+        BMS.toast('请填写结算金额', 'warn'); return;
+      }
+      const statusEl = document.querySelector('input[name="cStatus"]:checked');
+      if (!statusEl) { BMS.toast('请勾选状态', 'warn'); return; }
+
+      const payDays = ct.payType === '预付款' ? 0 : (ct.payDays != null ? ct.payDays : 30);
+      let dueDate = '';
+      if (ct.payType !== '预付款' && statusEl.value === '已确认') {
+        dueDate = document.getElementById('cDueDate').value || calcDueDate(ct.payType, settleDate, payDays, '已确认');
+        if (!dueDate) { BMS.toast('已确认月结请填写应付日', 'warn'); return; }
+      }
+
+      const est = vols.reduce(function (s, r) { return s + (Number(r._allocTon != null ? r._allocTon : r.actualTon) || 0); }, 0);
+      const cargoSplit = allocByCargo(vols.map(function (v) {
+        return Object.assign({}, v, { actualTon: v._allocTon != null ? v._allocTon : v.actualTon });
+      }), amount);
+      const volAllocs = {};
+      vols.forEach(function (v) {
+        volAllocs[v.id] = round2(v._allocTon != null ? v._allocTon : v.remainTon != null ? v.remainTon : v.actualTon);
+      });
+      const row = {
+        id: nextOrderId(),
+        customer: customer,
+        contractCode: code,
+        contractName: ct.name,
+        month: month,
+        settleDate: settleDate,
+        payType: ct.payType,
+        payDays: payDays,
+        dueDate: dueDate,
+        prepaid: ct.payType === '预付款' ? Number(document.getElementById('cPrepaid').value) || 0 : 0,
+        estTon: Math.round(est * 100) / 100,
+        confirmTon: confirmTon,
+        amount: amount,
+        status: statusEl.value,
+        volIds: vols.map(function (v) { return v.id; }),
+        volAllocs: volAllocs,
+        cargoSplit: cargoSplit,
+        createdAt: new Date().toISOString().slice(0, 10),
+      };
+      orders.unshift(row);
+      saveOrders();
+      if (returnToMonthlyVolume('已保存结算单 ' + row.id)) return;
+      closeForm();
+      renderList();
+      BMS.toast('已保存 ' + row.id);
+    }
+
+    try { saveOrders(); } catch (e) { /* ignore */ }
+    window.addEventListener('focus', function () { MONTHLY_VOL = loadMonthlyVol(); });
+    initListFilters();
+    renderList();
+    consumeBatchSettlePayload();
+  </script>
+</body>
+</html>

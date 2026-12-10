@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>回款管理 · 经营管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
+    .row-hover:hover { background:#f8fafc; }
+    .row-hover:hover td.col-sticky-ops { background:#f8fafc; }
+    .col-sticky-ops {
+      position: sticky; right: 0; z-index: 2; background: #fff;
+      box-shadow: -6px 0 10px -8px rgba(15, 23, 42, 0.25);
+    }
+    thead .col-sticky-ops { z-index: 3; background: #f8fafc; }
+
+    .ss-combo { position: relative; min-width: 12rem; }
+    .ss-combo.is-disabled { opacity: 0.55; pointer-events: none; }
+    .ss-trigger {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; text-align: left;
+    }
+    .ss-trigger:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 2px rgba(15,118,110,0.12); }
+    .ss-trigger .ss-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #0f172a; }
+    .ss-trigger .ss-label.is-placeholder { color: #94a3b8; }
+    .ss-panel {
+      position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 4px);
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem;
+      box-shadow: 0 12px 28px rgba(15,23,42,0.12); overflow: hidden;
+    }
+    .ss-panel.hidden { display: none; }
+    .ss-search { width: 100%; border: 0; border-bottom: 1px solid #e2e8f0; padding: 0.55rem 0.75rem; font-size: 0.8125rem; outline: none; }
+    .ss-list { max-height: 14rem; overflow-y: auto; padding: 0.25rem; }
+    .ss-opt { display: block; width: 100%; text-align: left; padding: 0.45rem 0.65rem; border-radius: 0.5rem; font-size: 0.8125rem; color: #334155; }
+    .ss-opt:hover, .ss-opt.is-active { background: #f0fdfa; color: #0f766e; }
+    .ss-empty { padding: 0.75rem; font-size: 0.75rem; color: #94a3b8; text-align: center; }
+  </style>
+</head>
+<body class="bg-slate-50" data-page="settle-receipt" data-title="回款管理">
+  <div id="app-root"></div>
+  <div id="page-main">
+    <p class="text-xs text-slate-500 mb-4">对<a href="合同收款_结算开票_page.html" class="text-teal-700">结算开票</a>已开票单据登记回款，支持多次部分回款；收齐后进入已回款。</p>
+
+    <div class="flex flex-wrap gap-3 justify-between mb-4">
+      <div class="flex flex-wrap gap-2 items-end">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">起始月</label>
+          <input id="fMonthFrom" type="month" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">结束月</label>
+          <input id="fMonthTo" type="month" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">客户</label>
+          <div id="fCustomerCombo" class="ss-combo w-52"></div>
+          <input type="hidden" id="fCustomer" value="" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">合同</label>
+          <div id="fContractCombo" class="ss-combo w-60"></div>
+          <input type="hidden" id="fContract" value="" />
+        </div>
+        <div class="min-w-[14rem] flex-1">
+          <label class="block text-[11px] text-slate-400 mb-1">关键字</label>
+          <input id="fKeyword" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="结算单号 / 客户 / 合同 / 发票号" />
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 items-end">
+        <button type="button" onclick="doSearch()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">查询</button>
+        <button type="button" onclick="doReset()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">重置</button>
+        <button type="button" onclick="resetDemo()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">恢复演示</button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
+      <div class="px-4 sm:px-5 border-b border-slate-100 flex flex-wrap gap-1">
+        <button type="button" data-tab="" class="rc-tab px-4 py-3 text-sm border-b-2 border-teal-700 text-teal-800 font-medium" onclick="switchTab('')">全部 <span id="tabCntAll" class="text-[11px] text-slate-400 font-normal">0</span></button>
+        <button type="button" data-tab="待回款" class="rc-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700" onclick="switchTab('待回款')">待回款 <span id="tabCntWait" class="text-[11px] text-slate-400 font-normal">0</span></button>
+        <button type="button" data-tab="已回款" class="rc-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700" onclick="switchTab('已回款')">已回款 <span id="tabCntDone" class="text-[11px] text-slate-400 font-normal">0</span></button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[1120px]">
+          <thead class="bg-slate-50 text-slate-500">
+            <tr>
+              <th class="px-4 py-3 text-left whitespace-nowrap">结算单号</th>
+              <th class="px-3 py-3 text-left min-w-[9rem]">客户</th>
+              <th class="px-3 py-3 text-left min-w-[10rem]">合同</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">开票金额</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">已回款</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">剩余应收</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">回款状态</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">最近回款日</th>
+              <th class="px-4 py-3 text-left whitespace-nowrap col-sticky-ops">操作</th>
+            </tr>
+          </thead>
+          <tbody id="listBody"></tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3 border-t text-sm text-slate-500">共 <span id="listCount">0</span> 条</div>
+    </div>
+
+    <!-- 登记回款 -->
+    <div id="modal-pay" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-pay')"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-start gap-3">
+          <div>
+            <h3 class="text-lg font-semibold" id="payTitle">登记回款</h3>
+            <p class="text-xs text-slate-400 mt-0.5" id="paySub">—</p>
+          </div>
+          <button type="button" onclick="BMS.closeModal('modal-pay')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 space-y-1.5">
+            <p>客户：<span id="payCustomer" class="font-medium text-slate-900 break-words">—</span></p>
+            <p>合同：<span id="payContract" class="font-medium text-slate-900 break-words">—</span></p>
+            <p>开票金额：<span id="payInvoiceAmt" class="font-medium tabular-nums">—</span></p>
+            <p>已回款：<span id="payPaidAmt" class="font-medium tabular-nums">—</span></p>
+            <p>剩余应收：<span id="payRemainAmt" class="font-medium text-rose-700 tabular-nums">—</span></p>
+          </div>
+          <div id="payFormFields" class="space-y-4">
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">回款日期 <span class="text-red-500">*</span></label>
+              <input id="payDate" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">本次回款金额（元） <span class="text-red-500">*</span></label>
+              <input id="payAmount" type="number" min="0.01" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+              <p class="text-[11px] text-slate-400 mt-1">不可超过剩余应收；可修改</p>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-500 mb-1">备注</label>
+              <textarea id="payRemark" rows="2" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="选填，可修改"></textarea>
+            </div>
+          </div>
+          <div>
+            <p class="text-xs font-medium text-slate-600 mb-2">回款流水</p>
+            <div id="payLedger" class="border border-slate-200 rounded-xl overflow-hidden text-sm"></div>
+          </div>
+        </div>
+        <div class="shrink-0 px-6 py-4 border-t flex justify-end gap-2">
+          <button type="button" onclick="BMS.closeModal('modal-pay')" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">关闭</button>
+          <button type="button" id="btnPaySave" onclick="savePay()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">确认回款</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="../assets/common.js"></script>
+  <script>
+    const SETTLE_KEY = 'bms_v5_work_settle';
+    const INVOICE_KEY = 'bms_v5_settle_invoice';
+    const RECEIPT_KEY = 'bms_v5_settle_receipt';
+
+    const FALLBACK_SETTLES = [
+      {
+        id: 'WS-202612-002', customer: '荆州港华贸易有限公司', contractCode: 'HT-2026-0076', contractName: '港华散货长期合同',
+        month: '2026-12', settleDate: '2026-12-08', amount: 73080, status: '已确认',
+      },
+      {
+        id: 'WS-202612-003', customer: '远洋航运有限公司', contractCode: 'HT-2026-OY-01', contractName: '远洋集装箱合同',
+        month: '2026-12', settleDate: '2026-12-07', amount: 22500, status: '已确认',
+      },
+      {
+        id: 'WS-202612-004', customer: '湖北民本钙业有限公司', contractCode: 'DSLY-2026-SC-001', contractName: '民本钙业装卸服务合同',
+        month: '2026-12', settleDate: '2026-12-09', amount: 17199.6, status: '已确认',
+      },
+    ];
+
+    const FALLBACK_INVOICES = [
+      { id: 'SI-202612-001', settleId: 'WS-202612-002', invoiceNo: 'FP20261208001', invoiceDate: '2026-12-08', amount: 73080, remark: '' },
+      { id: 'SI-202612-002', settleId: 'WS-202612-003', invoiceNo: '', invoiceDate: '2026-12-07', amount: 22500, remark: '' },
+      { id: 'SI-202612-003', settleId: 'WS-202612-004', invoiceNo: 'FP20261209002', invoiceDate: '2026-12-09', amount: 17199.6, remark: '' },
+    ];
+
+    const SEED_RECEIPTS = [
+      { id: 'SR-001', settleId: 'WS-202612-002', payDate: '2026-12-09', amount: 30000, remark: '首笔回款', createdAt: '2026-12-09' },
+      { id: 'SR-002', settleId: 'WS-202612-004', payDate: '2026-12-09', amount: 17199.6, remark: '一次结清', createdAt: '2026-12-09' },
+    ];
+
+    let settles = [];
+    let invoices = [];
+    let receipts = [];
+    let listTab = '';
+    let pendingSettleId = '';
+    let modalMode = 'pay'; // pay | view
+
+    function todayStr() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function money(n) {
+      return Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function round2(n) {
+      return Math.round((Number(n) || 0) * 100) / 100;
+    }
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) { /* ignore */ }
+      return JSON.parse(JSON.stringify(fallback));
+    }
+
+    function saveReceipts() {
+      try { localStorage.setItem(RECEIPT_KEY, JSON.stringify(receipts)); } catch (e) { /* ignore */ }
+    }
+
+    function loadData() {
+      const rawSettles = loadJson(SETTLE_KEY, FALLBACK_SETTLES);
+      settles = rawSettles.filter(function (s) { return s.status === '已确认'; });
+      const ids = {};
+      settles.forEach(function (s) { ids[s.id] = true; });
+      FALLBACK_SETTLES.forEach(function (s) {
+        if (!ids[s.id]) settles.push(JSON.parse(JSON.stringify(s)));
+      });
+
+      invoices = loadJson(INVOICE_KEY, FALLBACK_INVOICES);
+      const invIds = {};
+      invoices.forEach(function (i) { invIds[i.settleId] = true; });
+      FALLBACK_INVOICES.forEach(function (i) {
+        if (!invIds[i.settleId]) invoices.push(JSON.parse(JSON.stringify(i)));
+      });
+
+      receipts = loadJson(RECEIPT_KEY, SEED_RECEIPTS);
+    }
+
+    function resetDemo() {
+      receipts = JSON.parse(JSON.stringify(SEED_RECEIPTS));
+      saveReceipts();
+      loadData();
+      fillCustomerFilter();
+      renderList();
+      BMS.toast('已恢复回款演示数据');
+    }
+
+    function invoiceOf(settleId) {
+      return invoices.find(function (x) { return x.settleId === settleId; });
+    }
+
+    function receiptsOf(settleId) {
+      return receipts.filter(function (r) { return r.settleId === settleId; })
+        .slice().sort(function (a, b) { return String(b.payDate).localeCompare(String(a.payDate)); });
+    }
+
+    function paidSum(settleId) {
+      return round2(receiptsOf(settleId).reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0));
+    }
+
+    function invoiceAmount(settleId) {
+      const inv = invoiceOf(settleId);
+      if (inv && inv.amount != null) return round2(inv.amount);
+      const s = settles.find(function (x) { return x.id === settleId; });
+      return round2(s && s.amount);
+    }
+
+    function remainOf(settleId) {
+      return round2(Math.max(0, invoiceAmount(settleId) - paidSum(settleId)));
+    }
+
+    function payStatus(settleId) {
+      const paid = paidSum(settleId);
+      const invAmt = invoiceAmount(settleId);
+      if (paid <= 0) return '待回款';
+      if (paid + 0.001 >= invAmt) return '已回款';
+      return '部分回款';
+    }
+
+    /** 页签：部分回款归入待回款 */
+    function tabBucket(status) {
+      if (status === '已回款') return '已回款';
+      return '待回款';
+    }
+
+    function lastPayDate(settleId) {
+      const list = receiptsOf(settleId);
+      return list.length ? list[0].payDate : '';
+    }
+
+    function invoicedRows() {
+      return settles.filter(function (s) { return !!invoiceOf(s.id); }).map(function (s) {
+        const st = payStatus(s.id);
+        return {
+          settle: s,
+          inv: invoiceOf(s.id),
+          paid: paidSum(s.id),
+          remain: remainOf(s.id),
+          status: st,
+          tab: tabBucket(st),
+          lastPay: lastPayDate(s.id),
+        };
+      });
+    }
+
+
+    function createSearchSelect(cfg) {
+      const root = cfg.root;
+      const hidden = cfg.hidden;
+      let placeholder = cfg.placeholder || '请选择';
+      let options = [];
+      let open = false;
+      let q = '';
+      let disabled = !!cfg.disabled;
+      root.innerHTML = ''
+        + '<button type="button" class="ss-trigger" aria-expanded="false">'
+        + '<span class="ss-label is-placeholder">' + esc(placeholder) + '</span>'
+        + '<i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>'
+        + '</button>'
+        + '<div class="ss-panel hidden">'
+        + '<input type="text" class="ss-search" placeholder="输入关键字搜索" />'
+        + '<div class="ss-list"></div>'
+        + '</div>';
+      const trigger = root.querySelector('.ss-trigger');
+      const labelEl = root.querySelector('.ss-label');
+      const panel = root.querySelector('.ss-panel');
+      const search = root.querySelector('.ss-search');
+      const list = root.querySelector('.ss-list');
+      function syncDisabled() {
+        root.classList.toggle('is-disabled', disabled);
+        trigger.disabled = disabled;
+      }
+      function setLabel(text, isPlaceholder) {
+        labelEl.textContent = text || placeholder;
+        labelEl.classList.toggle('is-placeholder', !!isPlaceholder || !text);
+      }
+      function close() {
+        open = false;
+        panel.classList.add('hidden');
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+      function renderOpts() {
+        const qq = q.trim().toLowerCase();
+        const rows = options.filter(function (o) {
+          if (!qq) return true;
+          return String(o.search || o.label || o.value).toLowerCase().indexOf(qq) >= 0;
+        });
+        if (!rows.length) {
+          list.innerHTML = '<div class="ss-empty">无匹配选项</div>';
+          return;
+        }
+        const cur = hidden.value;
+        list.innerHTML = rows.map(function (o) {
+          const active = o.value === cur ? ' is-active' : '';
+          return '<button type="button" class="ss-opt' + active + '" data-value="' + esc(o.value) + '">' + esc(o.label) + '</button>';
+        }).join('');
+        list.querySelectorAll('.ss-opt').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const val = btn.getAttribute('data-value') || '';
+            const hit = options.find(function (o) { return o.value === val; });
+            hidden.value = val;
+            setLabel(hit ? hit.label : placeholder, !val);
+            close();
+            if (typeof cfg.onChange === 'function') cfg.onChange(val, hit || null);
+          });
+        });
+      }
+      function openPanel() {
+        if (disabled) return;
+        open = true;
+        q = '';
+        search.value = '';
+        panel.classList.remove('hidden');
+        trigger.setAttribute('aria-expanded', 'true');
+        renderOpts();
+        setTimeout(function () { search.focus(); }, 0);
+      }
+      trigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (open) close();
+        else openPanel();
+      });
+      search.addEventListener('input', function () { q = search.value || ''; renderOpts(); });
+      search.addEventListener('click', function (e) { e.stopPropagation(); });
+      panel.addEventListener('click', function (e) { e.stopPropagation(); });
+      if (!window.__bmsSsComboCloseBound) {
+        window.__bmsSsComboCloseBound = true;
+        document.addEventListener('click', function () {
+          document.querySelectorAll('.ss-panel').forEach(function (p) { p.classList.add('hidden'); });
+          document.querySelectorAll('.ss-trigger').forEach(function (t) { t.setAttribute('aria-expanded', 'false'); });
+        });
+      }
+      syncDisabled();
+      setLabel(placeholder, true);
+      return {
+        setOptions: function (listOpts) {
+          options = Array.isArray(listOpts) ? listOpts.slice() : [];
+          const cur = hidden.value;
+          const hit = options.find(function (o) { return o.value === cur; });
+          if (cur && !hit) {
+            hidden.value = '';
+            setLabel(placeholder, true);
+          } else if (hit) setLabel(hit.label, false);
+          if (open) renderOpts();
+        },
+        clear: function () { hidden.value = ''; setLabel(placeholder, true); },
+        setDisabled: function (on) { disabled = !!on; syncDisabled(); if (disabled) close(); },
+        setPlaceholder: function (text) { placeholder = text || '请选择'; if (!hidden.value) setLabel(placeholder, true); },
+        refresh: function () { if (typeof cfg.getOptions === 'function') this.setOptions(cfg.getOptions()); },
+      };
+    }
+
+    let filterCustomerCombo = null;
+    let filterContractCombo = null;
+
+    function doSearch() {
+      const monthFrom = document.getElementById('fMonthFrom').value;
+      const monthTo = document.getElementById('fMonthTo').value;
+      if (monthFrom && monthTo && monthFrom > monthTo) {
+        BMS.toast('起始月不能晚于结束月', 'warn');
+        return;
+      }
+      renderList();
+    }
+
+    function doReset() {
+      document.getElementById('fMonthFrom').value = '';
+      document.getElementById('fMonthTo').value = '';
+      document.getElementById('fKeyword').value = '';
+      if (filterCustomerCombo) filterCustomerCombo.clear();
+      if (filterContractCombo) {
+        filterContractCombo.clear();
+        filterContractCombo.setPlaceholder('请先选客户');
+        filterContractCombo.setDisabled(true);
+        filterContractCombo.refresh();
+      }
+      renderList();
+    }
+
+    function filterCustomerOptions() {
+      const set = {};
+      invoicedRows().forEach(function (r) { if (r.settle.customer) set[r.settle.customer] = true; });
+      return [{ value: '', label: '全部客户', search: '全部客户' }].concat(
+        Object.keys(set).sort().map(function (n) { return { value: n, label: n, search: n }; })
+      );
+    }
+
+    function filterContractOptions() {
+      const cust = document.getElementById('fCustomer').value;
+      if (!cust) return [];
+      const map = {};
+      invoicedRows().forEach(function (r) {
+        const s = r.settle;
+        if (s.customer !== cust || !s.contractCode) return;
+        map[s.contractCode] = s.contractName || s.contractCode;
+      });
+      return [{ value: '', label: '全部合同', search: '全部合同' }].concat(
+        Object.keys(map).sort().map(function (code) {
+          const label = code + ' · ' + map[code];
+          return { value: code, label: label, search: label };
+        })
+      );
+    }
+
+    function fillCustomerFilter() {
+      if (!filterCustomerCombo) {
+        filterCustomerCombo = createSearchSelect({
+          root: document.getElementById('fCustomerCombo'),
+          hidden: document.getElementById('fCustomer'),
+          placeholder: '全部客户',
+          getOptions: filterCustomerOptions,
+          onChange: function (val) {
+            filterContractCombo.clear();
+            filterContractCombo.setDisabled(!val);
+            filterContractCombo.setPlaceholder(val ? '全部合同' : '请先选客户');
+            filterContractCombo.refresh();
+          },
+        });
+        filterContractCombo = createSearchSelect({
+          root: document.getElementById('fContractCombo'),
+          hidden: document.getElementById('fContract'),
+          placeholder: '请先选客户',
+          getOptions: filterContractOptions,
+          disabled: true,
+        });
+        document.getElementById('fKeyword').addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') doSearch();
+        });
+      }
+      filterCustomerCombo.refresh();
+      filterContractCombo.refresh();
+      filterContractCombo.setDisabled(!document.getElementById('fCustomer').value);
+    }
+
+    function baseRows() {
+      const cust = document.getElementById('fCustomer').value;
+      const contract = document.getElementById('fContract').value;
+      const monthFrom = document.getElementById('fMonthFrom').value;
+      const monthTo = document.getElementById('fMonthTo').value;
+      const keyword = (document.getElementById('fKeyword').value || '').trim().toLowerCase();
+      return invoicedRows().filter(function (r) {
+        const s = r.settle;
+        if (cust && s.customer !== cust) return false;
+        if (contract && s.contractCode !== contract) return false;
+        if (monthFrom && String(s.month || '') < monthFrom) return false;
+        if (monthTo && String(s.month || '') > monthTo) return false;
+        if (keyword) {
+          const inv = r.inv || {};
+          const blob = [
+            s.id, s.customer, s.contractCode, s.contractName, s.month,
+            inv.invoiceNo, inv.invoiceDate, r.status, r.lastPay,
+          ].join(' ').toLowerCase();
+          if (blob.indexOf(keyword) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+
+    function filteredRows() {
+      return baseRows().filter(function (r) {
+        if (listTab && r.tab !== listTab) return false;
+        return true;
+      }).sort(function (a, b) {
+        return String(b.settle.id).localeCompare(String(a.settle.id));
+      });
+    }
+
+    function switchTab(tab) {
+      listTab = tab || '';
+      document.querySelectorAll('.rc-tab').forEach(function (btn) {
+        const on = (btn.getAttribute('data-tab') || '') === listTab;
+        btn.className = on
+          ? 'rc-tab px-4 py-3 text-sm border-b-2 border-teal-700 text-teal-800 font-medium'
+          : 'rc-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700';
+      });
+      renderList();
+    }
+
+    function updateTabCounts() {
+      const base = baseRows();
+      const wait = base.filter(function (r) { return r.tab === '待回款'; }).length;
+      const done = base.filter(function (r) { return r.tab === '已回款'; }).length;
+      document.getElementById('tabCntAll').textContent = String(base.length);
+      document.getElementById('tabCntWait').textContent = String(wait);
+      document.getElementById('tabCntDone').textContent = String(done);
+    }
+
+    function statusBadge(st) {
+      if (st === '已回款') return '<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 whitespace-nowrap">已回款</span>';
+      if (st === '部分回款') return '<span class="text-xs px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 whitespace-nowrap">部分回款</span>';
+      return '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 whitespace-nowrap">待回款</span>';
+    }
+
+    function renderList() {
+      const rows = filteredRows();
+      const body = document.getElementById('listBody');
+      if (!rows.length) {
+        body.innerHTML = '<tr><td colspan="9" class="px-5 py-12 text-center text-slate-400">暂无已开票数据。请先在结算开票中完成开票。</td></tr>';
+      } else {
+        body.innerHTML = rows.map(function (r) {
+          const s = r.settle;
+          const canPay = r.status !== '已回款';
+          const ops = canPay
+            ? '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openPay(\'' + esc(s.id) + '\')">登记回款</button>'
+              + '<button type="button" class="text-slate-500 hover:underline" onclick="openDetail(\'' + esc(s.id) + '\')">详情</button>'
+            : '<button type="button" class="text-teal-700 hover:underline" onclick="openDetail(\'' + esc(s.id) + '\')">详情</button>';
+          return '<tr class="border-t row-hover align-top">'
+            + '<td class="px-4 py-3 whitespace-nowrap font-mono text-xs">' + esc(s.id) + '</td>'
+            + '<td class="px-3 py-3"><div class="leading-snug break-words">' + esc(s.customer) + '</div></td>'
+            + '<td class="px-3 py-3">'
+            +   '<div class="font-mono text-xs leading-snug break-all">' + esc(s.contractCode) + '</div>'
+            +   '<div class="mt-0.5 text-xs text-slate-500 leading-snug break-words">' + esc(s.contractName || '') + '</div>'
+            + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + money(invoiceAmount(s.id)) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + money(r.paid) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums ' + (r.remain > 0 ? 'text-rose-700' : '') + '">' + money(r.remain) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + statusBadge(r.status) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + (r.lastPay || '—') + '</td>'
+            + '<td class="px-4 py-3 whitespace-nowrap col-sticky-ops">' + ops + '</td>'
+            + '</tr>';
+        }).join('');
+      }
+      document.getElementById('listCount').textContent = String(rows.length);
+      updateTabCounts();
+    }
+
+    function renderLedger(settleId) {
+      const list = receiptsOf(settleId);
+      const box = document.getElementById('payLedger');
+      if (!list.length) {
+        box.innerHTML = '<div class="px-4 py-6 text-center text-slate-400 text-xs">暂无回款流水</div>';
+        return;
+      }
+      box.innerHTML = '<table class="w-full"><thead class="bg-slate-50 text-slate-500 text-xs"><tr>'
+        + '<th class="px-3 py-2 text-left">回款日期</th>'
+        + '<th class="px-3 py-2 text-right">金额</th>'
+        + '<th class="px-3 py-2 text-left">备注</th>'
+        + '</tr></thead><tbody>'
+        + list.map(function (r) {
+          return '<tr class="border-t border-slate-100">'
+            + '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.payDate) + '</td>'
+            + '<td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">' + money(r.amount) + '</td>'
+            + '<td class="px-3 py-2 break-words">' + (r.remark ? esc(r.remark) : '—') + '</td>'
+            + '</tr>';
+        }).join('')
+        + '</tbody></table>';
+    }
+
+    function fillPayHeader(settleId) {
+      const s = settles.find(function (x) { return x.id === settleId; });
+      if (!s) return null;
+      const invAmt = invoiceAmount(settleId);
+      const paid = paidSum(settleId);
+      const remain = remainOf(settleId);
+      document.getElementById('paySub').textContent = s.id + (invoiceOf(settleId) && invoiceOf(settleId).invoiceNo ? (' · 发票 ' + invoiceOf(settleId).invoiceNo) : '');
+      document.getElementById('payCustomer').textContent = s.customer;
+      document.getElementById('payContract').textContent = s.contractCode + ' · ' + (s.contractName || '');
+      document.getElementById('payInvoiceAmt').textContent = money(invAmt) + ' 元';
+      document.getElementById('payPaidAmt').textContent = money(paid) + ' 元';
+      document.getElementById('payRemainAmt').textContent = money(remain) + ' 元';
+      renderLedger(settleId);
+      return { s: s, invAmt: invAmt, paid: paid, remain: remain };
+    }
+
+    function openPay(settleId) {
+      const info = fillPayHeader(settleId);
+      if (!info) return;
+      if (info.remain <= 0) {
+        BMS.toast('已回清，无需再登记', 'warn');
+        openDetail(settleId);
+        return;
+      }
+      modalMode = 'pay';
+      pendingSettleId = settleId;
+      document.getElementById('payTitle').textContent = '登记回款';
+      document.getElementById('payFormFields').classList.remove('hidden');
+      document.getElementById('payDate').value = todayStr();
+      document.getElementById('payDate').disabled = false;
+      document.getElementById('payAmount').value = info.remain;
+      document.getElementById('payAmount').disabled = false;
+      document.getElementById('payRemark').value = '';
+      document.getElementById('payRemark').disabled = false;
+      document.getElementById('btnPaySave').classList.remove('hidden');
+      BMS.openModal('modal-pay');
+    }
+
+    function openDetail(settleId) {
+      if (!fillPayHeader(settleId)) return;
+      modalMode = 'view';
+      pendingSettleId = '';
+      document.getElementById('payTitle').textContent = '回款详情';
+      document.getElementById('payFormFields').classList.add('hidden');
+      document.getElementById('btnPaySave').classList.add('hidden');
+      BMS.openModal('modal-pay');
+    }
+
+    function savePay() {
+      if (modalMode !== 'pay' || !pendingSettleId) return;
+      const remain = remainOf(pendingSettleId);
+      if (remain <= 0) {
+        BMS.toast('已回清，无法继续登记', 'warn');
+        return;
+      }
+      const payDate = document.getElementById('payDate').value;
+      const amount = round2(document.getElementById('payAmount').value);
+      const remark = (document.getElementById('payRemark').value || '').trim();
+      if (!payDate) { BMS.toast('请选择回款日期', 'warn'); return; }
+      if (!(amount > 0)) { BMS.toast('本次回款金额须大于 0', 'warn'); return; }
+      if (amount > remain + 0.001) {
+        BMS.toast('本次金额不可超过剩余应收 ' + money(remain) + ' 元', 'warn');
+        return;
+      }
+      receipts.unshift({
+        id: 'SR-' + String(receipts.length + 1).padStart(3, '0') + '-' + Date.now().toString().slice(-4),
+        settleId: pendingSettleId,
+        payDate: payDate,
+        amount: amount,
+        remark: remark,
+        createdAt: todayStr(),
+      });
+      saveReceipts();
+      BMS.closeModal('modal-pay');
+      renderList();
+      const st = payStatus(pendingSettleId);
+      BMS.toast(st === '已回款' ? '已回清' : ('已登记回款，当前：' + st));
+    }
+
+    loadData();
+    fillCustomerFilter();
+    switchTab('');
+  </script>
+</body>
+</html>

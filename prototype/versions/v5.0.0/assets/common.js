@@ -10,17 +10,17 @@
     {
       group: "生产作业",
       items: [
-        { id: "workload", name: "作业量管理", href: "生产作业_作业量管理_page.html", icon: "fa-ship" },
+        { id: "monthly-volume", name: "月作业量", href: "生产作业_月作业量_page.html", icon: "fa-calendar-check" },
       ],
     },
     {
       group: "合同结算",
       items: [
-        { id: "contracts", name: "合同台账", href: "合同收款_合同管理_page.html", icon: "fa-file-contract" },
-        { id: "settle-orders", name: "结算订单", href: "合同收款_结算订单_page.html", icon: "fa-file-invoice-dollar" },
+        { id: "contracts", name: "合同管理", href: "合同收款_合同管理_page.html", icon: "fa-file-contract" },
+        { id: "work-settle", name: "作业结算", href: "合同收款_作业结算_page.html", icon: "fa-calculator" },
+        { id: "settle-invoice", name: "结算开票", href: "合同收款_结算开票_page.html", icon: "fa-file-circle-check" },
+        { id: "settle-receipt", name: "回款管理", href: "合同收款_回款管理_page.html", icon: "fa-hand-holding-dollar" },
         { id: "ar-ledger", name: "应收台账", href: "合同收款_应收台账_page.html", icon: "fa-table" },
-        { id: "invoices", name: "开票管理", href: "合同收款_开票记录_page.html", icon: "fa-file-invoice" },
-        { id: "receipts", name: "收款管理", href: "合同收款_收款记录_page.html", icon: "fa-money-bill-wave" },
       ],
     },
     {
@@ -33,15 +33,12 @@
       ],
     },
     {
-      group: "经营计划",
-      items: [
-        { id: "biz-goals", name: "经营目标", href: "经营计划_经营目标_page.html", icon: "fa-bullseye" },
-      ],
-    },
-    {
       group: "基础配置",
       items: [
-        { id: "fee-lib", name: "标准费率库", href: "标准费率_费率库_page.html", icon: "fa-coins" },
+        { id: "biz-goals", name: "经营目标", href: "基础配置_经营目标_page.html", icon: "fa-bullseye" },
+        { id: "fee-lib", name: "阶梯费率", href: "标准费率_费率库_page.html", icon: "fa-coins" },
+        { id: "base-price", name: "基础单价", href: "基础配置_基础单价_page.html", icon: "fa-tag" },
+        { id: "op-process", name: "作业过程", href: "基础配置_作业过程_page.html", icon: "fa-route" },
         { id: "cfg-units", name: "计量单位", href: "基础配置_计量单位_page.html", icon: "fa-ruler" },
       ],
     },
@@ -180,7 +177,16 @@
       });
       html += `</ul></div>`;
     });
-    html += `</nav></aside>`;
+    html += `</nav>
+        <div class="shrink-0 border-t border-slate-700 p-3 space-y-1">
+          <a href="../index.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-slate-300 hover:bg-slate-700/60 hover:text-white transition">
+            <i class="fa-solid fa-house w-4 text-center opacity-80"></i><span>V5 版本入口</span>
+          </a>
+          <a href="../../../index.html" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-teal-300/90 hover:bg-teal-900/40 hover:text-teal-100 transition">
+            <i class="fa-solid fa-door-open w-4 text-center opacity-90"></i><span>原型总入口</span>
+          </a>
+        </div>
+      </aside>`;
     return html;
   }
 
@@ -191,7 +197,10 @@
           <h1 class="text-base font-semibold text-slate-900 truncate">${title}</h1>
         </div>
         <div class="flex items-center gap-3">
-          <div class="hidden md:flex items-center bg-slate-100 rounded-xl px-3 py-1.5 w-64">
+          <a href="../../../index.html" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:border-teal-300 hover:text-teal-800 bg-white" title="返回各版本原型大厅">
+            <i class="fa-solid fa-door-open"></i>原型总入口
+          </a>
+          <div class="hidden md:flex items-center bg-slate-100 rounded-xl px-3 py-1.5 w-56">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs mr-2"></i>
             <input type="text" placeholder="搜索目标 / 任务 / 项目" class="bg-transparent outline-none text-sm w-full text-slate-700 placeholder:text-slate-400" />
           </div>

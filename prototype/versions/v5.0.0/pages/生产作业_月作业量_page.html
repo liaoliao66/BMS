@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>月作业量 · 经营管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
+    .row-hover:hover { background:#f8fafc; }
+    .col-sticky-ops { position: sticky; right: 0; background: #fff; box-shadow: -6px 0 12px rgba(15,23,42,0.04); }
+    thead .col-sticky-ops { background: #f8fafc; }
+    .tab-btn { border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
+    .tab-btn.active { border-color: #0f766e; background: #0f766e; color: #fff; }
+    .ss-combo { position: relative; min-width: 12rem; }
+    .ss-combo.is-disabled { opacity: 0.55; pointer-events: none; }
+    .ss-trigger {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; text-align: left;
+    }
+    .ss-trigger:focus { outline: none; border-color: #0f766e; box-shadow: 0 0 0 2px rgba(15,118,110,0.12); }
+    .ss-trigger .ss-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #0f172a; }
+    .ss-trigger .ss-label.is-placeholder { color: #94a3b8; }
+    .ss-panel {
+      position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 4px);
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem;
+      box-shadow: 0 12px 28px rgba(15,23,42,0.12); overflow: hidden;
+    }
+    .ss-panel.hidden { display: none; }
+    .ss-search { width: 100%; border: 0; border-bottom: 1px solid #e2e8f0; padding: 0.55rem 0.75rem; font-size: 0.8125rem; outline: none; }
+    .ss-list { max-height: 14rem; overflow-y: auto; padding: 0.25rem; }
+    .ss-opt { display: block; width: 100%; text-align: left; padding: 0.45rem 0.65rem; border-radius: 0.5rem; font-size: 0.8125rem; color: #334155; }
+    .ss-opt:hover, .ss-opt.is-active { background: #f0fdfa; color: #0f766e; }
+    .ss-empty { padding: 0.75rem; font-size: 0.75rem; color: #94a3b8; text-align: center; }
+  </style>
+</head>
+<body class="bg-slate-50" data-page="monthly-volume" data-title="月作业量">
+  <div id="app-root"></div>
+  <div id="page-main">
+    <p class="text-xs text-slate-500 mb-4">
+      手工录入<strong>月作业量</strong>（客户、合同、月份、进出口、货类货种、<strong>作业过程多选</strong>、作业吨数）。
+      作业过程为选填下拉（可多选），选项来自<a href="合同收款_合同管理_page.html" class="text-teal-700">合同</a>该货种行已配置的过程；未配置时无可选项，仍可保存。
+      可勾选剩余可结&gt;0 的记录做<strong>批量结算</strong>（须同一客户、同一合同），跳转<a href="合同收款_作业结算_page.html" class="text-teal-700">作业结算</a>并预填新建单。本期不录集装箱。
+    </p>
+
+    <div class="flex flex-wrap gap-2 mb-4" id="statusTabs">
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl active" data-tab="" onclick="setStatusTab('')">全部 <span class="tabular-nums opacity-80" id="cntAll">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="待结算" onclick="setStatusTab('待结算')">待结算 <span class="tabular-nums opacity-80" id="cntWait">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="结算中" onclick="setStatusTab('结算中')">结算中 <span class="tabular-nums opacity-80" id="cntDoing">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="已结算" onclick="setStatusTab('已结算')">已结算 <span class="tabular-nums opacity-80" id="cntDone">0</span></button>
+    </div>
+
+    <div class="flex flex-wrap gap-3 justify-between mb-5">
+      <div class="flex flex-wrap gap-2 items-end">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">起始月</label>
+          <input id="fMonthFrom" type="month" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">结束月</label>
+          <input id="fMonthTo" type="month" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">客户</label>
+          <div id="fCustomerCombo" class="ss-combo w-52"></div>
+          <input type="hidden" id="fCustomer" value="" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">合同</label>
+          <div id="fContractCombo" class="ss-combo w-60"></div>
+          <input type="hidden" id="fContract" value="" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">进出口</label>
+          <select id="fIe" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm">
+            <option value="">全部进出口</option>
+            <option>进口</option>
+            <option>出口</option>
+            <option>进出口</option>
+          </select>
+        </div>
+        <div class="min-w-[14rem] flex-1">
+          <label class="block text-[11px] text-slate-400 mb-1">关键字</label>
+          <input id="fKeyword" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" placeholder="客户 / 合同 / 货种 / 过程" />
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 items-end">
+        <button type="button" onclick="doSearch()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">查询</button>
+        <button type="button" onclick="doReset()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">重置</button>
+        <button type="button" onclick="openForm()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5"><i class="fa-solid fa-plus"></i>新增</button>
+        <button type="button" id="btnBatchSettle" onclick="batchSettle()" class="border border-teal-700 text-teal-800 bg-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+          <i class="fa-solid fa-file-invoice-dollar"></i>批量结算
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-sm text-slate-500">
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+          <input id="checkAllFiltered" type="checkbox" class="rounded border-slate-300" onchange="toggleSelectAllFiltered(this.checked)" />
+          <span>全部勾选（当前筛选 · 剩余可结&gt;0）</span>
+        </label>
+        <button type="button" onclick="clearSelection()" class="text-xs text-slate-500 hover:text-slate-700 underline">清空勾选</button>
+      </div>
+      <div>已勾选 <span id="selCount" class="tabular-nums font-medium text-teal-800">0</span> 条 · 可结合计 <span id="selRemain" class="tabular-nums font-medium text-teal-800">0</span> 吨</div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[1240px]">
+          <thead class="bg-slate-50 text-slate-500">
+            <tr>
+              <th class="px-3 py-3 text-left whitespace-nowrap w-10">
+                <input id="checkAllPage" type="checkbox" class="rounded border-slate-300" onchange="toggleSelectAllPage(this.checked)" title="本页全选" />
+              </th>
+              <th class="px-4 py-3 text-left whitespace-nowrap">月份</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">客户</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">合同</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">进出口</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">货类 / 货种</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">作业过程</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">作业吨数</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">已结算吨</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">剩余可结</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">状态</th>
+              <th class="px-4 py-3 text-left whitespace-nowrap col-sticky-ops">操作</th>
+            </tr>
+          </thead>
+          <tbody id="listBody"></tbody>
+          <tfoot>
+            <tr class="border-t bg-slate-50/80 text-slate-600">
+              <td class="px-4 py-3 whitespace-nowrap font-medium" colspan="7">合计（当前筛选）</td>
+              <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums font-medium" id="sumTon">0</td>
+              <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums" id="sumSettled">0</td>
+              <td class="px-3 py-3 text-right whitespace-nowrap tabular-nums" id="sumRemain">0</td>
+              <td colspan="2" class="col-sticky-ops bg-slate-50/80"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="px-5 py-3 border-t flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
+        <div>共 <span id="totalCount">0</span> 条 · 同月可多笔 · 一笔可分入多张结算单</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-2">
+            <span>每页</span>
+            <select id="pageSize" onchange="onPageSize()" class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-sm">
+              <option value="10" selected>10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+          <button type="button" id="pagePrev" onclick="goPage(page - 1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600">‹</button>
+          <div id="pageNums" class="flex items-center gap-1"></div>
+          <button type="button" id="pageNext" onclick="goPage(page + 1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600">›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新增 / 编辑 -->
+  <div id="modal-form" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/40" onclick="closeForm()"></div>
+    <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div class="shrink-0 px-5 py-4 border-b flex justify-between items-start gap-3">
+        <div>
+          <h3 class="text-lg font-semibold" id="formTitle">新增月作业量</h3>
+          <p class="text-xs text-slate-400 mt-0.5">合同带出货种 · 作业过程取合同该货种已配置项</p>
+        </div>
+        <button type="button" onclick="closeForm()"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+        <input type="hidden" id="fId" />
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">客户 <span class="text-red-500">*</span></label>
+          <select id="mCustomer" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onFormCustomerChange()"></select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">合同 <span class="text-red-500">*</span></label>
+          <select id="mContract" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onFormContractChange()"></select>
+          <p class="text-[11px] text-slate-400 mt-1" id="mContractHint">选择合同后带出货种</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">月份 <span class="text-red-500">*</span></label>
+            <input id="mMonth" type="month" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-500 mb-1">进出口 <span class="text-red-500">*</span></label>
+            <select id="mIe" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onFormIeOrCargoChange()">
+              <option value="进口">进口</option>
+              <option value="出口">出口</option>
+              <option value="进出口">进出口</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">货类 / 货种 <span class="text-red-500">*</span></label>
+          <select id="mCargo" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onFormIeOrCargoChange()"></select>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs text-slate-500">作业过程 <span class="text-slate-400 font-normal">（选填 · 可多选）</span></label>
+            <span class="text-[11px] text-slate-400" id="mProcHint">先选合同货种</span>
+          </div>
+          <select id="mProc" multiple class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white min-h-[6.5rem]"></select>
+          <p class="text-[11px] text-slate-400 mt-1">选项来自合同货种配置；按住 Ctrl（Mac 为 ⌘）可多选；不选亦可保存</p>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">作业吨数 <span class="text-red-500">*</span></label>
+          <input id="mTon" type="number" min="0.01" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="吨" />
+        </div>
+      </div>
+      <div class="shrink-0 px-5 py-4 border-t flex justify-end gap-2">
+        <button type="button" onclick="closeForm()" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
+        <button type="button" onclick="saveForm()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/common.js"></script>
+  <script>
+    const STORAGE_KEY = 'bms_v5_monthly_volume_v1';
+    const CONTRACT_KEY = 'bms_v5_contracts_yuan_v2';
+    const SETTLE_KEY = 'bms_v5_work_settle';
+    const PROCESS_KEY = 'bms_v5_op_processes';
+    const BATCH_SETTLE_KEY = 'bms_v5_batch_settle_from_mv';
+    const IE_OPTS = ['进口', '出口', '进出口'];
+    const LEGACY_NODE = { '铁': 'RAIL', '场': 'YARD', '车': 'TRUCK', '皮': 'BELT', '船': 'SHIP' };
+    let selectedIds = {};
+
+    const CONTRACT_SEED = [
+      { code: 'DSLY-2026-SC-001', name: '民本钙业装卸服务合同', customer: '湖北民本钙业有限公司', cargoItems: [{ cargoClass: '件杂货', cargoKind: '氧化钙', ieType: '出口' }, { cargoClass: '件杂货', cargoKind: '化肥', ieType: '出口' }] },
+      { code: 'DSLY-2026-SC-002', name: '新祥云预付装卸合同', customer: '湖北新祥云新材料科技有限公司', cargoItems: [{ cargoClass: '件杂货', cargoKind: '化肥', ieType: '出口' }] },
+      { code: 'HT-2026-0012', name: '长江供应链件杂合同', customer: '武汉长江供应链有限公司', cargoItems: [{ cargoClass: '件杂货', cargoKind: '钢材', ieType: '出口' }] },
+      { code: 'HT-2026-0076', name: '港华散货长期合同', customer: '荆州港华贸易有限公司', cargoItems: [{ cargoClass: '散货', cargoKind: '煤炭', ieType: '进口' }, { cargoClass: '散货', cargoKind: '铁矿', ieType: '进口' }] },
+      { code: 'DSLY-2026-SC-003', name: '兴港物流月结合同', customer: '宜昌兴港物流有限公司', cargoItems: [{ cargoClass: '件杂货', cargoKind: '氧化钙', ieType: '出口' }] },
+      { code: 'HT-2026-0008', name: '黄冈港务批量合同', customer: '黄冈港务集团有限公司', cargoItems: [{ cargoClass: '散货', cargoKind: '铁矿', ieType: '进口' }, { cargoClass: '散货', cargoKind: '煤炭', ieType: '进口' }] },
+      { code: 'HT-2026-0015', name: '九江港口粮食合同', customer: '九江港口物流有限公司', cargoItems: [{ cargoClass: '散货', cargoKind: '粮食', ieType: '进口' }] },
+      { code: 'DSLY-2026-SC-004', name: '襄阳航运件杂合同', customer: '襄阳汉江航运有限公司', cargoItems: [{ cargoClass: '件杂货', cargoKind: '钢材', ieType: '出口' }] },
+      { code: 'DSLY-2026-SC-005', name: '咸宁港航预付合同', customer: '咸宁港航发展有限公司', cargoItems: [{ cargoClass: '件杂货', cargoKind: '氧化钙', ieType: '出口' }] },
+      { code: 'HT-2026-XY-01', name: '信阳淮河月结合同', customer: '信阳淮河港务有限公司', cargoItems: [{ cargoClass: '散货', cargoKind: '煤炭', ieType: '进口' }] },
+    ];
+
+    const SEED = [
+      { id: 'MV-202612-01', month: '2026-12', customer: '湖北民本钙业有限公司', contract: 'DSLY-2026-SC-001', cargoClass: '件杂货', cargo: '氧化钙', ieType: '出口', processIds: [], processCodes: ['TRUCK_SHIP'], processNames: ['车辆-船舶'], actualTon: 1000.5 },
+      { id: 'MV-202612-02', month: '2026-12', customer: '湖北民本钙业有限公司', contract: 'DSLY-2026-SC-001', cargoClass: '件杂货', cargo: '化肥', ieType: '出口', processIds: [], processCodes: ['TRUCK_SHIP'], processNames: ['车辆-船舶'], actualTon: 432.8 },
+      { id: 'MV-202612-03', month: '2026-12', customer: '湖北新祥云新材料科技有限公司', contract: 'DSLY-2026-SC-002', cargoClass: '件杂货', cargo: '化肥', ieType: '出口', processIds: [], processCodes: ['TRUCK_SHIP'], processNames: ['车辆-船舶'], actualTon: 765.6 },
+      { id: 'MV-202612-04', month: '2026-12', customer: '武汉长江供应链有限公司', contract: 'HT-2026-0012', cargoClass: '件杂货', cargo: '钢材', ieType: '出口', processIds: [], processCodes: ['TRUCK_SHIP'], processNames: ['车辆-船舶'], actualTon: 2100 },
+      { id: 'MV-202612-05', month: '2026-12', customer: '荆州港华贸易有限公司', contract: 'HT-2026-0076', cargoClass: '散货', cargo: '煤炭', ieType: '进口', processIds: [], processCodes: ['BELT_SHIP'], processNames: ['皮带-船舶'], actualTon: 5000 },
+      { id: 'MV-202612-06', month: '2026-12', customer: '荆州港华贸易有限公司', contract: 'HT-2026-0076', cargoClass: '散货', cargo: '煤炭', ieType: '进口', processIds: [], processCodes: ['SHIP_YARD'], processNames: ['船舶-堆场'], actualTon: 3400 },
+      { id: 'MV-202612-07', month: '2026-12', customer: '宜昌兴港物流有限公司', contract: 'DSLY-2026-SC-003', cargoClass: '件杂货', cargo: '氧化钙', ieType: '出口', processIds: [], processCodes: ['TRUCK_SHIP'], processNames: ['车辆-船舶'], actualTon: 980.2 },
+      { id: 'MV-202612-08', month: '2026-12', customer: '黄冈港务集团有限公司', contract: 'HT-2026-0008', cargoClass: '散货', cargo: '铁矿', ieType: '进口', processIds: [], processCodes: ['SHIP_YARD', 'BELT_SHIP'], processNames: ['船舶-堆场', '皮带-船舶'], actualTon: 5600 },
+      { id: 'MV-202612-09', month: '2026-12', customer: '九江港口物流有限公司', contract: 'HT-2026-0015', cargoClass: '散货', cargo: '粮食', ieType: '进口', processIds: [], processCodes: ['SHIP_YARD'], processNames: ['船舶-堆场'], actualTon: 3200 },
+      { id: 'MV-202612-10', month: '2026-11', customer: '襄阳汉江航运有限公司', contract: 'DSLY-2026-SC-004', cargoClass: '件杂货', cargo: '钢材', ieType: '出口', processIds: [], processCodes: ['TRUCK_SHIP'], processNames: ['车辆-船舶'], actualTon: 1560.4 },
+    ];
+
+    let contracts = loadContracts();
+    let processes = loadProcesses();
+    let rows = loadRows();
+    let settleOrders = loadSettleOrders();
+    let statusTab = '';
+    let page = 1;
+    let pageSize = 10;
+    let formMode = 'create';
+
+    function loadContracts() {
+      try {
+        const raw = localStorage.getItem(CONTRACT_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) { /* ignore */ }
+      return JSON.parse(JSON.stringify(CONTRACT_SEED));
+    }
+
+    function loadSettleOrders() {
+      try {
+        const raw = localStorage.getItem(SETTLE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) { /* ignore */ }
+      return [];
+    }
+
+    function normalizeProcessNodes(nodes) {
+      return (nodes || []).map(function (c) { return LEGACY_NODE[c] || c; }).filter(Boolean);
+    }
+
+    function processNameFromNodes(nodes) {
+      const map = { RAIL: '铁路', YARD: '堆场', TRUCK: '车辆', BELT: '皮带', SHIP: '船舶' };
+      return nodes.map(function (c) { return map[c] || c; }).join('-');
+    }
+
+    function normIeScope(ie) {
+      if (ie === '均可') return '进出口';
+      if (ie === '进口' || ie === '出口' || ie === '进出口') return ie;
+      return '进出口';
+    }
+
+    function ieProcessMatch(processScope, rowIe) {
+      const ps = normIeScope(processScope);
+      const ri = IE_OPTS.indexOf(rowIe) >= 0 ? rowIe : '进口';
+      if (ps === '进出口') return true;
+      if (ri === '进出口') return true;
+      return ps === ri;
+    }
+
+    function seedProcessesIfEmpty() {
+      const preset = [
+        { nodes: ['SHIP', 'YARD'], cargoClass: '散货', ieScope: '进口' },
+        { nodes: ['SHIP', 'YARD'], cargoClass: '散货', ieScope: '出口' },
+        { nodes: ['BELT', 'SHIP'], cargoClass: '散货', ieScope: '进口' },
+        { nodes: ['BELT', 'SHIP'], cargoClass: '散货', ieScope: '出口' },
+        { nodes: ['TRUCK', 'SHIP'], cargoClass: '件杂货', ieScope: '出口' },
+        { nodes: ['TRUCK', 'SHIP'], cargoClass: '件杂货', ieScope: '进口' },
+        { nodes: ['SHIP', 'YARD'], cargoClass: '通用', ieScope: '进出口' },
+        { nodes: ['TRUCK', 'SHIP'], cargoClass: '通用', ieScope: '进出口' },
+      ].map(function (p, i) {
+        const code = p.nodes.join('_');
+        return {
+          id: 'OP-SEED-' + i,
+          code: code,
+          name: processNameFromNodes(p.nodes),
+          nodes: p.nodes,
+          cargoClass: p.cargoClass,
+          ieScope: p.ieScope,
+          status: '启用',
+        };
+      });
+      try {
+        localStorage.setItem(PROCESS_KEY, JSON.stringify(preset));
+        localStorage.setItem('bms_v5_op_processes_ver', 'v3_ie_inout');
+      } catch (e) { /* ignore */ }
+      return preset;
+    }
+
+    function loadProcesses() {
+      try {
+        const raw = localStorage.getItem(PROCESS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) {
+            return parsed.map(function (p) {
+              const nodes = normalizeProcessNodes(p.nodes || String(p.code || '').split('_'));
+              return {
+                id: p.id || (p.code + '|' + (p.cargoClass || '通用') + '|' + normIeScope(p.ieScope || p.ieType)),
+                code: p.code || nodes.join('_'),
+                name: p.name || processNameFromNodes(nodes),
+                nodes: nodes,
+                cargoClass: p.cargoClass || '通用',
+                ieScope: normIeScope(p.ieScope || p.ieType),
+                status: p.status === '停用' ? '停用' : '启用',
+              };
+            });
+          }
+        }
+      } catch (e) { /* ignore */ }
+      return seedProcessesIfEmpty();
+    }
+
+    function cargoItemsOf(c) {
+      if (!c) return [];
+      function mapItem(x) {
+        const kind = x.cargoKind || x.cargo || '';
+        const cls = x.cargoClass || '';
+        let ie = x.ieType;
+        if (ie === '均可') ie = '进出口';
+        if (IE_OPTS.indexOf(ie) < 0) ie = '进口';
+        return { cargoClass: cls, cargoKind: kind, ieType: ie, processes: x.processes };
+      }
+      if (Array.isArray(c.cargoItems) && c.cargoItems.length) {
+        return c.cargoItems.map(mapItem).filter(function (x) {
+          if (x.cargoClass === '集装箱' || x.cargoKind === '集装箱') return false;
+          return !!x.cargoKind;
+        });
+      }
+      if (c.cargoKind && c.cargoClass !== '集装箱') {
+        return [mapItem({ cargoClass: c.cargoClass || '', cargoKind: c.cargoKind, ieType: c.ieType })];
+      }
+      return [];
+    }
+
+    function normalizeRow(r) {
+      const x = Object.assign({}, r);
+      x.customer = x.customer || x.owner || '';
+      x.month = x.month || (x.settleDate ? String(x.settleDate).slice(0, 7) : '');
+      if (x.ieType === '均可') x.ieType = '进出口';
+      if (!IE_OPTS.includes(x.ieType)) x.ieType = '进口';
+      x.actualTon = Math.round((Number(x.actualTon) || 0) * 100) / 100;
+      x.allocs = Array.isArray(x.allocs) ? x.allocs : [];
+      x.processIds = Array.isArray(x.processIds) ? x.processIds.slice() : [];
+      x.processCodes = Array.isArray(x.processCodes) ? x.processCodes.slice() : [];
+      x.processNames = Array.isArray(x.processNames) ? x.processNames.slice() : [];
+      if (!x.processNames.length && x.processCodes.length) {
+        x.processNames = x.processCodes.map(function (code) { return processLabelFromCode(code); });
+      }
+      return x;
+    }
+
+    function loadRows() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed.map(normalizeRow);
+        }
+      } catch (e) { /* ignore */ }
+      return JSON.parse(JSON.stringify(SEED)).map(normalizeRow);
+    }
+
+    function saveRows() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(rows)); } catch (e) { /* ignore */ }
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function fmtTon(n) {
+      return Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function round2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+
+    /** 结算占用：订单 volIds 整笔占用；若有 volAllocs 则按吨占用（支持一笔分多次结算） */
+    function occupancyOf(volId) {
+      settleOrders = loadSettleOrders();
+      let settling = 0;
+      let settled = 0;
+      settleOrders.forEach(function (o) {
+        const allocMap = o.volAllocs || {};
+        const ids = o.volIds || [];
+        if (ids.indexOf(volId) < 0 && allocMap[volId] == null) return;
+        const ton = allocMap[volId] != null
+          ? Number(allocMap[volId]) || 0
+          : (function () {
+              const row = rows.find(function (r) { return r.id === volId; });
+              return row ? Number(row.actualTon) || 0 : 0;
+            })();
+        if (o.status === '已确认') settled += ton;
+        else settling += ton;
+      });
+      return { settling: round2(settling), settled: round2(settled) };
+    }
+
+    function enrich(r) {
+      const occ = occupancyOf(r.id);
+      const settled = Math.min(Number(r.actualTon) || 0, occ.settled);
+      const settling = Math.min(Math.max(0, (Number(r.actualTon) || 0) - settled), occ.settling);
+      const remain = round2(Math.max(0, (Number(r.actualTon) || 0) - settled - settling));
+      let status = '待结算';
+      if (remain <= 0 && settled > 0) status = '已结算';
+      else if (settling > 0) status = '结算中';
+      else if (settled > 0 && remain > 0) status = '结算中';
+      return Object.assign({}, r, {
+        settledTon: settled,
+        settlingTon: settling,
+        remainTon: remain,
+        settleStatus: status,
+      });
+    }
+
+    function statusBadge(st) {
+      if (st === '已结算') return '<span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 whitespace-nowrap">已结算</span>';
+      if (st === '结算中') return '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 whitespace-nowrap">结算中</span>';
+      return '<span class="text-xs px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 whitespace-nowrap">待结算</span>';
+    }
+
+    function ieBadge(ie) {
+      if (ie === '出口') return '<span class="text-xs px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 whitespace-nowrap">出口</span>';
+      if (ie === '进出口') return '<span class="text-xs px-2 py-0.5 rounded-full bg-violet-50 text-violet-700 whitespace-nowrap">进出口</span>';
+      return '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 whitespace-nowrap">进口</span>';
+    }
+
+    function customersFromContracts() {
+      const map = {};
+      contracts.forEach(function (c) {
+        if (c.customer) map[c.customer] = true;
+      });
+      return Object.keys(map).sort(function (a, b) { return a.localeCompare(b, 'zh'); });
+    }
+
+    function contractsOfCustomer(customer) {
+      return contracts.filter(function (c) { return c.customer === customer; });
+    }
+
+    function findContract(code) {
+      return contracts.find(function (c) { return c.code === code; }) || null;
+    }
+
+    function enrichedAll() {
+      return rows.map(enrich);
+    }
+
+    function createSearchSelect(cfg) {
+      const root = cfg.root;
+      const hidden = cfg.hidden;
+      let placeholder = cfg.placeholder || '请选择';
+      let options = [];
+      let open = false;
+      let q = '';
+      let disabled = !!cfg.disabled;
+
+      root.innerHTML = ''
+        + '<button type="button" class="ss-trigger" aria-expanded="false">'
+        + '<span class="ss-label is-placeholder">' + esc(placeholder) + '</span>'
+        + '<i class="fa-solid fa-chevron-down text-[10px] text-slate-400 shrink-0"></i>'
+        + '</button>'
+        + '<div class="ss-panel hidden">'
+        + '<input type="text" class="ss-search" placeholder="输入关键字搜索" />'
+        + '<div class="ss-list"></div>'
+        + '</div>';
+
+      const trigger = root.querySelector('.ss-trigger');
+      const labelEl = root.querySelector('.ss-label');
+      const panel = root.querySelector('.ss-panel');
+      const search = root.querySelector('.ss-search');
+      const list = root.querySelector('.ss-list');
+
+      function syncDisabled() {
+        root.classList.toggle('is-disabled', disabled);
+        trigger.disabled = disabled;
+      }
+
+      function setLabel(text, isPlaceholder) {
+        labelEl.textContent = text || placeholder;
+        labelEl.classList.toggle('is-placeholder', !!isPlaceholder || !text);
+      }
+
+      function close() {
+        open = false;
+        panel.classList.add('hidden');
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+
+      function renderList() {
+        const qq = q.trim().toLowerCase();
+        const rows = options.filter(function (o) {
+          if (!qq) return true;
+          return String(o.search || o.label || o.value).toLowerCase().indexOf(qq) >= 0;
+        });
+        if (!rows.length) {
+          list.innerHTML = '<div class="ss-empty">无匹配选项</div>';
+          return;
+        }
+        const cur = hidden.value;
+        list.innerHTML = rows.map(function (o) {
+          const active = o.value === cur ? ' is-active' : '';
+          return '<button type="button" class="ss-opt' + active + '" data-value="' + esc(o.value) + '">' + esc(o.label) + '</button>';
+        }).join('');
+        list.querySelectorAll('.ss-opt').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const val = btn.getAttribute('data-value') || '';
+            const hit = options.find(function (o) { return o.value === val; });
+            hidden.value = val;
+            setLabel(hit ? hit.label : placeholder, !val);
+            close();
+            if (typeof cfg.onChange === 'function') cfg.onChange(val, hit || null);
+          });
+        });
+      }
+
+      function openPanel() {
+        if (disabled) return;
+        open = true;
+        q = '';
+        search.value = '';
+        panel.classList.remove('hidden');
+        trigger.setAttribute('aria-expanded', 'true');
+        renderList();
+        setTimeout(function () { search.focus(); }, 0);
+      }
+
+      trigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (open) close();
+        else openPanel();
+      });
+      search.addEventListener('input', function () {
+        q = search.value || '';
+        renderList();
+      });
+      search.addEventListener('click', function (e) { e.stopPropagation(); });
+      panel.addEventListener('click', function (e) { e.stopPropagation(); });
+
+      if (!window.__bmsSsComboCloseBound) {
+        window.__bmsSsComboCloseBound = true;
+        document.addEventListener('click', function () {
+          document.querySelectorAll('.ss-panel').forEach(function (p) { p.classList.add('hidden'); });
+          document.querySelectorAll('.ss-trigger').forEach(function (t) { t.setAttribute('aria-expanded', 'false'); });
+        });
+      }
+
+      syncDisabled();
+      setLabel(placeholder, true);
+
+      return {
+        setOptions: function (listOpts) {
+          options = Array.isArray(listOpts) ? listOpts.slice() : [];
+          const cur = hidden.value;
+          const hit = options.find(function (o) { return o.value === cur; });
+          if (cur && !hit) {
+            hidden.value = '';
+            setLabel(placeholder, true);
+          } else if (hit) {
+            setLabel(hit.label, false);
+          }
+          if (open) renderList();
+        },
+        setValue: function (val) {
+          hidden.value = val || '';
+          const hit = options.find(function (o) { return o.value === hidden.value; });
+          setLabel(hit ? hit.label : placeholder, !hit);
+        },
+        getValue: function () { return hidden.value || ''; },
+        clear: function () {
+          hidden.value = '';
+          setLabel(placeholder, true);
+        },
+        setDisabled: function (on) {
+          disabled = !!on;
+          syncDisabled();
+          if (disabled) close();
+        },
+        setPlaceholder: function (text) {
+          placeholder = text || '请选择';
+          if (!hidden.value) setLabel(placeholder, true);
+        },
+        refresh: function () {
+          if (typeof cfg.getOptions === 'function') {
+            this.setOptions(cfg.getOptions());
+          }
+        },
+      };
+    }
+
+    let customerCombo = null;
+    let contractCombo = null;
+
+    function customerOptions() {
+      return [{ value: '', label: '全部客户', search: '全部客户' }].concat(
+        customersFromContracts().map(function (n) {
+          return { value: n, label: n, search: n };
+        })
+      );
+    }
+
+    function contractOptionsForFilter() {
+      const cust = document.getElementById('fCustomer').value;
+      if (!cust) return [];
+      return [{ value: '', label: '全部合同', search: '全部合同' }].concat(
+        contractsOfCustomer(cust).map(function (c) {
+          const label = c.code + ' · ' + c.name;
+          return { value: c.code, label: label, search: label + ' ' + (c.customer || '') };
+        })
+      );
+    }
+
+    function initFilterCombos() {
+      customerCombo = createSearchSelect({
+        root: document.getElementById('fCustomerCombo'),
+        hidden: document.getElementById('fCustomer'),
+        placeholder: '全部客户',
+        getOptions: customerOptions,
+        onChange: function (val) {
+          contractCombo.clear();
+          contractCombo.setDisabled(!val);
+          contractCombo.setPlaceholder(val ? '全部合同' : '请先选客户');
+          contractCombo.refresh();
+        },
+      });
+      contractCombo = createSearchSelect({
+        root: document.getElementById('fContractCombo'),
+        hidden: document.getElementById('fContract'),
+        placeholder: '请先选客户',
+        getOptions: contractOptionsForFilter,
+        disabled: true,
+      });
+      customerCombo.refresh();
+      contractCombo.refresh();
+      contractCombo.setDisabled(true);
+    }
+
+    function filtered() {
+      const monthFrom = document.getElementById('fMonthFrom').value;
+      const monthTo = document.getElementById('fMonthTo').value;
+      const customer = document.getElementById('fCustomer').value;
+      const contract = document.getElementById('fContract').value;
+      const ie = document.getElementById('fIe').value;
+      const keyword = (document.getElementById('fKeyword').value || '').trim().toLowerCase();
+      return enrichedAll().filter(function (r) {
+        if (statusTab && r.settleStatus !== statusTab) return false;
+        if (monthFrom && String(r.month || '') < monthFrom) return false;
+        if (monthTo && String(r.month || '') > monthTo) return false;
+        if (customer && r.customer !== customer) return false;
+        if (contract && r.contract !== contract) return false;
+        if (ie && r.ieType !== ie) return false;
+        if (keyword) {
+          const proc = (r.processNames && r.processNames.length)
+            ? r.processNames.join(' ')
+            : ((r.processCodes || []).join(' '));
+          const blob = [
+            r.customer, r.contract, r.cargoClass, r.cargo, proc, r.id, r.ieType,
+          ].join(' ').toLowerCase();
+          if (blob.indexOf(keyword) < 0) return false;
+        }
+        return true;
+      }).slice().sort(function (a, b) {
+        if (a.month === b.month) return String(b.id).localeCompare(String(a.id));
+        return a.month < b.month ? 1 : -1;
+      });
+    }
+
+    function refreshTabCounts() {
+      const all = enrichedAll();
+      document.getElementById('cntAll').textContent = String(all.length);
+      document.getElementById('cntWait').textContent = String(all.filter(function (r) { return r.settleStatus === '待结算'; }).length);
+      document.getElementById('cntDoing').textContent = String(all.filter(function (r) { return r.settleStatus === '结算中'; }).length);
+      document.getElementById('cntDone').textContent = String(all.filter(function (r) { return r.settleStatus === '已结算'; }).length);
+      document.querySelectorAll('#statusTabs .tab-btn').forEach(function (btn) {
+        btn.classList.toggle('active', (btn.getAttribute('data-tab') || '') === statusTab);
+      });
+    }
+
+    function setStatusTab(tab) {
+      statusTab = tab || '';
+      page = 1;
+      render();
+    }
+
+    function render() {
+      refreshTabCounts();
+      const all = filtered();
+      const total = all.length;
+      const pages = Math.max(1, Math.ceil(total / pageSize) || 1);
+      if (page > pages) page = pages;
+      if (page < 1) page = 1;
+      const start = (page - 1) * pageSize;
+      const slice = all.slice(start, start + pageSize);
+      const body = document.getElementById('listBody');
+
+      document.getElementById('sumTon').textContent = fmtTon(all.reduce(function (s, r) { return s + r.actualTon; }, 0));
+      document.getElementById('sumSettled').textContent = fmtTon(all.reduce(function (s, r) { return s + r.settledTon; }, 0));
+      document.getElementById('sumRemain').textContent = fmtTon(all.reduce(function (s, r) { return s + r.remainTon; }, 0));
+
+      if (!slice.length) {
+        body.innerHTML = '<tr><td colspan="12" class="px-5 py-12 text-center text-slate-400">无匹配月作业量</td></tr>';
+      } else {
+        body.innerHTML = slice.map(function (r) {
+          const canPick = r.remainTon > 0;
+          const checked = !!selectedIds[r.id];
+          if (!canPick && checked) delete selectedIds[r.id];
+          const locked = r.settleStatus === '已结算' || r.settlingTon > 0;
+          const ops = locked
+            ? ('<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openForm(\'' + esc(r.id) + '\', true)">查看</button>'
+              + '<span class="text-[11px] text-slate-300">结算占用中</span>')
+            : ('<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openForm(\'' + esc(r.id) + '\')">编辑</button>'
+              + '<button type="button" class="text-slate-400 hover:text-rose-600" onclick="removeRow(\'' + esc(r.id) + '\')">删除</button>');
+          const procText = (r.processNames && r.processNames.length)
+            ? r.processNames.join('、')
+            : ((r.processCodes && r.processCodes.length) ? r.processCodes.join('、') : '—');
+          return '<tr class="border-t row-hover">'
+            + '<td class="px-3 py-3">'
+            + (canPick
+              ? ('<input type="checkbox" class="rounded border-slate-300" ' + (checked ? 'checked ' : '') + 'onchange="toggleSelect(\'' + esc(r.id) + '\', this.checked)" />')
+              : '<input type="checkbox" class="rounded border-slate-200" disabled title="剩余可结为 0" />')
+            + '</td>'
+            + '<td class="px-4 py-3 whitespace-nowrap">' + esc(r.month) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap" title="' + esc(r.customer) + '">' + esc(r.customer) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap font-mono text-xs">' + esc(r.contract) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + ieBadge(r.ieType) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc((r.cargoClass ? r.cargoClass + ' / ' : '') + r.cargo) + '</td>'
+            + '<td class="px-3 py-3 text-xs text-slate-600 max-w-[12rem]" title="' + esc(procText) + '">' + esc(procText) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + fmtTon(r.actualTon) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums text-slate-500">' + fmtTon(r.settledTon) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + fmtTon(r.remainTon) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + statusBadge(r.settleStatus) + '</td>'
+            + '<td class="px-4 py-3 whitespace-nowrap col-sticky-ops">' + ops + '</td>'
+            + '</tr>';
+        }).join('');
+      }
+      syncSelectionUI(all, slice);
+
+      document.getElementById('totalCount').textContent = String(total);
+      document.getElementById('pageSize').value = String(pageSize);
+      document.getElementById('pagePrev').disabled = page <= 1;
+      document.getElementById('pageNext').disabled = page >= pages;
+      let html = '';
+      for (let n = 1; n <= pages; n += 1) {
+        const on = n === page;
+        html += '<button type="button" onclick="goPage(' + n + ')" class="min-w-8 h-8 px-2 rounded-lg border text-sm '
+          + (on ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-200 bg-white text-slate-600') + '">' + n + '</button>';
+      }
+      document.getElementById('pageNums').innerHTML = html;
+    }
+
+    function fillCustomerSelect(sel, withEmpty) {
+      const list = customersFromContracts();
+      sel.innerHTML = (withEmpty ? '<option value="">请选择客户</option>' : '')
+        + list.map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+    }
+
+    function fillContractSelect(sel, customer) {
+      const list = contractsOfCustomer(customer);
+      sel.innerHTML = '<option value="">请选择合同</option>'
+        + list.map(function (c) {
+          return '<option value="' + esc(c.code) + '">' + esc(c.code + ' · ' + c.name) + '</option>';
+        }).join('');
+    }
+
+    function cargoOptionKey(x) {
+      return (x.cargoClass || '') + '||' + (x.cargoKind || '') + '||' + (x.ieType || '进口');
+    }
+
+    function parseCargoKey(key) {
+      const parts = String(key || '').split('||');
+      return {
+        cargoClass: parts[0] || '',
+        cargo: parts[1] || '',
+        ieType: parts[2] || '',
+      };
+    }
+
+    function fillCargoSelect(sel, contractCode, selectedKey) {
+      const ct = findContract(contractCode);
+      const items = cargoItemsOf(ct);
+      if (!items.length) {
+        sel.innerHTML = '<option value="">该合同暂无散杂货种</option>';
+        return;
+      }
+      sel.innerHTML = items.map(function (x) {
+        const key = cargoOptionKey(x);
+        const label = (x.cargoClass ? x.cargoClass + ' / ' : '') + x.cargoKind + ' · ' + x.ieType;
+        return '<option value="' + esc(key) + '"' + (selectedKey === key ? ' selected' : '') + '>' + esc(label) + '</option>';
+      }).join('');
+    }
+
+    const LETTER_NODE_CN = { R: '铁路', Y: '堆场', T: '车辆', B: '皮带', S: '船舶' };
+    const NODE_TO_LETTER = {
+      RAIL: 'R', YARD: 'Y', TRUCK: 'T', BELT: 'B', SHIP: 'S',
+      铁: 'R', 场: 'Y', 车: 'T', 皮: 'B', 船: 'S',
+      铁路: 'R', 堆场: 'Y', 车辆: 'T', 皮带: 'B', 船舶: 'S',
+    };
+
+    function toLetterCode(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (/^[RYTBS](_[RYTBS])*$/.test(s)) return s;
+      if (/^[铁场车皮船](_[铁场车皮船])*$/.test(s)) {
+        return s.split('_').map(function (n) { return NODE_TO_LETTER[n]; }).filter(Boolean).join('_');
+      }
+      const parts = s.split(/[_-]/);
+      const mapped = parts.map(function (p) { return NODE_TO_LETTER[p] || NODE_TO_LETTER[String(p).toUpperCase()] || null; });
+      if (mapped.every(Boolean) && mapped.length) return mapped.join('_');
+      return s;
+    }
+
+    function processLabelFromCode(code) {
+      const letter = toLetterCode(code);
+      if (letter && /^[RYTBS](_[RYTBS])*$/.test(letter)) {
+        return letter.split('_').map(function (l) { return LETTER_NODE_CN[l] || l; }).join('-');
+      }
+      return String(code || '');
+    }
+
+    function currentContractCargoItem() {
+      const ct = findContract(document.getElementById('mContract').value);
+      const parsed = parseCargoKey(document.getElementById('mCargo').value || '');
+      if (!ct || !parsed.cargo) return null;
+      const ie = parsed.ieType || document.getElementById('mIe').value;
+      const items = cargoItemsOf(ct);
+      return items.find(function (x) {
+        return x.cargoClass === parsed.cargoClass
+          && x.cargoKind === parsed.cargo
+          && x.ieType === ie;
+      }) || null;
+    }
+
+    function contractProcessOptions() {
+      const item = currentContractCargoItem();
+      if (!item || !Array.isArray(item.processes) || !item.processes.length) return [];
+      const seen = {};
+      const list = [];
+      item.processes.forEach(function (p) {
+        const code = toLetterCode(p) || String(p || '');
+        if (!code || seen[code]) return;
+        seen[code] = true;
+        list.push({ code: code, name: processLabelFromCode(code) });
+      });
+      return list;
+    }
+
+    function selectedProcessIds() {
+      const sel = document.getElementById('mProc');
+      if (!sel) return [];
+      return Array.from(sel.selectedOptions).map(function (opt) { return opt.value; }).filter(Boolean);
+    }
+
+    function renderProcessChecks(keepIds) {
+      const parsed = parseCargoKey(document.getElementById('mCargo').value || '');
+      const sel = document.getElementById('mProc');
+      const hint = document.getElementById('mProcHint');
+      const keep = (keepIds || selectedProcessIds()).map(function (x) { return toLetterCode(x) || x; });
+      if (!sel) return;
+      if (!parsed.cargo) {
+        sel.innerHTML = '<option value="" disabled>请先选择合同货种</option>';
+        sel.disabled = true;
+        hint.textContent = '先选合同货种';
+        return;
+      }
+      const list = contractProcessOptions();
+      if (!list.length) {
+        sel.innerHTML = '<option value="" disabled>合同该货种未配置作业过程</option>';
+        sel.disabled = true;
+        hint.textContent = '未配置 · 仍可保存';
+        return;
+      }
+      const keepSet = {};
+      keep.forEach(function (id) { keepSet[id] = true; });
+      sel.disabled = false;
+      sel.innerHTML = list.map(function (p) {
+        const on = !!keepSet[p.code];
+        const label = p.name + '（' + p.code + '）';
+        return '<option value="' + esc(p.code) + '"' + (on ? ' selected' : '') + '>' + esc(label) + '</option>';
+      }).join('');
+      hint.textContent = '可选 ' + list.length + ' 项 · 来自合同货种';
+    }
+
+    function onFormIeOrCargoChange() {
+      const parsed = parseCargoKey(document.getElementById('mCargo').value || '');
+      if (parsed.ieType && IE_OPTS.indexOf(parsed.ieType) >= 0) {
+        document.getElementById('mIe').value = parsed.ieType;
+      }
+      renderProcessChecks([]);
+    }
+
+    function onFormCustomerChange() {
+      const cust = document.getElementById('mCustomer').value;
+      fillContractSelect(document.getElementById('mContract'), cust);
+      document.getElementById('mContract').value = '';
+      document.getElementById('mCargo').innerHTML = '<option value="">请先选合同</option>';
+      document.getElementById('mContractHint').textContent = '选择合同后带出货种';
+      renderProcessChecks([]);
+    }
+
+    function onFormContractChange() {
+      const code = document.getElementById('mContract').value;
+      fillCargoSelect(document.getElementById('mCargo'), code, '');
+      const ct = findContract(code);
+      const n = cargoItemsOf(ct).length;
+      document.getElementById('mContractHint').textContent = ct
+        ? ('已带出 ' + n + ' 个货种·进出口（已排除集装箱）；选货种后带出进出口，过程取合同配置')
+        : '选择合同后带出货种';
+      renderProcessChecks([]);
+    }
+
+    function openForm(id, viewOnly) {
+      formMode = id ? (viewOnly ? 'view' : 'edit') : 'create';
+      processes = loadProcesses();
+      fillCustomerSelect(document.getElementById('mCustomer'), true);
+      document.getElementById('formTitle').textContent = formMode === 'create' ? '新增月作业量' : (formMode === 'view' ? '查看月作业量' : '编辑月作业量');
+      document.getElementById('fId').value = id || '';
+      const disabled = formMode === 'view';
+      ['mCustomer', 'mContract', 'mMonth', 'mIe', 'mCargo', 'mTon', 'mProc'].forEach(function (fid) {
+        const el = document.getElementById(fid);
+        if (el) el.disabled = disabled;
+      });
+      if (!id) {
+        document.getElementById('mCustomer').value = '';
+        fillContractSelect(document.getElementById('mContract'), '');
+        document.getElementById('mMonth').value = '2026-12';
+        document.getElementById('mIe').value = '进口';
+        document.getElementById('mCargo').innerHTML = '<option value="">请先选合同</option>';
+        document.getElementById('mTon').value = '';
+        document.getElementById('mContractHint').textContent = '选择合同后带出货种';
+        renderProcessChecks([]);
+      } else {
+        const r = rows.find(function (x) { return x.id === id; });
+        if (!r) return;
+        document.getElementById('mCustomer').value = r.customer;
+        fillContractSelect(document.getElementById('mContract'), r.customer);
+        document.getElementById('mContract').value = r.contract;
+        fillCargoSelect(document.getElementById('mCargo'), r.contract, (r.cargoClass || '') + '||' + r.cargo + '||' + (r.ieType || '进口'));
+        document.getElementById('mMonth').value = r.month;
+        document.getElementById('mIe').value = IE_OPTS.includes(r.ieType) ? r.ieType : '进口';
+        document.getElementById('mTon').value = r.actualTon;
+        document.getElementById('mCargo').value = (r.cargoClass || '') + '||' + r.cargo + '||' + (r.ieType || '进口');
+        document.getElementById('mCustomer').value = r.customer;
+        document.getElementById('mContract').value = r.contract;
+        const keep = (r.processCodes && r.processCodes.length)
+          ? r.processCodes
+          : (r.processIds || []);
+        renderProcessChecks(keep);
+      }
+      const procSel = document.getElementById('mProc');
+      if (procSel && formMode === 'view') procSel.disabled = true;
+      BMS.openModal('modal-form');
+    }
+
+    function closeForm() {
+      BMS.closeModal('modal-form');
+    }
+
+    function nextId(month) {
+      const prefix = 'MV-' + String(month || '2026-12').replace('-', '') + '-';
+      let max = 0;
+      rows.forEach(function (r) {
+        if (String(r.id).indexOf(prefix) === 0) {
+          const n = Number(String(r.id).slice(prefix.length));
+          if (n > max) max = n;
+        }
+      });
+      return prefix + String(max + 1).padStart(2, '0');
+    }
+
+    function saveForm() {
+      if (formMode === 'view') { closeForm(); return; }
+      const customer = document.getElementById('mCustomer').value;
+      const contract = document.getElementById('mContract').value;
+      const month = document.getElementById('mMonth').value;
+      const ieType = document.getElementById('mIe').value;
+      const cargoKey = document.getElementById('mCargo').value;
+      const ton = Number(document.getElementById('mTon').value);
+      if (!customer) { BMS.toast('请选择客户', 'warn'); return; }
+      if (!contract) { BMS.toast('请选择合同', 'warn'); return; }
+      const ct = findContract(contract);
+      if (!ct || ct.customer !== customer) { BMS.toast('合同须属于所选客户', 'warn'); return; }
+      if (!month) { BMS.toast('请选择月份', 'warn'); return; }
+      if (!cargoKey || cargoKey.indexOf('||') < 0) { BMS.toast('请选择货类货种', 'warn'); return; }
+      const parsedCargo = parseCargoKey(cargoKey);
+      const cargoClass = parsedCargo.cargoClass;
+      const cargo = parsedCargo.cargo;
+      const ieFromCargo = parsedCargo.ieType;
+      const finalIe = (ieFromCargo && IE_OPTS.indexOf(ieFromCargo) >= 0) ? ieFromCargo : ieType;
+      if (!IE_OPTS.includes(finalIe)) { BMS.toast('请选择进出口', 'warn'); return; }
+      if (!(ton > 0)) { BMS.toast('作业吨数须大于 0', 'warn'); return; }
+      const processCodes = selectedProcessIds();
+      const processIds = processCodes.slice();
+      const processNames = processCodes.map(function (code) { return processLabelFromCode(code); });
+
+      const id = document.getElementById('fId').value;
+      if (id) {
+        const r = rows.find(function (x) { return x.id === id; });
+        if (!r) return;
+        const en = enrich(r);
+        if (en.settlingTon > 0 || en.settleStatus === '已结算') {
+          BMS.toast('已进入结算的记录不可修改', 'warn'); return;
+        }
+        r.customer = customer;
+        r.contract = contract;
+        r.month = month;
+        r.ieType = finalIe;
+        r.cargoClass = cargoClass;
+        r.cargo = cargo;
+        r.processIds = processIds;
+        r.processCodes = processCodes;
+        r.processNames = processNames;
+        r.actualTon = round2(ton);
+        r.owner = customer;
+        saveRows();
+        closeForm();
+        render();
+        BMS.toast('已更新 ' + id);
+        return;
+      }
+
+      const row = normalizeRow({
+        id: nextId(month),
+        customer: customer,
+        owner: customer,
+        contract: contract,
+        month: month,
+        ieType: finalIe,
+        cargoClass: cargoClass,
+        cargo: cargo,
+        processIds: processIds,
+        processCodes: processCodes,
+        processNames: processNames,
+        actualTon: round2(ton),
+      });
+      rows.unshift(row);
+      saveRows();
+      closeForm();
+      page = 1;
+      render();
+      BMS.toast('已新增 ' + row.id);
+    }
+
+    function removeRow(id) {
+      const r = rows.find(function (x) { return x.id === id; });
+      if (!r) return;
+      const en = enrich(r);
+      if (en.settlingTon > 0 || en.settledTon > 0) {
+        BMS.toast('已关联结算，不可删除', 'warn'); return;
+      }
+      if (!confirm('确认删除 ' + id + '？')) return;
+      rows = rows.filter(function (x) { return x.id !== id; });
+      saveRows();
+      render();
+      BMS.toast('已删除');
+    }
+
+    function selectedRows() {
+      return enrichedAll().filter(function (r) { return selectedIds[r.id]; });
+    }
+
+    function selectableFiltered() {
+      return filtered().filter(function (r) { return r.remainTon > 0; });
+    }
+
+    function syncSelectionUI(allFiltered, pageSlice) {
+      const picked = selectedRows();
+      const remainSum = picked.reduce(function (s, r) { return s + (Number(r.remainTon) || 0); }, 0);
+      document.getElementById('selCount').textContent = String(picked.length);
+      document.getElementById('selRemain').textContent = fmtTon(remainSum);
+      const btn = document.getElementById('btnBatchSettle');
+      if (btn) btn.disabled = picked.length < 1;
+
+      const selectableAll = (allFiltered || filtered()).filter(function (r) { return r.remainTon > 0; });
+      const allOn = selectableAll.length > 0 && selectableAll.every(function (r) { return selectedIds[r.id]; });
+      const checkAllFiltered = document.getElementById('checkAllFiltered');
+      if (checkAllFiltered) {
+        checkAllFiltered.checked = allOn;
+        checkAllFiltered.indeterminate = !allOn && selectableAll.some(function (r) { return selectedIds[r.id]; });
+        checkAllFiltered.disabled = !selectableAll.length;
+      }
+
+      const pageSelectable = (pageSlice || []).filter(function (r) { return r.remainTon > 0; });
+      const pageOn = pageSelectable.length > 0 && pageSelectable.every(function (r) { return selectedIds[r.id]; });
+      const checkAllPage = document.getElementById('checkAllPage');
+      if (checkAllPage) {
+        checkAllPage.checked = pageOn;
+        checkAllPage.indeterminate = !pageOn && pageSelectable.some(function (r) { return selectedIds[r.id]; });
+        checkAllPage.disabled = !pageSelectable.length;
+      }
+    }
+
+    function toggleSelect(id, on) {
+      const row = enrich(rows.find(function (x) { return x.id === id; }) || {});
+      if (!row.id) return;
+      if (on) {
+        if (!(row.remainTon > 0)) {
+          BMS.toast('剩余可结须大于 0', 'warn');
+          render();
+          return;
+        }
+        selectedIds[id] = true;
+      } else {
+        delete selectedIds[id];
+      }
+      const all = filtered();
+      const start = (page - 1) * pageSize;
+      syncSelectionUI(all, all.slice(start, start + pageSize));
+    }
+
+    function toggleSelectAllFiltered(on) {
+      selectableFiltered().forEach(function (r) {
+        if (on) selectedIds[r.id] = true;
+        else delete selectedIds[r.id];
+      });
+      if (!on) {
+        // 仅取消当前筛选内可选项；保留筛选外勾选
+      }
+      render();
+    }
+
+    function toggleSelectAllPage(on) {
+      const start = (page - 1) * pageSize;
+      const slice = filtered().slice(start, start + pageSize);
+      slice.forEach(function (r) {
+        if (!(r.remainTon > 0)) return;
+        if (on) selectedIds[r.id] = true;
+        else delete selectedIds[r.id];
+      });
+      render();
+    }
+
+    function clearSelection() {
+      selectedIds = {};
+      render();
+    }
+
+    function batchSettle() {
+      const picked = selectedRows().filter(function (r) { return r.remainTon > 0; });
+      if (!picked.length) {
+        BMS.toast('请先勾选剩余可结大于 0 的记录', 'warn');
+        return;
+      }
+      const customer = picked[0].customer;
+      const contract = picked[0].contract;
+      const mismatch = picked.some(function (r) { return r.customer !== customer || r.contract !== contract; });
+      if (mismatch) {
+        BMS.toast('批量结算须为同一客户、同一合同', 'error');
+        return;
+      }
+      let month = picked[0].month || '';
+      picked.forEach(function (r) {
+        if (String(r.month || '') > String(month || '')) month = r.month;
+      });
+      const payload = {
+        customer: customer,
+        contract: contract,
+        month: month,
+        volIds: picked.map(function (r) { return r.id; }),
+        from: 'monthly-volume',
+        at: Date.now(),
+      };
+      try {
+        localStorage.setItem(BATCH_SETTLE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        BMS.toast('无法写入批量结算参数', 'error');
+        return;
+      }
+      location.href = '合同收款_作业结算_page.html?batch=1';
+    }
+
+    function doSearch() {
+      const monthFrom = document.getElementById('fMonthFrom').value;
+      const monthTo = document.getElementById('fMonthTo').value;
+      if (monthFrom && monthTo && monthFrom > monthTo) {
+        BMS.toast('起始月不能晚于结束月', 'warn');
+        return;
+      }
+      page = 1;
+      render();
+    }
+
+    function doReset() {
+      document.getElementById('fMonthFrom').value = '';
+      document.getElementById('fMonthTo').value = '';
+      document.getElementById('fIe').value = '';
+      document.getElementById('fKeyword').value = '';
+      if (customerCombo) customerCombo.clear();
+      if (contractCombo) {
+        contractCombo.clear();
+        contractCombo.setPlaceholder('请先选客户');
+        contractCombo.setDisabled(true);
+        contractCombo.refresh();
+      }
+      page = 1;
+      render();
+    }
+
+    function onPageSize() {
+      pageSize = Number(document.getElementById('pageSize').value) || 10;
+      page = 1;
+      render();
+    }
+
+    function goPage(n) { page = n; render(); }
+
+    document.getElementById('fKeyword').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') doSearch();
+    });
+
+    initFilterCombos();
+    render();
+    try {
+      const flash = sessionStorage.getItem('bms_mv_flash');
+      if (flash) {
+        sessionStorage.removeItem('bms_mv_flash');
+        BMS.toast(flash);
+      }
+    } catch (e) { /* ignore */ }
+  </script>
+</body>
+</html>

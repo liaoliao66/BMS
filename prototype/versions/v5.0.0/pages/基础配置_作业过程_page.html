@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>作业过程 · 经营管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
+    .row-hover:hover { background:#f8fafc; }
+  </style>
+</head>
+<body class="bg-slate-50" data-page="op-process" data-title="作业过程">
+  <div id="app-root"></div>
+  <div id="page-main">
+    <p class="text-xs text-slate-500 mb-4">
+      元素英文码：<strong>RAIL / YARD / TRUCK / BELT / SHIP</strong>，固定序 <strong>RAIL → YARD → TRUCK → BELT → SHIP</strong> 生成唯一路径编码。
+      另配置<strong>货类</strong>与<strong>适用进出口</strong>（进口 / 出口 / 进出口），供<a href="生产作业_月作业量_page.html" class="text-teal-700">月作业量</a>按条件过滤多选。
+    </p>
+
+    <div class="flex flex-wrap gap-3 justify-between mb-5">
+      <div class="flex flex-wrap gap-2">
+        <input id="q" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm w-48" placeholder="搜索编码 / 名称" />
+        <select id="fCargo" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm">
+          <option value="">全部货类</option>
+          <option>散货</option>
+          <option>件杂货</option>
+          <option>集装箱</option>
+          <option>通用</option>
+        </select>
+        <select id="fIe" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm">
+          <option value="">全部进出口</option>
+          <option>进口</option>
+          <option>出口</option>
+          <option>进出口</option>
+        </select>
+        <select id="fStatus" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm">
+          <option value="">全部状态</option>
+          <option>启用</option>
+          <option>停用</option>
+        </select>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="resetProcesses()" class="border bg-white text-sm px-4 py-2 rounded-xl">恢复预置</button>
+        <button type="button" onclick="openForm()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i>新增过程</button>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[980px]">
+          <thead class="bg-slate-50 text-slate-500">
+            <tr>
+              <th class="px-5 py-3 text-left">唯一编码</th>
+              <th class="px-4 py-3 text-left">过程名称</th>
+              <th class="px-4 py-3 text-left">货类</th>
+              <th class="px-4 py-3 text-left">适用进出口</th>
+              <th class="px-4 py-3 text-left">元素组合</th>
+              <th class="px-4 py-3 text-left">状态</th>
+              <th class="px-5 py-3 text-left w-40">操作</th>
+            </tr>
+          </thead>
+          <tbody id="procBody"></tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3 border-t text-sm text-slate-500" id="procCount">共 0 条</div>
+    </div>
+
+    <div id="modal-proc" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-proc')"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-xl overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-center">
+          <h3 id="procFormTitle" class="text-lg font-semibold">新增作业过程</h3>
+          <button type="button" onclick="BMS.closeModal('modal-proc')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+        </div>
+        <div class="px-6 py-5 space-y-4">
+          <input type="hidden" id="pEditId" />
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-sm text-slate-600">元素组合 <span class="text-red-500">*</span></label>
+              <div class="flex gap-2 text-xs">
+                <button type="button" class="text-teal-700 hover:underline" onclick="checkAllNodes(true)">全选</button>
+                <button type="button" class="text-slate-500 hover:underline" onclick="checkAllNodes(false)">清空</button>
+              </div>
+            </div>
+            <div id="nodeChecks" class="flex flex-wrap gap-2"></div>
+            <p class="text-[11px] text-slate-400 mt-2">勾选后按「RAIL → YARD → TRUCK → BELT → SHIP」生成英文编码。</p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">唯一编码</label>
+              <input id="pCode" readonly class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 font-mono text-slate-700" placeholder="勾选后自动生成" />
+            </div>
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">过程名称</label>
+              <input id="pName" readonly class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50" placeholder="勾选后自动生成" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">货类 <span class="text-red-500">*</span></label>
+              <select id="pCargoClass" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                <option>散货</option>
+                <option>件杂货</option>
+                <option>集装箱</option>
+                <option>通用</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">适用进出口 <span class="text-red-500">*</span></label>
+              <select id="pIeScope" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                <option>进口</option>
+                <option>出口</option>
+                <option>进出口</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">状态</label>
+              <select id="pStatus" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                <option>启用</option>
+                <option>停用</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">备注</label>
+              <input id="pRemark" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="选填" />
+            </div>
+          </div>
+        </div>
+        <div class="shrink-0 px-6 py-4 border-t flex gap-3">
+          <button type="button" onclick="saveProc()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存</button>
+          <button type="button" onclick="BMS.closeModal('modal-proc')" class="text-sm text-slate-500 px-3">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-del" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-del')"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-md overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-center">
+          <h3 class="text-lg font-semibold">删除作业过程</h3>
+          <button type="button" onclick="BMS.closeModal('modal-del')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+        </div>
+        <div class="px-6 py-5 text-sm text-slate-600" id="delText">确认删除？</div>
+        <div class="shrink-0 px-6 py-4 border-t flex gap-3">
+          <button type="button" onclick="confirmDelete()" class="bg-rose-600 hover:bg-rose-700 text-white text-sm px-5 py-2.5 rounded-xl">删除</button>
+          <button type="button" onclick="BMS.closeModal('modal-del')" class="text-sm text-slate-500 px-3">取消</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="../assets/common.js"></script>
+  <script>
+    const STORAGE_KEY = 'bms_v5_op_processes';
+    const STORAGE_VER = 'bms_v5_op_processes_ver';
+    const CUR_VER = 'v3_ie_inout';
+
+    /** 固定编码序：RAIL → YARD → TRUCK → BELT → SHIP */
+    const NODES = [
+      { code: 'RAIL', name: '铁路', legacy: '铁' },
+      { code: 'YARD', name: '堆场', legacy: '场' },
+      { code: 'TRUCK', name: '车辆', legacy: '车' },
+      { code: 'BELT', name: '皮带', legacy: '皮' },
+      { code: 'SHIP', name: '船舶', legacy: '船' },
+    ];
+    const NODE_CODES = NODES.map(function (n) { return n.code; });
+    const LEGACY_MAP = { '铁': 'RAIL', '场': 'YARD', '车': 'TRUCK', '皮': 'BELT', '船': 'SHIP' };
+    const CARGO_OPTS = ['散货', '件杂货', '集装箱', '通用'];
+    const IE_OPTS = ['进口', '出口', '进出口'];
+
+    const PRESET = [
+      { nodes: ['SHIP', 'YARD'], cargoClass: '散货', ieScope: '进口' },
+      { nodes: ['SHIP', 'YARD'], cargoClass: '散货', ieScope: '出口' },
+      { nodes: ['SHIP', 'TRUCK'], cargoClass: '散货', ieScope: '进口' },
+      { nodes: ['SHIP', 'TRUCK'], cargoClass: '件杂货', ieScope: '出口' },
+      { nodes: ['BELT', 'SHIP'], cargoClass: '散货', ieScope: '进口' },
+      { nodes: ['BELT', 'SHIP'], cargoClass: '散货', ieScope: '出口' },
+      { nodes: ['TRUCK', 'SHIP'], cargoClass: '件杂货', ieScope: '出口' },
+      { nodes: ['TRUCK', 'SHIP'], cargoClass: '件杂货', ieScope: '进口' },
+      { nodes: ['YARD', 'BELT', 'SHIP'], cargoClass: '散货', ieScope: '进出口' },
+      { nodes: ['RAIL', 'YARD', 'BELT', 'SHIP'], cargoClass: '散货', ieScope: '进口' },
+      { nodes: ['SHIP', 'YARD'], cargoClass: '通用', ieScope: '进出口' },
+      { nodes: ['TRUCK', 'SHIP'], cargoClass: '通用', ieScope: '进出口' },
+    ];
+
+    let list = [];
+    let pendingDeleteId = null;
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function uid() {
+      return 'OP-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    }
+
+    function mapNode(code) {
+      if (NODE_CODES.indexOf(code) >= 0) return code;
+      return LEGACY_MAP[code] || '';
+    }
+
+    function normalizeNodes(nodes) {
+      const set = {};
+      (nodes || []).forEach(function (c) {
+        const m = mapNode(c);
+        if (m) set[m] = true;
+      });
+      return NODE_CODES.filter(function (c) { return set[c]; });
+    }
+
+    function buildCode(nodes) {
+      const ordered = normalizeNodes(nodes);
+      return ordered.length ? ordered.join('_') : '';
+    }
+
+    function buildName(nodes) {
+      const ordered = normalizeNodes(nodes);
+      return ordered.map(function (c) {
+        const hit = NODES.find(function (n) { return n.code === c; });
+        return hit ? hit.name : c;
+      }).join('-');
+    }
+
+    function normalizeRow(row) {
+      const ordered = normalizeNodes(row.nodes || String(row.code || '').split('_'));
+      const cargoClass = CARGO_OPTS.indexOf(row.cargoClass) >= 0 ? row.cargoClass : '通用';
+      let ieScope = row.ieScope === '均可' ? '进出口' : row.ieScope;
+      if (IE_OPTS.indexOf(ieScope) < 0) {
+        ieScope = row.ieType === '出口' ? '出口' : (row.ieType === '进口' ? '进口' : '进出口');
+      }
+      return {
+        id: row.id || uid(),
+        code: buildCode(ordered) || String(row.code || '').replace(/铁/g, 'RAIL').replace(/场/g, 'YARD').replace(/车/g, 'TRUCK').replace(/皮/g, 'BELT').replace(/船/g, 'SHIP'),
+        name: buildName(ordered) || row.name || '',
+        nodes: ordered,
+        cargoClass: cargoClass,
+        ieScope: ieScope,
+        status: row.status === '停用' ? '停用' : '启用',
+        remark: row.remark || '',
+      };
+    }
+
+    function rowKey(r) {
+      return [r.code, r.cargoClass, r.ieScope].join('|');
+    }
+
+    function makeRow(nodes, cargoClass, ieScope, status, remark) {
+      const ordered = normalizeNodes(nodes);
+      return normalizeRow({
+        id: uid(),
+        code: buildCode(ordered),
+        name: buildName(ordered),
+        nodes: ordered,
+        cargoClass: cargoClass || '通用',
+        ieScope: ieScope || '进出口',
+        status: status || '启用',
+        remark: remark || '',
+      });
+    }
+
+    function seed() {
+      return PRESET.map(function (p) {
+        return makeRow(p.nodes, p.cargoClass, p.ieScope, '启用', '');
+      });
+    }
+
+    function load() {
+      try {
+        const ver = localStorage.getItem(STORAGE_VER);
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw != null) {
+          const data = JSON.parse(raw);
+          if (Array.isArray(data) && data.length) {
+            const mapped = data.map(normalizeRow).filter(function (r) { return r.code; });
+            if (ver !== CUR_VER) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(mapped));
+              localStorage.setItem(STORAGE_VER, CUR_VER);
+            }
+            return mapped;
+          }
+        }
+      } catch (e) {}
+      const data = seed();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(STORAGE_VER, CUR_VER);
+      return data;
+    }
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      localStorage.setItem(STORAGE_VER, CUR_VER);
+    }
+
+    function filtered() {
+      const q = (document.getElementById('q').value || '').trim().toLowerCase();
+      const cargo = document.getElementById('fCargo').value;
+      const ie = document.getElementById('fIe').value;
+      const st = document.getElementById('fStatus').value;
+      return list.filter(function (row) {
+        if (cargo && row.cargoClass !== cargo) return false;
+        if (ie && row.ieScope !== ie) return false;
+        if (st && row.status !== st) return false;
+        if (!q) return true;
+        return (row.code + row.name + row.cargoClass + row.ieScope + (row.remark || '')).toLowerCase().includes(q);
+      });
+    }
+
+    function chipHtml(nodes) {
+      return normalizeNodes(nodes).map(function (c) {
+        const hit = NODES.find(function (n) { return n.code === c; });
+        const label = hit ? hit.name : c;
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 text-xs mr-1 mb-1">'
+          + esc(label) + '<span class="ml-1 text-[10px] text-slate-400 font-mono">' + esc(c) + '</span></span>';
+      }).join('') || '<span class="text-slate-300">—</span>';
+    }
+
+    function ieBadge(ie) {
+      if (ie === '出口') return '<span class="text-xs px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">出口</span>';
+      if (ie === '进口') return '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">进口</span>';
+      return '<span class="text-xs px-2 py-0.5 rounded-full bg-violet-50 text-violet-700">进出口</span>';
+    }
+
+    function render() {
+      const rows = filtered();
+      document.getElementById('procBody').innerHTML = rows.map(function (row) {
+        return '<tr class="border-t row-hover align-top">'
+          + '<td class="px-5 py-3 font-mono text-xs text-slate-700">' + esc(row.code) + '</td>'
+          + '<td class="px-4 py-3 font-medium text-slate-800">' + esc(row.name) + '</td>'
+          + '<td class="px-4 py-3 whitespace-nowrap">' + esc(row.cargoClass) + '</td>'
+          + '<td class="px-4 py-3 whitespace-nowrap">' + ieBadge(row.ieScope) + '</td>'
+          + '<td class="px-4 py-3">' + chipHtml(row.nodes) + '</td>'
+          + '<td class="px-4 py-3"><span class="text-xs px-2 py-0.5 rounded-full ' + (row.status === '启用' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500') + '">' + esc(row.status) + '</span></td>'
+          + '<td class="px-5 py-3 space-x-2 whitespace-nowrap">'
+          + '<button type="button" class="hover:text-teal-700" onclick="openForm(\'' + esc(row.id) + '\')">编辑</button>'
+          + '<button type="button" class="hover:text-teal-700" onclick="toggleStatus(\'' + esc(row.id) + '\')">' + (row.status === '启用' ? '停用' : '启用') + '</button>'
+          + '<button type="button" class="text-rose-600" onclick="askDelete(\'' + esc(row.id) + '\')">删除</button>'
+          + '</td></tr>';
+      }).join('') || '<tr><td colspan="7" class="px-5 py-10 text-center text-slate-400">暂无作业过程</td></tr>';
+      document.getElementById('procCount').textContent = '共 ' + rows.length + ' 条';
+    }
+
+    function checkedNodes() {
+      return Array.from(document.querySelectorAll('#nodeChecks .op-node:checked')).map(function (el) {
+        return el.value;
+      });
+    }
+
+    function paintNodeLabels() {
+      document.querySelectorAll('#nodeChecks label').forEach(function (lab) {
+        const on = lab.querySelector('.op-node').checked;
+        lab.className = 'inline-flex items-center gap-1.5 text-sm px-2.5 py-1.5 rounded-lg border cursor-pointer '
+          + (on ? 'border-teal-200 bg-teal-50 text-teal-900' : 'border-slate-200 bg-white text-slate-600');
+      });
+    }
+
+    function syncPreview() {
+      const nodes = checkedNodes();
+      document.getElementById('pCode').value = buildCode(nodes);
+      document.getElementById('pName').value = buildName(nodes);
+      paintNodeLabels();
+    }
+
+    function fillNodeChecks(selected) {
+      const sel = normalizeNodes(selected);
+      document.getElementById('nodeChecks').innerHTML = NODES.map(function (n) {
+        const on = sel.indexOf(n.code) >= 0;
+        return '<label class="inline-flex items-center gap-1.5 text-sm px-2.5 py-1.5 rounded-lg border cursor-pointer">'
+          + '<input type="checkbox" class="op-node rounded border-slate-300" value="' + esc(n.code) + '"' + (on ? ' checked' : '') + ' onchange="syncPreview()" />'
+          + esc(n.name) + '<span class="text-[11px] text-slate-400 font-mono">(' + esc(n.code) + ')</span>'
+          + '</label>';
+      }).join('');
+      syncPreview();
+    }
+
+    function checkAllNodes(on) {
+      document.querySelectorAll('#nodeChecks .op-node').forEach(function (el) { el.checked = !!on; });
+      syncPreview();
+    }
+
+    function openForm(id) {
+      const row = id ? list.find(function (x) { return x.id === id; }) : null;
+      document.getElementById('procFormTitle').textContent = row ? '编辑作业过程' : '新增作业过程';
+      document.getElementById('pEditId').value = row ? row.id : '';
+      document.getElementById('pCargoClass').value = row ? row.cargoClass : '散货';
+      document.getElementById('pIeScope').value = row ? row.ieScope : '进口';
+      document.getElementById('pStatus').value = row ? row.status : '启用';
+      document.getElementById('pRemark').value = row ? (row.remark || '') : '';
+      fillNodeChecks(row ? row.nodes : []);
+      BMS.openModal('modal-proc');
+    }
+
+    function saveProc() {
+      const nodes = checkedNodes();
+      if (!nodes.length) { BMS.toast('请至少勾选一个元素', 'error'); return; }
+      const cargoClass = document.getElementById('pCargoClass').value;
+      const ieScope = document.getElementById('pIeScope').value;
+      if (CARGO_OPTS.indexOf(cargoClass) < 0) { BMS.toast('请选择货类', 'warn'); return; }
+      if (IE_OPTS.indexOf(ieScope) < 0) { BMS.toast('请选择适用进出口', 'warn'); return; }
+      const code = buildCode(nodes);
+      const name = buildName(nodes);
+      const editId = document.getElementById('pEditId').value;
+      const draft = {
+        id: editId || uid(),
+        code: code,
+        name: name,
+        nodes: normalizeNodes(nodes),
+        cargoClass: cargoClass,
+        ieScope: ieScope,
+        status: document.getElementById('pStatus').value,
+        remark: document.getElementById('pRemark').value.trim(),
+      };
+      const dup = list.find(function (x) { return rowKey(x) === rowKey(draft) && x.id !== editId; });
+      if (dup) { BMS.toast('同编码+货类+进出口已存在：' + code, 'error'); return; }
+      if (editId) {
+        list = list.map(function (x) { return x.id === editId ? draft : x; });
+        BMS.toast('作业过程已保存');
+      } else {
+        list.push(draft);
+        BMS.toast('作业过程已添加');
+      }
+      persist();
+      BMS.closeModal('modal-proc');
+      render();
+    }
+
+    function toggleStatus(id) {
+      list = list.map(function (x) {
+        if (x.id !== id) return x;
+        return Object.assign({}, x, { status: x.status === '启用' ? '停用' : '启用' });
+      });
+      persist();
+      BMS.toast('状态已更新');
+      render();
+    }
+
+    function askDelete(id) {
+      const row = list.find(function (x) { return x.id === id; });
+      if (!row) return;
+      pendingDeleteId = id;
+      document.getElementById('delText').textContent = '将删除作业过程「' + row.name + '」（' + row.code + ' · ' + row.cargoClass + ' · ' + row.ieScope + '）。删除后不可恢复。';
+      BMS.openModal('modal-del');
+    }
+
+    function confirmDelete() {
+      list = list.filter(function (x) { return x.id !== pendingDeleteId; });
+      pendingDeleteId = null;
+      persist();
+      BMS.closeModal('modal-del');
+      BMS.toast('已删除');
+      render();
+    }
+
+    function resetProcesses() {
+      list = seed();
+      persist();
+      BMS.toast('已恢复预置作业过程（英文码 + 货类 + 进出口）');
+      render();
+    }
+
+    document.getElementById('q').addEventListener('input', render);
+    document.getElementById('fCargo').addEventListener('change', render);
+    document.getElementById('fIe').addEventListener('change', render);
+    document.getElementById('fStatus').addEventListener('change', render);
+    list = load();
+    render();
+  </script>
+</body>
+</html>

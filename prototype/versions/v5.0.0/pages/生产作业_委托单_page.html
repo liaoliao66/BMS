@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>委托单 · 经营管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
+    .row-hover:hover { background:#f8fafc; }
+    .row-hover:hover td.col-sticky-ops { background:#f8fafc; }
+    .col-sticky-ops {
+      position: sticky;
+      right: 0;
+      z-index: 2;
+      background: #fff;
+      box-shadow: -6px 0 10px -8px rgba(15, 23, 42, 0.25);
+    }
+    thead .col-sticky-ops {
+      z-index: 3;
+      background: #f8fafc;
+    }
+  </style>
+</head>
+<body class="bg-slate-50" data-page="entrust-order" data-title="委托单">
+  <div id="app-root"></div>
+  <div id="page-main">
+    <p class="text-xs text-slate-500 mb-4">委托单列表与详情只读。本轮与<a href="生产作业_作业量管理_page.html" class="text-teal-700">作业量管理</a>相互独立，不回写作业量、不触发结算。</p>
+
+    <div class="flex flex-wrap gap-3 justify-between mb-5">
+      <div class="flex flex-wrap gap-2">
+        <input id="q" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm w-52" placeholder="搜索单号 / 船名 / 货主 / 货种" />
+        <select id="fType" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm">
+          <option value="">全部作业类型</option>
+          <option>装船</option>
+          <option>卸船</option>
+        </select>
+        <select id="fStatus" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm">
+          <option value="">全部状态</option>
+          <option>已审核</option>
+          <option>已完工</option>
+        </select>
+        <select id="fProcess" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm">
+          <option value="">全部作业过程</option>
+        </select>
+      </div>
+      <button type="button" onclick="doReset()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">重置筛选</button>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm min-w-[1420px]">
+          <thead class="bg-slate-50 text-slate-500">
+            <tr>
+              <th class="px-4 py-3 text-left whitespace-nowrap">序号</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">
+                <button type="button" class="inline-flex items-center gap-1 hover:text-teal-700 whitespace-nowrap" onclick="toggleSort('declareAt')">申报时间 <i class="fa-solid fa-sort text-[10px]"></i></button>
+              </th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">委托单单号</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">船名</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">航次</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">作业类型</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">作业过程</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">货主</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">联系方式</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">货种</th>
+              <th class="px-3 py-3 text-right whitespace-nowrap">吨数</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">状态</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">预收票</th>
+              <th class="px-3 py-3 text-left whitespace-nowrap">
+                <button type="button" class="inline-flex items-center gap-1 hover:text-teal-700 whitespace-nowrap" onclick="toggleSort('expectAt')">预计时间 <i class="fa-solid fa-sort text-[10px]"></i></button>
+              </th>
+              <th class="px-4 py-3 text-left whitespace-nowrap col-sticky-ops">操作</th>
+            </tr>
+          </thead>
+          <tbody id="orderBody"></tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3 border-t flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
+        <div>共 <span id="totalCount">0</span> 条</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-2">
+            <span>每页</span>
+            <select id="pageSize" onchange="onPageSize()" class="bg-white border border-slate-200 rounded-lg px-2 py-1 text-sm">
+              <option value="10" selected>10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+          <button type="button" id="pagePrev" onclick="goPage(page - 1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600">‹</button>
+          <div id="pageNums" class="flex items-center gap-1"></div>
+          <button type="button" id="pageNext" onclick="goPage(page + 1)" class="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600">›</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-detail" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="BMS.closeModal('modal-detail')"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-semibold">委托单详情</h3>
+            <p id="dNo" class="text-xs text-slate-400 font-mono mt-0.5"></p>
+          </div>
+          <button type="button" onclick="BMS.closeModal('modal-detail')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-6 py-5">
+          <div class="grid grid-cols-2 gap-x-6 gap-y-4 text-sm" id="detailGrid"></div>
+        </div>
+        <div class="shrink-0 px-6 py-4 border-t">
+          <button type="button" onclick="BMS.closeModal('modal-detail')" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="../assets/common.js"></script>
+  <script>
+    const DEMO = [
+      { id: 'ZC20261207001', declareAt: '2026-12-07 10:50', ship: '锦舟139', voyage: '', opType: '装船', process: '皮带-船', owner: '湖北新祥云新材料科技有限公司', contact: '', cargo: '磷石膏', ton: 8400, status: '已审核', advanceInvoice: '', expectAt: '2026-12-07 18:00' },
+      { id: 'XC20261207002', declareAt: '2026-12-07 09:20', ship: '安航机983', voyage: '', opType: '卸船', process: '船-皮带', owner: '湖北民本钙业有限公司', contact: '13800001111', cargo: '氧化钙', ton: 3200, status: '已完工', advanceInvoice: '', expectAt: '2026-12-07 16:30' },
+      { id: 'ZC20261206003', declareAt: '2026-12-06 15:40', ship: '鄂荆州货3318', voyage: 'V2612A', opType: '装船', process: '车-船', owner: '荆州港华贸易有限公司', contact: '', cargo: '煤炭', ton: 5100, status: '已审核', advanceInvoice: '预开', expectAt: '2026-12-06 22:00' },
+      { id: 'XC20261206004', declareAt: '2026-12-06 14:05', ship: '皖江机668', voyage: '', opType: '卸船', process: '船-堆场', owner: '武汉长江供应链有限公司', contact: '027-88886666', cargo: '铁矿', ton: 12600, status: '已完工', advanceInvoice: '', expectAt: '2026-12-07 08:00' },
+      { id: 'ZC20261205005', declareAt: '2026-12-05 11:18', ship: '鄂宜昌货128', voyage: 'V2605B', opType: '装船', process: '堆场-船', owner: '宜昌兴港物流有限公司', contact: '', cargo: '粮食', ton: 2800, status: '已审核', advanceInvoice: '', expectAt: '2026-12-05 20:00' },
+      { id: 'XC20261205006', declareAt: '2026-12-05 08:42', ship: '湘岳阳货77', voyage: '', opType: '卸船', process: '船-车', owner: '岳阳临港产业投资有限公司', contact: '0730-6666888', cargo: '钢材', ton: 1900, status: '已完工', advanceInvoice: '', expectAt: '2026-12-05 17:30' },
+      { id: 'ZC20261204007', declareAt: '2026-12-04 16:55', ship: '鄂黄冈货902', voyage: '', opType: '装船', process: '皮带-船', owner: '黄冈港务集团有限公司', contact: '', cargo: '煤炭', ton: 7600, status: '已审核', advanceInvoice: '', expectAt: '2026-12-05 02:00' },
+      { id: 'XC20261204008', declareAt: '2026-12-04 13:10', ship: '赣九江货215', voyage: 'V2612C', opType: '卸船', process: '船-皮带', owner: '九江港口物流有限公司', contact: '', cargo: '磷石膏', ton: 4500, status: '已完工', advanceInvoice: '预开', expectAt: '2026-12-04 21:00' },
+      { id: 'ZC20261203009', declareAt: '2026-12-03 10:05', ship: '鄂襄阳货66', voyage: '', opType: '装船', process: '车-船', owner: '襄阳汉江航运有限公司', contact: '0710-3332211', cargo: '氧化钙', ton: 2100, status: '已审核', advanceInvoice: '', expectAt: '2026-12-03 19:00' },
+      { id: 'XC20261203010', declareAt: '2026-12-03 07:48', ship: '豫信阳货118', voyage: '', opType: '卸船', process: '船-堆场', owner: '信阳淮河港务有限公司', contact: '', cargo: '铁矿', ton: 9800, status: '已完工', advanceInvoice: '', expectAt: '2026-12-03 23:00' },
+      { id: 'ZC20261202011', declareAt: '2026-12-02 17:22', ship: '鄂咸宁货441', voyage: 'V2602D', opType: '装船', process: '堆场-船', owner: '咸宁港航发展有限公司', contact: '', cargo: '粮食', ton: 3600, status: '已审核', advanceInvoice: '', expectAt: '2026-12-03 01:00' },
+      { id: 'XC20261202012', declareAt: '2026-12-02 09:33', ship: '鄂孝感货55', voyage: '', opType: '卸船', process: '船-车', owner: '孝感临空物流有限公司', contact: '0712-5557788', cargo: '钢筋', ton: 1500, status: '已完工', advanceInvoice: '', expectAt: '2026-12-02 18:00' },
+      { id: 'ZC20261201013', declareAt: '2026-12-01 14:16', ship: '鄂恩施货303', voyage: '', opType: '装船', process: '皮带-船', owner: '恩施州港航投资有限公司', contact: '', cargo: '煤炭', ton: 6200, status: '已审核', advanceInvoice: '', expectAt: '2026-12-01 22:30' },
+      { id: 'XC20261201014', declareAt: '2026-12-01 11:05', ship: '鄂十堰货88', voyage: '', opType: '卸船', process: '船-皮带', owner: '十堰汉江航运有限公司', contact: '', cargo: '其他散货', ton: 4100, status: '已完工', advanceInvoice: '', expectAt: '2026-12-01 20:00' },
+      { id: 'ZC20261130015', declareAt: '2026-11-30 16:40', ship: '鄂随州货19', voyage: 'V2630E', opType: '装船', process: '车-船', owner: '随州港口运营有限公司', contact: '0722-8889900', cargo: '钢材', ton: 2700, status: '已审核', advanceInvoice: '预开', expectAt: '2026-12-01 06:00' },
+    ];
+
+    let page = 1;
+    let pageSize = 10;
+    let sortKey = 'declareAt';
+    let sortAsc = false;
+
+    function esc(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    }
+
+    function dash(v) {
+      return v === '' || v == null ? '<span class="text-slate-300">—</span>' : esc(v);
+    }
+
+    function statusBadge(st) {
+      if (st === '已完工') return '<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">已完工</span>';
+      return '<span class="text-xs px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">已审核</span>';
+    }
+
+    function fillProcessFilter() {
+      const names = [];
+      DEMO.forEach(function (r) {
+        if (r.process && names.indexOf(r.process) < 0) names.push(r.process);
+      });
+      document.getElementById('fProcess').innerHTML = '<option value="">全部作业过程</option>' + names.map(function (n) {
+        return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+      }).join('');
+    }
+
+    function filtered() {
+      const q = (document.getElementById('q').value || '').trim().toLowerCase();
+      const t = document.getElementById('fType').value;
+      const st = document.getElementById('fStatus').value;
+      const p = document.getElementById('fProcess').value;
+      let list = DEMO.filter(function (r) {
+        if (t && r.opType !== t) return false;
+        if (st && r.status !== st) return false;
+        if (p && r.process !== p) return false;
+        if (!q) return true;
+        return (r.id + r.ship + r.owner + r.cargo + r.process).toLowerCase().includes(q);
+      });
+      list = list.slice().sort(function (a, b) {
+        const av = a[sortKey] || '';
+        const bv = b[sortKey] || '';
+        if (av === bv) return 0;
+        return sortAsc ? (av > bv ? 1 : -1) : (av > bv ? -1 : 1);
+      });
+      return list;
+    }
+
+    function toggleSort(key) {
+      if (sortKey === key) sortAsc = !sortAsc;
+      else { sortKey = key; sortAsc = false; }
+      page = 1;
+      render();
+    }
+
+    function render() {
+      const all = filtered();
+      const total = all.length;
+      const pages = Math.max(1, Math.ceil(total / pageSize) || 1);
+      if (page > pages) page = pages;
+      if (page < 1) page = 1;
+      const start = (page - 1) * pageSize;
+      const slice = all.slice(start, start + pageSize);
+      const body = document.getElementById('orderBody');
+      if (!slice.length) {
+        body.innerHTML = '<tr><td colspan="15" class="px-5 py-12 text-center text-slate-400">无匹配委托单</td></tr>';
+      } else {
+        body.innerHTML = slice.map(function (r, i) {
+          return '<tr class="border-t row-hover">'
+            + '<td class="px-4 py-3 whitespace-nowrap text-slate-500">' + (start + i + 1) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-slate-600">' + esc(r.declareAt) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap font-mono text-xs text-slate-700">' + esc(r.id) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc(r.ship) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + dash(r.voyage) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc(r.opType) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc(r.process) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap" title="' + esc(r.owner) + '">' + esc(r.owner) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + dash(r.contact) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + esc(r.cargo) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + esc(r.ton) + ' 吨</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + statusBadge(r.status) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap">' + dash(r.advanceInvoice) + '</td>'
+            + '<td class="px-3 py-3 whitespace-nowrap text-slate-600">' + esc(r.expectAt) + '</td>'
+            + '<td class="px-4 py-3 whitespace-nowrap col-sticky-ops"><button type="button" class="text-teal-700 hover:underline" onclick="openDetail(\'' + esc(r.id) + '\')">操作详情</button></td>'
+            + '</tr>';
+        }).join('');
+      }
+      document.getElementById('totalCount').textContent = String(total);
+      document.getElementById('pageSize').value = String(pageSize);
+      document.getElementById('pagePrev').disabled = page <= 1;
+      document.getElementById('pageNext').disabled = page >= pages;
+      let html = '';
+      for (let n = 1; n <= pages; n += 1) {
+        const on = n === page;
+        html += '<button type="button" onclick="goPage(' + n + ')" class="min-w-8 h-8 px-2 rounded-lg border text-sm '
+          + (on ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-200 bg-white text-slate-600') + '">' + n + '</button>';
+      }
+      document.getElementById('pageNums').innerHTML = html;
+    }
+
+    function field(label, valueHtml) {
+      return '<div><div class="text-xs text-slate-400 mb-1">' + esc(label) + '</div><div class="text-slate-800">' + valueHtml + '</div></div>';
+    }
+
+    function openDetail(id) {
+      const r = DEMO.find(function (x) { return x.id === id; });
+      if (!r) return;
+      document.getElementById('dNo').textContent = r.id;
+      document.getElementById('detailGrid').innerHTML = [
+        field('申报时间', esc(r.declareAt)),
+        field('委托单单号', '<span class="font-mono text-xs">' + esc(r.id) + '</span>'),
+        field('船名', esc(r.ship)),
+        field('航次', dash(r.voyage)),
+        field('作业类型', esc(r.opType)),
+        field('作业过程', esc(r.process)),
+        field('货主', esc(r.owner)),
+        field('联系方式', dash(r.contact)),
+        field('货种', esc(r.cargo)),
+        field('吨数', esc(r.ton) + ' 吨'),
+        field('状态', statusBadge(r.status)),
+        field('预收票', dash(r.advanceInvoice)),
+        field('预计时间', esc(r.expectAt)),
+      ].join('');
+      BMS.openModal('modal-detail');
+    }
+
+    function onPageSize() {
+      pageSize = Number(document.getElementById('pageSize').value) || 10;
+      page = 1;
+      render();
+    }
+
+    function goPage(n) {
+      const pages = Math.max(1, Math.ceil(filtered().length / pageSize) || 1);
+      if (n < 1 || n > pages) return;
+      page = n;
+      render();
+    }
+
+    function doReset() {
+      document.getElementById('q').value = '';
+      document.getElementById('fType').value = '';
+      document.getElementById('fStatus').value = '';
+      document.getElementById('fProcess').value = '';
+      page = 1;
+      render();
+    }
+
+    document.getElementById('q').addEventListener('input', function () { page = 1; render(); });
+    document.getElementById('fType').addEventListener('change', function () { page = 1; render(); });
+    document.getElementById('fStatus').addEventListener('change', function () { page = 1; render(); });
+    document.getElementById('fProcess').addEventListener('change', function () { page = 1; render(); });
+
+    fillProcessFilter();
+    render();
+  </script>
+</body>
+</html>

@@ -430,7 +430,7 @@
             <h2 class="font-medium text-slate-800">开累底盘</h2>
             <span class="scope-badge scope-badge-baseline">固定口径</span>
           </div>
-          <p class="text-xs text-slate-400 mt-1">不受期间筛选影响 · 散货/件杂拆分见吞吐量明细</p>
+          <p class="text-xs text-slate-400 mt-1">不受期间筛选影响 · 集装箱维度保留展示 · <strong class="text-slate-500 font-normal">本期箱量=0、不纳入吞吐汇总</strong></p>
         </div>
         <span class="baseline-sync-label" id="baselineSyncAt">最近同步 2026-08-26</span>
       </div>
@@ -439,29 +439,29 @@
           <button type="button" onclick="openSummary('volTotalAll')" class="card-hover kpi-card border kpi-highlight">
             <div class="kpi-card-body">
               <div class="text-[11px] text-teal-700 font-medium">吞吐量汇总（万吨）</div>
-              <div class="mt-0.5 text-xl font-semibold text-teal-800 leading-tight" id="baseTotalTon">2,118</div>
-              <div class="mt-0.5 text-[10px] text-slate-400">散货+件杂+箱折合 · 开累</div>
+              <div class="mt-0.5 text-xl font-semibold text-teal-800 leading-tight" id="baseTotalTon">2,076</div>
+              <div class="mt-0.5 text-[10px] text-slate-400">散货+件杂 · 开累 · 不含箱</div>
             </div>
           </button>
           <button type="button" onclick="openSummary('volTeuAll')" class="card-hover kpi-card border border-slate-100">
             <div class="kpi-card-body">
               <div class="text-[11px] text-slate-500">集装箱（TEU）</div>
-              <div class="mt-0.5 text-lg font-semibold text-teal-700 leading-tight" id="baseTeu">42,000</div>
-              <div class="mt-0.5 text-[10px] text-slate-400">折合 <span id="baseTeuConv">42</span> 万吨 · 开累</div>
+              <div class="mt-0.5 text-lg font-semibold text-slate-500 leading-tight" id="baseTeu">0</div>
+              <div class="mt-0.5 text-[10px] text-slate-400">折合 <span id="baseTeuConv">0</span> 万吨 · 本期不纳入汇总</div>
             </div>
           </button>
           <button type="button" onclick="openSummary('revAll')" class="card-hover kpi-card border kpi-highlight-rev">
             <div class="kpi-card-body">
               <div class="text-[11px] text-violet-700 font-medium">开累营收（万元）</div>
               <div class="mt-0.5 text-xl font-semibold text-violet-800 leading-tight" id="baseRevAll">4,120</div>
-              <div class="mt-0.5 text-[10px] text-slate-400">经营登记 · 开累</div>
+              <div class="mt-0.5 text-[10px] text-slate-400">已确认结算 · 开累</div>
             </div>
           </button>
           <button type="button" onclick="openSummary('receivable')" class="card-hover kpi-card border border-amber-100 bg-amber-50/40">
             <div class="kpi-card-body">
               <div class="text-[11px] text-amber-800 font-medium">应收总额（万元）</div>
               <div class="mt-0.5 text-xl font-semibold text-amber-900 leading-tight" id="baseReceivable">1,975</div>
-              <div class="mt-0.5 text-[10px] text-slate-400" id="baseRecvSub">营收 − 回款 · 开累</div>
+              <div class="mt-0.5 text-[10px] text-slate-400" id="baseRecvSub">结算 − 回款 · 开累</div>
             </div>
           </button>
         </div>
@@ -486,7 +486,7 @@
             <span class="scope-badge scope-badge-time" id="volumeScopeBadge">本年</span>
             <span class="scope-badge scope-badge-fixed">手动录入</span>
           </div>
-          <p class="text-xs text-slate-400 mt-1">期间作业量 · 开累见上方底盘 · 吞吐量构成与集装箱进出口分模块展示</p>
+          <p class="text-xs text-slate-400 mt-1">期间作业量 · 开累见上方底盘 · 集装箱维度展示（本期 0、不纳入吞吐汇总）</p>
         </div>
         <div class="date-range-picker shrink-0" title="与营收财务共用">
           <button type="button" class="date-preset active" data-preset="year" onclick="applyDatePreset('year')">本年</button>
@@ -495,15 +495,15 @@
         </div>
       </div>
       <div class="p-5">
-        <!-- 吞吐量：散货 + 件杂 + 集装箱总量 -->
-        <div class="vol-compose-label">吞吐量 · 散货 + 件杂货 + 集装箱总量</div>
+        <!-- 吞吐量：散货 + 件杂 + 集装箱（展示，本期不纳入汇总） -->
+        <div class="vol-compose-label">吞吐量 · 散货 + 件杂货（汇总）· 集装箱（展示·本期0）</div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-2.5 vol-kpi-grid">
           <button type="button" onclick="openSummary('volTotal')" class="card-hover kpi-card border kpi-highlight">
             <div class="kpi-card-body">
               <div class="kpi-vol-head">
                 <div class="flex-1 min-w-0">
                   <div class="text-[11px] text-teal-700 font-medium" id="kpiTotalTonLabel">吞吐量汇总（万吨）</div>
-                  <div class="mt-0.5 text-xl font-semibold text-teal-800 leading-tight" id="kpiTotalTon">552</div>
+                  <div class="mt-0.5 text-xl font-semibold text-teal-800 leading-tight" id="kpiTotalTon">541</div>
                   <div class="mt-0.5 text-[10px] text-slate-400 leading-snug">
                     <span class="text-emerald-600" id="kpiTotalYoY">同比 +5.6%</span>
                     <span class="mx-1 text-slate-300">·</span>
@@ -539,12 +539,13 @@
             </div>
             <div class="kpi-ie-bar" id="ieBarPiece"></div>
           </button>
-          <button type="button" onclick="openSummary('volTeu')" class="card-hover kpi-card border border-slate-100">
+          <button type="button" onclick="openSummary('volTeu')" class="card-hover kpi-card border border-slate-100 opacity-90">
             <div class="kpi-card-body">
               <div class="kpi-vol-head">
                 <div class="flex-1 min-w-0">
                   <div class="text-[11px] text-slate-500" id="kpiTeuLabel">集装箱（万吨）</div>
-                  <div class="mt-0.5 text-lg font-semibold text-teal-700 leading-tight" id="kpiTeu">11</div>
+                  <div class="mt-0.5 text-lg font-semibold text-slate-500 leading-tight" id="kpiTeu">0</div>
+                  <div class="mt-0.5 text-[10px] text-slate-400">本期 0 · 不纳入汇总</div>
                 </div>
                 <div class="vol-ring-wrap" id="kpiTeuTarget"></div>
               </div>
@@ -559,7 +560,7 @@
             <div class="vol-chart-head">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="title">吞吐量趋势</span>
-                <span class="text-[11px] text-slate-400 truncate">万吨</span>
+                <span class="text-[11px] text-slate-400 truncate">万吨 · 不含箱</span>
                 <span class="text-[11px] text-slate-400 shrink-0 hidden sm:inline" id="trendScopeLabel">2026/01/01 – 2026/12/31</span>
               </div>
               <div class="vol-chart-legend vol-chart-legend--inline">
@@ -573,7 +574,7 @@
           <div class="vol-pie-panel">
             <div class="vol-chart-head">
               <span class="title">货类总量占比</span>
-              <span class="text-[11px] text-slate-400">含箱折合</span>
+              <span class="text-[11px] text-slate-400">箱本期 0</span>
             </div>
             <div class="vol-chart-body">
               <svg id="cargoPieChart" viewBox="0 0 300 180" preserveAspectRatio="xMinYMid meet" class="vol-pie-svg" role="img" aria-label="货类总量占比"></svg>
@@ -581,18 +582,18 @@
           </div>
         </div>
 
-        <!-- 集装箱 · 总数 / 重箱 / 空箱 -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+        <!-- 集装箱 · 总数 / 重箱 / 空箱（本期 0） -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2 mt-1">
           <div class="vol-compose-label mb-0">集装箱 · 总数 / 重箱 / 空箱</div>
-          <button type="button" onclick="openSummary('volTeuIe')" class="text-xs text-teal-700 hover:underline shrink-0">进出口明细</button>
+          <span class="text-[11px] text-slate-400">本期数据为 0 · 不纳入吞吐汇总</span>
         </div>
         <div class="grid grid-cols-3 gap-2.5 mb-2.5 vol-kpi-grid">
-          <button type="button" onclick="openSummary('volTeu')" class="card-hover kpi-card border kpi-highlight">
+          <button type="button" onclick="openSummary('volTeu')" class="card-hover kpi-card border border-slate-100">
             <div class="kpi-card-body">
               <div class="kpi-vol-head">
                 <div class="flex-1 min-w-0">
-                  <div class="text-[11px] text-teal-700 font-medium">总数（TEU）</div>
-                  <div class="mt-0.5 text-lg font-semibold text-teal-800 leading-tight" id="kpiTeuModTotal">12,000</div>
+                  <div class="text-[11px] text-slate-500 font-medium">总数（TEU）</div>
+                  <div class="mt-0.5 text-lg font-semibold text-slate-500 leading-tight" id="kpiTeuModTotal">0</div>
                 </div>
                 <div class="vol-ring-wrap" id="kpiTeuModTotalTarget"></div>
               </div>
@@ -603,8 +604,8 @@
               <div class="kpi-vol-head">
                 <div class="flex-1 min-w-0">
                   <div class="text-[11px] text-slate-500">重箱（TEU）</div>
-                  <div class="mt-0.5 text-lg font-semibold leading-tight" id="kpiTeuFull">9,600</div>
-                  <div class="mt-0.5 text-[10px] text-slate-400">占比 <span id="kpiTeuFullShare">80%</span></div>
+                  <div class="mt-0.5 text-lg font-semibold text-slate-500 leading-tight" id="kpiTeuFull">0</div>
+                  <div class="mt-0.5 text-[10px] text-slate-400">占比 <span id="kpiTeuFullShare">—</span></div>
                 </div>
               </div>
             </div>
@@ -614,8 +615,8 @@
               <div class="kpi-vol-head">
                 <div class="flex-1 min-w-0">
                   <div class="text-[11px] text-slate-500">空箱（TEU）</div>
-                  <div class="mt-0.5 text-lg font-semibold text-teal-700 leading-tight" id="kpiTeuEmpty">2,400</div>
-                  <div class="mt-0.5 text-[10px] text-slate-400">占比 <span id="kpiTeuEmptyShare">20%</span></div>
+                  <div class="mt-0.5 text-lg font-semibold text-slate-500 leading-tight" id="kpiTeuEmpty">0</div>
+                  <div class="mt-0.5 text-[10px] text-slate-400">占比 <span id="kpiTeuEmptyShare">—</span></div>
                 </div>
               </div>
             </div>
@@ -626,11 +627,11 @@
             <div class="vol-chart-head">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="title">集装箱趋势</span>
-                <span class="text-[11px] text-slate-400 truncate">TEU</span>
+                <span class="text-[11px] text-slate-400 truncate">TEU · 本期全 0</span>
                 <span class="text-[11px] text-slate-400 shrink-0 hidden sm:inline" id="teuTrendScopeLabel">2026/01/01 – 2026/12/31</span>
               </div>
               <div class="vol-chart-legend vol-chart-legend--inline">
-                <span><i style="background:#0f766e"></i>总箱数</span>
+                <span><i style="background:#94a3b8"></i>总箱数</span>
               </div>
             </div>
             <div class="vol-chart-body">
@@ -640,7 +641,7 @@
           <div class="vol-pie-panel">
             <div class="vol-chart-head">
               <span class="title">进出口占比</span>
-              <span class="text-[11px] text-slate-400">TEU</span>
+              <span class="text-[11px] text-slate-400">TEU · 本期无数据</span>
             </div>
             <div class="vol-chart-body">
               <svg id="teuTypePieChart" viewBox="0 0 300 180" preserveAspectRatio="xMinYMid meet" class="vol-pie-svg" role="img" aria-label="集装箱进出口占比"></svg>
@@ -648,7 +649,7 @@
           </div>
         </div>
 
-        <p class="text-xs text-slate-400 mb-3" id="volumePeriodHint">当前范围：<strong class="text-slate-600">2026/01/01 – 2026/12/31</strong></p>
+        <p class="text-xs text-slate-400 mb-3" id="volumePeriodHint">当前范围：<strong class="text-slate-600">2026/01/01 – 2026/12/31</strong> · 集装箱本期 0、不纳入吞吐汇总</p>
 
         <!-- 第二排：货种排行 + 客户作业量排行 -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-1">
@@ -686,9 +687,9 @@
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="font-medium text-slate-800">营业收入与财务</h2>
             <span class="scope-badge scope-badge-time" id="revenueFinanceScopeBadge">本年</span>
-            <span class="scope-badge scope-badge-fixed">经营登记口径</span>
+            <span class="scope-badge scope-badge-fixed">已确认结算口径</span>
           </div>
-          <p class="text-xs text-slate-400 mt-1">期间营收结构随筛选；开票回款进度为开累 · 非财报口径</p>
+          <p class="text-xs text-slate-400 mt-1">营收 = 已确认结算 · 应收 = 结算 − 回款 · 货种反查分摊 · 集装箱营收维度保留（本期 0）· 模拟数据</p>
         </div>
         <div class="date-range-picker shrink-0" title="与作业量共用">
           <button type="button" class="date-preset active" data-preset="year" onclick="applyDatePreset('year')">本年</button>
@@ -748,7 +749,7 @@
                 <div class="flex-1 min-w-0">
                   <div class="text-[11px] text-amber-800 font-medium">应收（万元）</div>
                   <div class="mt-0.5 text-lg font-semibold text-amber-900 leading-tight" id="kpiReceivable">1,975</div>
-                  <div class="mt-0.5 text-[10px] text-slate-400" id="kpiReceivableSub">开累 · 营收−回款</div>
+                  <div class="mt-0.5 text-[10px] text-slate-400" id="kpiReceivableSub">开累 · 结算−回款</div>
                 </div>
                 <div class="vol-ring-wrap" id="kpiReceivableTarget"></div>
               </div>
@@ -885,7 +886,7 @@
           <button type="button" class="focus-recv-card" onclick="openSummary('receivable')">
             <div class="lbl">应收总额</div>
             <div class="val" id="kpiRecvFocusTotal">1,975</div>
-            <div class="sub">万元 · 营收 − 回款 · 超期 + 未超期</div>
+            <div class="sub">万元 · 结算 − 回款 · 超期 + 未超期</div>
           </button>
         </div>
 
@@ -927,8 +928,8 @@
             </div>
             <div class="action-list text-sm flex-1 p-2" id="recvActionList">
               <button type="button" onclick="openSummary('overdueCustomers')"><div class="flex justify-between"><span>中谷物流 · 粮食装卸</span><span class="text-amber-600 font-medium">340 万</span></div><div class="text-xs text-slate-400 mt-0.5">超期 42 天 · 月结 30 天</div></button>
-              <button type="button" onclick="openSummary('overdueCustomers')"><div class="flex justify-between"><span>远洋货运 · 堆场仓储</span><span class="text-amber-600 font-medium">310 万</span></div><div class="text-xs text-slate-400 mt-0.5">超期 56 天 · 货到后 45 天</div></button>
-              <button type="button" onclick="openSummary('overdueCustomers')"><div class="flex justify-between"><span>港机粮贸 · 设备维保</span><span class="text-red-500 font-medium">220 万</span></div><div class="text-xs text-slate-400 mt-0.5">超期 148 天 · 季度结算</div></button>
+              <button type="button" onclick="openSummary('overdueCustomers')"><div class="flex justify-between"><span>远洋货运 · 堆场仓储</span><span class="text-amber-600 font-medium">310 万</span></div><div class="text-xs text-slate-400 mt-0.5">超期 56 天 · 月结 45 天</div></button>
+              <button type="button" onclick="openSummary('overdueCustomers')"><div class="flex justify-between"><span>港机粮贸 · 散货装卸</span><span class="text-red-500 font-medium">220 万</span></div><div class="text-xs text-slate-400 mt-0.5">超期 148 天 · 月结 30 天</div></button>
             </div>
           </div>
         </div>
@@ -937,7 +938,7 @@
           <div class="px-4 py-3 border-b flex flex-wrap justify-between items-center gap-2" style="background:linear-gradient(90deg,#fff7ed 0%,#fff 60%)">
             <div>
               <div class="text-sm font-medium text-slate-800" id="overdueSectionTitle">超期客户 · 合同付款条件</div>
-              <div class="text-xs text-slate-400 mt-0.5" id="overdueSectionSub">相对约定应付日逾期未回 · 未约定付款条件不列入本表</div>
+              <div class="text-xs text-slate-400 mt-0.5" id="overdueSectionSub">应付日=结算确认日+账期 · 预付款不列入 · 模拟数据</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <div class="rank-dim-picker" title="切换统计维度">
@@ -976,7 +977,7 @@
             <span class="scope-badge scope-badge-period">作业量·营收随筛选</span>
             <span class="scope-badge scope-badge-fixed">开票/回款/应收为开累 · 超期=合同应付日</span>
           </div>
-          <p class="text-xs text-slate-400 mt-1" id="custMoneyHint">一行一客户 · 作业量按散货/件杂/集装箱分列 · 默认按营收降序 · 点击表头切换排序</p>
+          <p class="text-xs text-slate-400 mt-1" id="custMoneyHint">一行一客户 · 作业量按散货/件杂/集装箱分列（箱本期 0）· 营收=已确认结算</p>
         </div>
         <div class="flex items-center gap-3">
           <div class="rank-dim-picker" title="切换统计维度">
@@ -1010,7 +1011,7 @@
         </div>
         <div class="px-4 py-2.5 border-t bg-slate-50 text-xs text-slate-400 flex flex-wrap justify-between gap-2">
           <span id="custMoneyFoot">共 — 家客户</span>
-          <span>作业量：散货/件杂单位为万吨 · 集装箱为 TEU · 超期天数按合同约定应付日</span>
+          <span>作业量：散货/件杂万吨 · 集装箱 TEU（本期 0、不纳入吞吐汇总）· 超期按应付日</span>
         </div>
       </div>
     </section>
@@ -1067,11 +1068,7 @@
       ['木片', '散货', '28 万吨', '5%']
     ];
     const CARGO_RANK_TEU = [
-      ['内贸集装箱', '集装箱', '6,800 TEU', '55%'],
-      ['外贸集装箱', '集装箱', '3,600 TEU', '29%'],
-      ['空箱调运', '集装箱', '1,200 TEU', '10%'],
-      ['冷藏箱', '集装箱', '500 TEU', '4%'],
-      ['特种箱', '集装箱', '300 TEU', '2%']
+      ['—', '集装箱', '0 TEU', '—']
     ];
     const CUSTOMER_RANK = [
       ['中粮储运', '散货·粮食', '186 万吨', '34%'],
@@ -1126,7 +1123,7 @@
     ];
     let revCustomerRankDim = 'customer';
     let revCustomerRankScale = 1;
-    /* 客户明细 · 作业量按货类 · 超期=合同应付日；应收=max(0,开累营收−回款) */
+    /* 客户明细 · 散货/件杂/箱(本期0) · 超期=应付日；应收=max(0,开累结算−回款) */
     let CUSTOMER_MONEY = [
       { name: '中粮储运', vol: { loose: 186, piece: 0, teu: 0 }, rev: 312, revAll: 980, invoice: 850, paid: 720, overdueDays: 57, overdueAmt: 180 },
       { name: '中谷物流', vol: { loose: 98, piece: 0, teu: 0 }, rev: 168, revAll: 720, invoice: 480, paid: 380, overdueDays: 42, overdueAmt: 340 },
@@ -1134,26 +1131,26 @@
       { name: '中远散运', vol: { loose: 55, piece: 0, teu: 0 }, rev: 96, revAll: 380, invoice: 320, paid: 300, overdueDays: 0, overdueAmt: 0 },
       { name: '港联贸易', vol: { loose: 0, piece: 38, teu: 0 }, rev: 88, revAll: 310, invoice: 220, paid: 180, overdueDays: 37, overdueAmt: 130 },
       { name: '港机粮贸', vol: { loose: 28, piece: 5, teu: 0 }, rev: 72, revAll: 420, invoice: 280, paid: 200, overdueDays: 148, overdueAmt: 220 },
-      { name: '粮港代理', vol: { loose: 12, piece: 0, teu: 420 }, rev: 54, revAll: 180, invoice: 150, paid: 140, overdueDays: 0, overdueAmt: 0 },
-      { name: '海河储运', vol: { loose: 10, piece: 0, teu: 680 }, rev: 46, revAll: 160, invoice: 110, paid: 90, overdueDays: 0, overdueAmt: 0 }
+      { name: '粮港代理', vol: { loose: 18, piece: 2, teu: 0 }, rev: 54, revAll: 180, invoice: 150, paid: 140, overdueDays: 0, overdueAmt: 0 },
+      { name: '海河储运', vol: { loose: 16, piece: 3, teu: 0 }, rev: 46, revAll: 160, invoice: 110, paid: 90, overdueDays: 0, overdueAmt: 0 }
     ].map(function (r) {
       return Object.assign({}, r, { recv: Math.max(0, r.revAll - r.paid) });
     });
     let custMoneySort = { key: 'rev', dir: 'desc' };
     let custMoneyScale = 1;
-    /* 客户应收排行 · 谁欠得最多（万元）· 口径营收−回款 */
+    /* 客户应收排行 · 谁欠得最多（万元）· 口径结算−回款 */
     const RECV_CUSTOMER_RANK = [
       ['中谷物流', '粮食装卸', '340 万', '17%'],
       ['远洋货运', '堆场仓储', '310 万', '16%'],
       ['中粮储运', '粮食装卸', '260 万', '13%'],
-      ['港机粮贸', '设备维保', '220 万', '11%'],
+      ['港机粮贸', '散货装卸', '220 万', '11%'],
       ['港联贸易', '件杂货', '130 万', '7%']
     ];
     /** 客户分组应收 · 按 CRM 客户组汇总（演示） */
     const RECV_CUSTOMER_GROUP_RANK = [
       ['散货潜力', '粮食装卸', '600 万', '48%'],
       ['船东重点', '堆场仓储', '310 万', '25%'],
-      ['未分组', '设备维保', '220 万', '17%'],
+      ['未分组', '散货装卸', '220 万', '17%'],
       ['战略钢厂', '件杂货', '130 万', '10%']
     ];
     let recvCustomerRankDim = 'customer';
@@ -1172,9 +1169,9 @@
 
     let OVERDUE_CUSTOMER_ROWS = [
       { name: '中谷物流', biz: '粮食装卸 · HT-2026-0015', terms: '月结 30 天', due: '2026-07-15', days: 42, amt: 340 },
-      { name: '远洋货运', biz: '堆场仓储 · HT-2026-0018', terms: '货到后 45 天', due: '2026-07-01', days: 56, amt: 310 },
-      { name: '港机粮贸', biz: '设备维保 · HT-2025-0088', terms: '季度结算（季末）', due: '2026-03-31', days: 148, amt: 220 },
-      { name: '中粮储运', biz: '粮食装卸 · HT-2026-0012', terms: '月结 60 天', due: '2026-06-30', days: 57, amt: 180 },
+      { name: '远洋货运', biz: '堆场仓储 · HT-2026-0018', terms: '月结 45 天', due: '2026-07-01', days: 56, amt: 310 },
+      { name: '港机粮贸', biz: '散货装卸 · HT-2025-0088', terms: '月结 30 天', due: '2026-03-31', days: 148, amt: 220 },
+      { name: '中粮储运', biz: '粮食装卸 · HT-2026-0012', terms: '月结 45 天', due: '2026-06-30', days: 57, amt: 180 },
       { name: '港联贸易', biz: '件杂货 · HT-2026-0021', terms: '月结 30 天', due: '2026-07-20', days: 37, amt: 130 }
     ];
     let overdueDim = 'customer';
@@ -1237,12 +1234,15 @@
       });
       return Object.keys(map).map(function (k) { return map[k]; });
     }
-    const REV_STRUCT = { teu: 28, loose: 820, piece: 138 }; /* 箱约 3% 营收，量约 2% */
+    const REV_STRUCT = { loose: 848, piece: 138, teu: 0 }; /* 集装箱营收维度保留，本期 0、不纳入货类营收结构统计 */
     /* 进出口营收占比演示：进口 72% / 出口 28%（粮食港特征） */
     const REV_IE_RATIO = { import: 0.72, export: 0.28 };
 
+    /** 本期：箱量可为 0；吞吐汇总强制不纳入集装箱 */
+    const INCLUDE_CNTR_IN_TOTAL = false;
+
     let BASELINE = {
-      loose: 1680, piece: 396, teu: 4.2, teuTonWan: 42, teuImp: 2.9, teuExp: 1.3,
+      loose: 1680, piece: 396, teu: 0, teuTonWan: 0, teuImp: 0, teuExp: 0,
       revAll: 4120, invoice: 2580, paid: 2145,
       overdue: 1185, notOverdue: 790,
       targetRecv: 1500,
@@ -1283,6 +1283,15 @@
           });
         }
       } catch (e) { console.warn('biz-data hydrate', e); }
+      /* 本期集装箱无业务数据：强制为 0，维度仍展示、不纳入汇总 */
+      BASELINE.teu = 0;
+      BASELINE.teuTonWan = 0;
+      BASELINE.teuImp = 0;
+      BASELINE.teuExp = 0;
+      CUSTOMER_MONEY.forEach(function (r) {
+        if (!r.vol) r.vol = { loose: 0, piece: 0, teu: 0 };
+        else r.vol.teu = 0;
+      });
     })();
 
     function calcBaselineRecv() {
@@ -1290,91 +1299,88 @@
     }
 
     const SUMMARY_DATA = {
-      volTotalAll: { title: '开累吞吐量汇总', sub: '万吨 · 散货 + 件杂货 + 集装箱折合', cols: ['货类', '开累作业量', '计入汇总（万吨）'], rows: [['散货（含粮食）', '1,680 万吨', '1,680'], ['件杂货', '396 万吨', '396'], ['集装箱总量', '42,000 TEU', '42（手工折合）'], ['合计', '—', '2,118']] },
+      volTotalAll: { title: '开累吞吐量汇总', sub: '万吨 · 汇总=散货+件杂 · 集装箱本期 0 不纳入', cols: ['货类', '开累作业量', '计入汇总（万吨）'], rows: [['散货（含粮食）', '1,680 万吨', '1,680'], ['件杂货', '396 万吨', '396'], ['集装箱', '0 TEU', '0（不纳入）'], ['合计（纳入）', '—', '2,076']] },
       volLooseAll: { title: '开累散货作业量', sub: '1,680 万吨 · 以粮食为主', cols: ['年度', '进口（万吨）', '出口（万吨）'], rows: [['2024', '520', '280'], ['2025', '580', '320'], ['2026（至今）', '310', '190']] },
       volPieceAll: { title: '开累件杂货作业量', sub: '396 万吨', cols: ['年度', '进口（万吨）', '出口（万吨）'], rows: [['2024', '130', '98'], ['2025', '150', '112'], ['2026（至今）', '74', '56']] },
-      volTeuAll: { title: '开累集装箱总量', sub: '42,000 TEU · 折合 42 万吨', cols: ['年度', 'TEU', '折合（万吨·手工）'], rows: [['2024', '14,000', '14'], ['2025', '16,000', '16'], ['2026（至今）', '12,000', '12']] },
-      volTeuIeAll: { title: '开累集装箱进出口', sub: 'TEU · 进口主导', cols: ['方向', '开累（TEU）', '占比', '折合（万吨）'], rows: [['进口', '29,000', '69%', '29'], ['出口', '13,000', '31%', '13'], ['合计', '42,000', '100%', '42']] },
-      volTotal: { title: '期间吞吐量汇总明细', sub: '随时间筛选 · 万吨 · 散货+件杂+箱折合', cols: ['货类', '原值', '计入汇总（万吨）', '占比'], rows: [['散货（含粮食）', '486 万吨', '486', '88%'], ['件杂货', '55 万吨', '55', '10%'], ['集装箱总量', '12,000 TEU', '11（手工折合）', '2%'], ['合计', '—', '552', '100%']], note: '吞吐量 = 散货 + 件杂货 + 集装箱折合万吨。' },
+      volTeuAll: { title: '开累集装箱总量', sub: '本期 0 TEU · 不纳入吞吐汇总', cols: ['年度', 'TEU', '折合（万吨）', '是否纳入汇总'], rows: [['2024', '0', '0', '否'], ['2025', '0', '0', '否'], ['2026（至今）', '0', '0', '否']] },
+      volTeuIeAll: { title: '开累集装箱进出口', sub: '本期无数据', cols: ['方向', '开累（TEU）', '占比'], rows: [['进口', '0', '—'], ['出口', '0', '—'], ['合计', '0', '—']] },
+      volTotal: { title: '期间吞吐量汇总明细', sub: '汇总=散货+件杂 · 箱本期 0', cols: ['货类', '原值', '计入汇总（万吨）', '占比'], rows: [['散货（含粮食）', '486 万吨', '486', '90%'], ['件杂货', '55 万吨', '55', '10%'], ['集装箱', '0 TEU', '0（不纳入）', '—'], ['合计（纳入）', '—', '541', '100%']], note: '吞吐量汇总 = 散货 + 件杂货。集装箱维度展示，本期数据为 0、不纳入统计。' },
       volLoose: { title: '散货作业量', sub: '万吨 · 粮食为主', cols: ['月份', '进口（万吨）', '出口（万吨）', '合计'], rows: [['2026-06', '42', '22', '64'], ['2026-07', '48', '24', '72'], ['2026-08', '46', '23', '69']] },
       volPiece: { title: '件杂货作业量', sub: '万吨 · 手动录入', cols: ['月份', '进口（万吨）', '出口（万吨）', '合计'], rows: [['2026-06', '4', '3', '7'], ['2026-07', '5', '3', '8'], ['2026-08', '4', '3', '7']] },
-      volTeu: { title: '集装箱总量', sub: 'TEU · 期间合计', cols: ['月份', 'TEU', '折合（万吨·手工）'], rows: [['2026-06', '1,200', '1.2'], ['2026-07', '1,400', '1.4'], ['2026-08', '1,300', '1.3']] },
-      volTeuIe: { title: '集装箱进出口明细', sub: 'TEU · 期间', cols: ['月份', '进口（TEU）', '出口（TEU）', '合计'], rows: [['2026-06', '800', '400', '1,200'], ['2026-07', '900', '500', '1,400'], ['2026-08', '800', '500', '1,300']] },
-      volTeuLoad: { title: '重箱 / 空箱明细', sub: 'TEU · 期间 · 重箱约 80%', cols: ['类型', 'TEU', '占比'], rows: [['重箱', '9,600', '80%'], ['空箱', '2,400', '20%'], ['合计', '12,000', '100%']] },
+      volTeu: { title: '集装箱总量', sub: 'TEU · 本期 0', cols: ['月份', 'TEU', '折合（万吨）'], rows: [['2026-06', '0', '0'], ['2026-07', '0', '0'], ['2026-08', '0', '0']] },
+      volTeuIe: { title: '集装箱进出口明细', sub: 'TEU · 本期无数据', cols: ['月份', '进口（TEU）', '出口（TEU）', '合计'], rows: [['2026-06', '0', '0', '0'], ['2026-07', '0', '0', '0'], ['2026-08', '0', '0', '0']] },
+      volTeuLoad: { title: '重箱 / 空箱明细', sub: 'TEU · 本期 0', cols: ['类型', 'TEU', '占比'], rows: [['重箱', '0', '—'], ['空箱', '0', '—'], ['合计', '0', '—']] },
       cargoRankBulk: { title: '散杂货种排行', sub: '万吨口径 · 粮食为主 · 降序', cols: ['货种', '货类', '作业量', '占比'], rows: CARGO_RANK_BULK.concat([['矿砂', '散货', '22 万吨', '4%']]) },
-      cargoRankTeu: { title: '集装箱货种排行', sub: 'TEU · 体量很小 · 降序', cols: ['货种', '货类', '作业量', '占比'], rows: CARGO_RANK_TEU },
+      cargoRankTeu: { title: '集装箱货种排行', sub: 'TEU · 本期无数据', cols: ['货种', '货类', '作业量', '占比'], rows: [['—', '集装箱', '0 TEU', '—']] },
       customerRank: { title: '客户作业量排行', sub: '粮食客户为主 · 降序', cols: ['客户', '主要货类', '作业量', '占比'], rows: CUSTOMER_RANK },
       groupRank: { title: '客户分组作业量排行', sub: '按 CRM 客户组汇总 · 降序', cols: ['分组', '主要货类', '作业量', '占比'], rows: CUSTOMER_GROUP_RANK },
-      revAll: { title: '开累营收明细', sub: '经营登记 · 万元', cols: ['年度', '营收（万）', '登记人'], rows: [['2024', '1,280', '财务部'], ['2025', '1,854', '财务部'], ['2026（至今）', '986', '财务部']] },
-      revPeriod: { title: '期间营收明细', sub: '按货类 · 万元 · 粮食为主', cols: ['货类', '营收（万）', '占比'], rows: [['散货（含粮食）', '820', '83%'], ['件杂货', '138', '14%'], ['集装箱', '28', '3%']] },
-      revMonth: { title: '本月营收登记', sub: '2026-08', cols: ['客户', '货类', '金额（万）', '登记日期'], rows: [['中粮储运', '粮食', '52', '2026-08-05'], ['中谷物流', '粮食', '38', '2026-08-12'], ['港联贸易', '件杂货', '18', '2026-08-18']] },
+      revAll: { title: '开累营收明细', sub: '已确认结算 · 万元', cols: ['年度', '结算营收（万）', '来源'], rows: [['2024', '1,280', '已确认结算'], ['2025', '1,854', '已确认结算'], ['2026（至今）', '986', '已确认结算']] },
+      revPeriod: { title: '期间营收明细', sub: '按货类 · 万元 · 已确认结算', cols: ['货类', '营收（万）', '占比'], rows: [['散货（含粮食）', '848', '86%'], ['件杂货', '138', '14%'], ['集装箱', '0', '0%'], ['合计', '986', '100%']] },
+      revMonth: { title: '本月结算营收', sub: '2026-08', cols: ['客户', '货类', '金额（万）', '结算确认日'], rows: [['中粮储运', '粮食', '52', '2026-08-05'], ['中谷物流', '粮食', '38', '2026-08-12'], ['港联贸易', '件杂货', '18', '2026-08-18']] },
       invoicePeriod: { title: '期间开票明细', sub: '随时间筛选 · 万元', cols: ['月份', '开票（万）', '累计'], rows: [['2026-06', '280', '1,415'], ['2026-07', '310', '1,725'], ['2026-08', '320', '2,045']] },
       paidPeriod: { title: '期间回款明细', sub: '随时间筛选 · 万元', cols: ['月份', '回款（万）', '累计'], rows: [['2026-06', '240', '1,180'], ['2026-07', '260', '1,440'], ['2026-08', '280', '1,720']] },
-      revStruct: { title: '货类营收占比明细', sub: '经营登记口径', cols: ['货类', '营收（万）', '占比', '主要客户'], rows: [['散货（含粮食）', '820', '83%', '中粮储运、中谷物流'], ['件杂货', '138', '14%', '港联贸易'], ['集装箱', '28', '3%', '少量代理']] },
-      revIeShare: { title: '进出口营收占比明细', sub: '经营登记口径 · 粮食港进口主导', cols: ['方向', '营收（万）', '占比', '说明'], rows: [['进口', '710', '72%', '粮食等散货进口为主'], ['出口', '276', '28%', '件杂与部分散货出口'], ['合计', '986', '100%', '—']] },
-      revCargoRank: { title: '货种营收占比排行', sub: '按营收占比降序 · 粮食主导', cols: ['货种', '货类', '营收（万）', '占比'], rows: REV_CARGO_RANK.concat([['集装箱（合计）', '集装箱', '28 万', '3%']]) },
+      revStruct: { title: '货类营收占比明细', sub: '已确认结算口径 · 集装箱本期 0', cols: ['货类', '营收（万）', '占比', '主要客户'], rows: [['散货（含粮食）', '848', '86%', '中粮储运、中谷物流'], ['件杂货', '138', '14%', '港联贸易'], ['集装箱', '0', '0%', '本期无数据']] },
+      revIeShare: { title: '进出口营收占比明细', sub: '已确认结算 · 粮食港进口主导', cols: ['方向', '营收（万）', '占比', '说明'], rows: [['进口', '710', '72%', '粮食等散货进口为主'], ['出口', '276', '28%', '件杂与部分散货出口'], ['合计', '986', '100%', '—']] },
+      revCargoRank: { title: '货种营收占比排行', sub: '按营收占比降序 · 粮食主导', cols: ['货种', '货类', '营收（万）', '占比'], rows: REV_CARGO_RANK.concat([['集装箱（合计）', '集装箱', '0 万', '0%']]) },
       revCustomerRank: { title: '客户营收排行', sub: '粮食客户为主 · 降序', cols: ['客户', '主要货类', '营收（万）', '占比'], rows: REV_CUSTOMER_RANK },
       revGroupCustomerRank: { title: '客户分组营收排行', sub: '按 CRM 客户组汇总 · 降序', cols: ['分组', '主要货类', '营收（万）', '占比'], rows: REV_CUSTOMER_GROUP_RANK },
       recvCustomerRank: { title: '客户应收排行', sub: '谁欠得多 · 按应收降序', cols: ['客户', '业务', '应收（万）', '占应收比'], rows: RECV_CUSTOMER_RANK },
       recvGroupCustomerRank: { title: '客户分组应收排行', sub: '按 CRM 客户组汇总 · 欠款降序', cols: ['分组', '主要业务', '应收（万）', '占应收比'], rows: RECV_CUSTOMER_GROUP_RANK },
-      invoiceTotal: { title: '累计开票明细', sub: '不含已作废 · 开票率相对开累营收', cols: ['发票号', '客户', '金额（万）', '日期'], rows: [['FP-2026-0088', '中粮储运', '120', '2026-08-01'], ['FP-2026-0071', '中谷物流', '300', '2026-06-15']] },
-      contractPaid: { title: '累计回款明细', sub: '收款记录汇总 · 回款率相对开累营收', cols: ['客户', '业务', '回款（万）', '日期'], rows: [['中粮储运', '粮食装卸', '120', '2026-08-10'], ['远洋货运', '堆场仓储', '80', '2026-08-15']] },
-      receivable: { title: '应收明细 · 按客户欠款', sub: '口径：营收 − 回款 = 1,975 万 · 封顶不小于 0', cols: ['客户', '业务', '开累营收（万）', '已回款（万）', '应收（万）'], rows: [['中谷物流', '粮食装卸', '720', '380', '340'], ['远洋货运', '堆场仓储', '650', '340', '310'], ['中粮储运', '粮食装卸', '980', '720', '260'], ['港机粮贸', '设备维保', '420', '200', '220'], ['港联贸易', '件杂货', '310', '180', '130']] },
-      overdueRecv: { title: '超期应收构成', sub: '1,185 万 · 占应收 60% · 合同约定应付日已过', cols: ['客户', '合同', '约定付款条件', '应付日', '超期天数', '金额（万）'], rows: [['中谷物流', 'HT-2026-0015', '月结 30 天', '2026-07-15', '42', '340'], ['远洋货运', 'HT-2026-0018', '货到后 45 天', '2026-07-01', '56', '310'], ['港机粮贸', 'HT-2025-0088', '季度结算', '2026-03-31', '148', '220'], ['中粮储运', 'HT-2026-0012', '月结 60 天', '2026-06-30', '57', '180'], ['港联贸易', 'HT-2026-0021', '月结 30 天', '2026-07-20', '37', '130'], ['其他（汇总）', '—', '—', '—', '—', '5']] },
-      notOverdueRecv: { title: '未超期应收构成', sub: '790 万 · 占应收 40% · 约定应付日未到', cols: ['客户', '业务', '约定付款条件', '应付日', '金额（万）'], rows: [['中远散运', '散货装卸', '月结 30 天', '2026-09-15', '80'], ['粮港代理', '代理服务', '月结 45 天', '2026-09-20', '40'], ['海河储运', '仓储', '月结 30 天', '2026-09-10', '70'], ['中粮储运', '粮食装卸（未到期部分）', '月结 60 天', '2026-09-30', '80'], ['其他未到期', '—', '各合同条件', '—', '520']] },
-      overdueCustomers: { title: '超期客户明细 · 合同付款条件', sub: '相对约定应付日逾期 · 未约定条件不列入', cols: ['客户', '合同/业务', '约定付款条件', '应付日', '超期天数', '超期金额（万）'], rows: OVERDUE_CUSTOMER_ROWS.map(function (r) { return [r.name, r.biz, r.terms, r.due, String(r.days), String(r.amt)]; }), note: '超期口径与账龄口径不同：前者看合同应付日，后者看欠款天数。' },
+      invoiceTotal: { title: '累计开票明细', sub: '不含已作废 · 开票率相对开累结算营收', cols: ['发票号', '客户', '金额（万）', '日期'], rows: [['FP-2026-0088', '中粮储运', '120', '2026-08-01'], ['FP-2026-0071', '中谷物流', '300', '2026-06-15']] },
+      contractPaid: { title: '累计回款明细', sub: '收款记录汇总 · 回款率相对开累结算营收', cols: ['客户', '业务', '回款（万）', '日期'], rows: [['中粮储运', '粮食装卸', '120', '2026-08-10'], ['远洋货运', '堆场仓储', '80', '2026-08-15']] },
+      receivable: { title: '应收明细 · 按客户欠款', sub: '口径：已确认结算 − 回款 = 1,975 万 · 封顶不小于 0', cols: ['客户', '业务', '开累结算（万）', '已回款（万）', '应收（万）'], rows: [['中谷物流', '粮食装卸', '720', '380', '340'], ['远洋货运', '堆场仓储', '650', '340', '310'], ['中粮储运', '粮食装卸', '980', '720', '260'], ['港机粮贸', '散货装卸', '420', '200', '220'], ['港联贸易', '件杂货', '310', '180', '130']] },
+      overdueRecv: { title: '超期应收构成', sub: '1,185 万 · 占应收 60% · 应付日已过（结算确认日+账期）', cols: ['客户', '合同', '约定付款条件', '应付日', '超期天数', '金额（万）'], rows: [['中谷物流', 'HT-2026-0015', '月结 30 天', '2026-07-15', '42', '340'], ['远洋货运', 'HT-2026-0018', '月结 45 天', '2026-07-01', '56', '310'], ['港机粮贸', 'HT-2025-0088', '月结 30 天', '2026-03-31', '148', '220'], ['中粮储运', 'HT-2026-0012', '月结 45 天', '2026-06-30', '57', '180'], ['港联贸易', 'HT-2026-0021', '月结 30 天', '2026-07-20', '37', '130'], ['其他（汇总）', '—', '—', '—', '—', '5']] },
+      notOverdueRecv: { title: '未超期应收构成', sub: '790 万 · 占应收 40% · 约定应付日未到', cols: ['客户', '业务', '约定付款条件', '应付日', '金额（万）'], rows: [['中远散运', '散货装卸', '月结 30 天', '2026-09-15', '80'], ['粮港代理', '散货装卸', '月结 45 天', '2026-09-20', '40'], ['海河储运', '仓储', '月结 30 天', '2026-09-10', '70'], ['中粮储运', '粮食装卸（未到期部分）', '月结 45 天', '2026-09-30', '80'], ['其他未到期', '—', '月结', '—', '520']] },
+      overdueCustomers: { title: '超期客户明细 · 合同付款条件', sub: '相对约定应付日逾期 · 预付款不列入', cols: ['客户', '合同/业务', '约定付款条件', '应付日', '超期天数', '超期金额（万）'], rows: OVERDUE_CUSTOMER_ROWS.map(function (r) { return [r.name, r.biz, r.terms, r.due, String(r.days), String(r.amt)]; }), note: '应付日 = 结算确认日 + 账期天数；预付款不参与超期。' },
       overdueGroups: { title: '超期分组明细 · 合同付款条件', sub: '按 CRM 客户组汇总 · 相对约定应付日逾期', cols: ['分组', '合同/业务', '约定付款条件', '最早应付日', '最长超期天数', '超期金额（万）'], rows: buildOverdueGroupRows().map(function (r) { return [r.name, r.biz, r.terms, r.due, String(r.days), String(r.amt)]; }), note: '分组汇总：超期金额合计、最长超期天数、最早应付日。' },
-      invoicePending: { title: '待开票明细', sub: '开累营收 − 累计开票', cols: ['客户', '待开（万）'], rows: [['中谷物流', '240'], ['远洋货运', '230'], ['港机粮贸', '140']] },
-      remaining: { title: '待回款明细', sub: '与应收总额一致 · 按欠款降序', cols: ['业务', '客户', '待回（万）', '计划收款日'], rows: [['粮食装卸服务', '中谷物流', '340', '2026-09-10'], ['堆场仓储', '远洋货运', '310', '2026-09-15'], ['粮食装卸服务', '中粮储运', '260', '2026-09-20'], ['设备维保', '港机粮贸', '220', '2026-09-30'], ['件杂货装卸', '港联贸易', '130', '2026-10-08']] }
+      invoicePending: { title: '待开票明细', sub: '开累结算营收 − 累计开票', cols: ['客户', '待开（万）'], rows: [['中谷物流', '240'], ['远洋货运', '230'], ['港机粮贸', '140']] },
+      remaining: { title: '待回款明细', sub: '与应收总额一致 · 按欠款降序', cols: ['业务', '客户', '待回（万）', '计划收款日'], rows: [['粮食装卸服务', '中谷物流', '340', '2026-09-10'], ['堆场仓储', '远洋货运', '310', '2026-09-15'], ['粮食装卸服务', '中粮储运', '260', '2026-09-20'], ['散货装卸', '港机粮贸', '220', '2026-09-30'], ['件杂货装卸', '港联贸易', '130', '2026-10-08']] }
     };
 
     const PERIOD_DATA = {
       year: {
-        label: '今年', loose: 486, piece: 55, teu: 1.2, teuTonWan: 11,
-        targetTotal: 600, targetLoose: 530, targetPiece: 58, targetTeu: 1.5,
+        label: '今年', loose: 486, piece: 55, teu: 0, teuTonWan: 0,
+        targetTotal: 588, targetLoose: 530, targetPiece: 58, targetTeu: 0,
         totalYoY: '同比 +5.6%', totalMoM: '环比 +1.2%', revYoY: '同比 +4.8%', revMoM: '环比 +2.1%',
         revPeriod: 986, revMonth: 128, revMonthSub: '较上月 +12 万',
         targetRev: 1200, targetRevMonth: 150, periodInvoice: 820, targetPeriodInvoice: 1000, periodPaid: 680, targetPeriodPaid: 850,
         unitRevYoY: '同比 +2.1%',
         scopeShort: '2026 年',
-        ieStack: { loose: [310, 176], piece: [32, 23], teu: [7, 4] },
-        ieNote: '以粮食进口为主；集装箱仅约 2%，进出口结构影响有限。'
+        ieStack: { loose: [310, 176], piece: [32, 23], teu: [0, 0] },
+        ieNote: '以粮食进口为主；集装箱维度展示，本期箱量 0、不纳入吞吐汇总。'
       },
       quarter: {
-        label: '本季', loose: 138, piece: 16, teu: 0.35, teuTonWan: 3.2,
-        targetTotal: 180, targetLoose: 160, targetPiece: 17, targetTeu: 0.4,
+        label: '本季', loose: 138, piece: 16, teu: 0, teuTonWan: 0,
+        targetTotal: 177, targetLoose: 160, targetPiece: 17, targetTeu: 0,
         totalYoY: '较上季 +3.1%', totalMoM: '环比 +0.8%', revYoY: '较上季 +2.4%', revMoM: '环比 +1.0%',
         revPeriod: 286, revMonth: 128, revMonthSub: '—',
         targetRev: 365, targetRevMonth: 150, periodInvoice: 240, targetPeriodInvoice: 300, periodPaid: 200, targetPeriodPaid: 250,
         unitRevYoY: '较上季 +1.5%',
         scopeShort: '2026-Q3',
-        ieStack: { loose: [88, 50], piece: [9, 7], teu: [2, 1.2] },
-        ieNote: '本季仍以粮食散货进口为主，集装箱体量可忽略。'
+        ieStack: { loose: [88, 50], piece: [9, 7], teu: [0, 0] },
+        ieNote: '本季以粮食散货进口为主；集装箱本期 0。'
       },
       month: {
-        label: '本月', loose: 46, piece: 5, teu: 0.12, teuTonWan: 1.1,
-        targetTotal: 55, targetLoose: 49, targetPiece: 5.2, targetTeu: 0.14,
+        label: '本月', loose: 46, piece: 5, teu: 0, teuTonWan: 0,
+        targetTotal: 54.2, targetLoose: 49, targetPiece: 5.2, targetTeu: 0,
         totalYoY: '较上月 +4%', totalMoM: '环比 +4%', revYoY: '较上月 +3%', revMoM: '环比 +3%',
         revPeriod: 128, revMonth: 128, revMonthSub: '较上月 +12 万',
         targetRev: 130, targetRevMonth: 130, periodInvoice: 320, targetPeriodInvoice: 350, periodPaid: 280, targetPeriodPaid: 300,
         unitRevYoY: '较上月 +1%',
         scopeShort: '2026-08',
-        ieStack: { loose: [30, 16], piece: [3, 2], teu: [0.7, 0.4] },
-        ieNote: '本月粮食进口旺季特征明显；集装箱占比约 2%。'
+        ieStack: { loose: [30, 16], piece: [3, 2], teu: [0, 0] },
+        ieNote: '本月粮食进口旺季；集装箱本期 0。'
       }
     };
 
     const TREND_MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月'];
     const TREND_LOOSE = [52, 55, 58, 60, 62, 64, 72, 69]; /* 散货含粮食 · 万吨 */
     const TREND_PIECE = [6, 6, 7, 7, 7, 7, 8, 7];
-    const TREND_TEU_TON = [1.1, 1.2, 1.3, 1.3, 1.4, 1.2, 1.4, 1.3]; /* 约占总吞吐量 2% · 折合万吨 */
     const TREND_TOTAL = TREND_LOOSE.map(function (v, i) {
-      return Math.round((v + TREND_PIECE[i] + TREND_TEU_TON[i]) * 10) / 10;
-    }); /* 总吞吐量 = 散货 + 件杂 + 箱折合 */
-    /* 集装箱趋势 · TEU（非万）· 进口主导约 63% */
-    const TREND_TEU_IMP = [760, 820, 880, 890, 950, 760, 880, 820];
-    const TREND_TEU_EXP = [440, 480, 520, 510, 550, 440, 520, 480];
-    const TREND_TEU_TOTAL = TREND_TEU_IMP.map(function (v, i) { return v + TREND_TEU_EXP[i]; });
+      return Math.round((v + TREND_PIECE[i]) * 10) / 10;
+    }); /* 总吞吐量 = 散货 + 件杂 · 箱不纳入 */
+    /* 集装箱趋势 · 本期全 0 */
+    const TREND_TEU_TOTAL = [0, 0, 0, 0, 0, 0, 0, 0];
     /* 营收趋势全年 12 月演示数据 · 万元 */
     const REV_TREND_MONTHS = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
     const REVENUE_MONTHLY = [98, 102, 110, 118, 125, 132, 138, 128, 135, 142, 148, 156];
@@ -1670,7 +1676,11 @@
       el.innerHTML = svg;
     }
 
-    function calcTotalTon(d) { return d.loose + d.piece + d.teuTonWan; }
+    function calcTotalTon(d) {
+      const base = (Number(d.loose) || 0) + (Number(d.piece) || 0);
+      if (INCLUDE_CNTR_IN_TOTAL) return base + (Number(d.teuTonWan) || 0);
+      return base; /* 本期：集装箱不纳入吞吐汇总 */
+    }
 
     /** 内部数据为万 TEU，展示统一为 TEU */
     function wanTeuToTeu(wan) { return Math.round(Number(wan) * 10000); }
@@ -1752,18 +1762,23 @@
     const TEU_FULL_SHARE_PCT = 80;
 
     function renderTeuIePie(data) {
-      const totalTeu = wanTeuToTeu(data.teu);
-      const pair = (data.ieStack && data.ieStack.teu) ? data.ieStack.teu : [7, 4];
+      const totalTeu = wanTeuToTeu(data.teu || 0);
+      const el = document.getElementById('teuTypePieChart');
+      if (!el) return;
+      if (totalTeu <= 0) {
+        el.setAttribute('viewBox', '0 0 300 180');
+        el.innerHTML = '<text x="150" y="88" text-anchor="middle" font-size="13" fill="#94a3b8">本期无集装箱数据</text>'
+          + '<text x="150" y="110" text-anchor="middle" font-size="11" fill="#cbd5e1">维度保留 · 不纳入吞吐汇总</text>';
+        return;
+      }
+      const pair = (data.ieStack && data.ieStack.teu) ? data.ieStack.teu : [1, 1];
       const sum = (pair[0] + pair[1]) || 1;
       const impTeu = Math.round(totalTeu * pair[0] / sum);
       const expTeu = Math.max(0, totalTeu - impTeu);
-      const segs = [
+      renderCompactDonutPie('teuTypePieChart', [
         { label: '进口', v: impTeu, c: '#64748b' },
         { label: '出口', v: expTeu, c: '#0f766e' }
-      ];
-      if (document.getElementById('teuTypePieChart')) {
-        renderCompactDonutPie('teuTypePieChart', segs, ' TEU');
-      }
+      ], ' TEU');
     }
 
     function renderLineChart(svgId, series, opts) {
@@ -1821,13 +1836,16 @@
     }
 
     function calcIePct(pair) {
+      if (!pair || pair.length < 2) return 50;
       const sum = pair[0] + pair[1];
       return sum ? Math.round(pair[0] / sum * 100) : 50;
     }
 
     function calcTotalIePct(ie) {
-      const imp = ie.loose[0] + ie.piece[0] + ie.teu[0];
-      const exp = ie.loose[1] + ie.piece[1] + ie.teu[1];
+      const loose = ie.loose || [0, 0];
+      const piece = ie.piece || [0, 0];
+      const imp = loose[0] + piece[0];
+      const exp = loose[1] + piece[1];
       const sum = imp + exp;
       return sum ? Math.round(imp / sum * 100) : 50;
     }
@@ -1847,12 +1865,18 @@
     }
 
     function renderCardIeBars(data) {
-      const ie = data.ieStack;
-      const teuPct = calcIePct(ie.teu);
+      const ie = data.ieStack || {};
       renderCardIeBar('ieBarTotal', calcTotalIePct(ie));
       renderCardIeBar('ieBarLoose', calcIePct(ie.loose));
       renderCardIeBar('ieBarPiece', calcIePct(ie.piece));
-      renderCardIeBar('ieBarTeuCard', teuPct);
+      const teuPair = ie.teu || [0, 0];
+      const teuSum = (teuPair[0] || 0) + (teuPair[1] || 0);
+      const teuEl = document.getElementById('ieBarTeuCard');
+      if (teuEl && teuSum <= 0) {
+        teuEl.innerHTML = '<div class="kpi-ie-labels text-slate-400"><span>本期无箱量 · 不纳入汇总</span></div>';
+      } else {
+        renderCardIeBar('ieBarTeuCard', calcIePct(teuPair));
+      }
     }
 
     /** 营收四卡 · 进出口占比横条（期间三项随筛选，应收为开累口径） */
@@ -1881,21 +1905,23 @@
 
     function initBaseline() {
       const b = BASELINE;
-      const total = b.loose + b.piece + b.teuTonWan;
+      const total = calcTotalTon(b);
       const recv = Math.max(0, b.revAll - b.paid);
       const invRate = b.revAll ? Math.round(b.invoice / b.revAll * 100) : 0;
       const paidRate = b.revAll ? Math.round(b.paid / b.revAll * 100) : 0;
       const syncEl = document.getElementById('baselineSyncAt');
       if (syncEl) syncEl.textContent = '最近同步 ' + (b.syncAt || '—');
       document.getElementById('baseTotalTon').textContent = total.toLocaleString();
-      document.getElementById('baseTeu').textContent = fmtTeu(b.teu);
-      document.getElementById('baseTeuConv').textContent = b.teuTonWan.toLocaleString();
+      const baseTeu = document.getElementById('baseTeu');
+      const baseTeuConv = document.getElementById('baseTeuConv');
+      if (baseTeu) baseTeu.textContent = fmtTeu(b.teu || 0);
+      if (baseTeuConv) baseTeuConv.textContent = String(b.teuTonWan || 0);
       document.getElementById('baseRevAll').textContent = b.revAll.toLocaleString();
       document.getElementById('baseReceivable').textContent = recv.toLocaleString();
       const recvSub = document.getElementById('baseRecvSub');
       if (recvSub) {
         const od = b.overdue != null ? b.overdue : 0;
-        recvSub.textContent = od > 0 ? '超期 ' + od.toLocaleString() + ' 万 · 开累' : '营收 − 回款 · 开累';
+        recvSub.textContent = od > 0 ? '超期 ' + od.toLocaleString() + ' 万 · 开累' : '结算 − 回款 · 开累';
       }
       document.getElementById('kpiPendingInvoice').textContent = Math.max(0, b.revAll - b.invoice).toLocaleString() + ' 万';
       document.getElementById('kpiRemaining').textContent = recv.toLocaleString() + ' 万';
@@ -1998,13 +2024,14 @@
       const segs = [
         { v: loose, c: '#64748b', label: '散货' },
         { v: piece, c: '#94a3b8', label: '件杂' },
-        { v: teuConv, c: '#0f766e', label: '集装箱' }
+        { v: teuConv || 0, c: '#cbd5e1', label: '集装箱' }
       ];
-      const total = segs.reduce(function (s, x) { return s + x.v; }, 0) || 1;
+      const pieSegs = segs.filter(function (s) { return s.v > 0; });
+      const total = pieSegs.reduce(function (s, x) { return s + x.v; }, 0) || 1;
       const W = 300, H = 180, cx = 68, cy = 90, r = 58, ir = 31;
       const rad = function (d) { return d * Math.PI / 180; };
       let angle = -90, html = '';
-      segs.forEach(function (s) {
+      pieSegs.forEach(function (s) {
         const pct = s.v / total;
         const a1 = angle, a2 = angle + pct * 360;
         angle = a2;
@@ -2017,11 +2044,12 @@
           ' L' + xi2 + ',' + yi2 + ' A' + ir + ',' + ir + ' 0 ' + large + ',0 ' + xi1 + ',' + yi1 + ' Z" fill="' + s.c + '" stroke="#fff" stroke-width="1.5"/>';
       });
       segs.forEach(function (s, i) {
-        const pct = Math.round(s.v / total * 100);
-        const ly = 48 + i * 42;
+        const pct = s.v > 0 ? Math.round(s.v / total * 100) : 0;
+        const ly = 42 + i * 36;
+        const note = s.label === '集装箱' && s.v <= 0 ? '0 · 不纳入' : (pct + '% · ' + s.v + ' 万吨');
         html += '<rect x="168" y="' + (ly - 8) + '" width="9" height="9" rx="1.5" fill="' + s.c + '"/>';
         html += '<text x="184" y="' + ly + '" font-size="12" fill="#334155" font-weight="600">' + s.label + '</text>';
-        html += '<text x="184" y="' + (ly + 15) + '" font-size="11" fill="#64748b">' + pct + '% · ' + s.v + ' 万吨</text>';
+        html += '<text x="184" y="' + (ly + 14) + '" font-size="11" fill="#64748b">' + note + '</text>';
       });
       const el = document.getElementById('cargoPieChart');
       if (el) {
@@ -2031,8 +2059,6 @@
     }
 
     function renderVolumeCharts(data) {
-      const teuConv = data.teuTonWan;
-
       renderLineChart('volumeTrendChart', [
         { data: TREND_TOTAL, color: '#0f766e', bold: true }
       ], {
@@ -2043,7 +2069,7 @@
         padR: 8,
         axisFmt: function (v) { return Math.round(v); }
       });
-      renderCargoPie(data.loose, data.piece, teuConv);
+      renderCargoPie(data.loose, data.piece, data.teuTonWan || 0);
 
       renderTeuTrendLine('teuTrendChart', TREND_TEU_TOTAL, TREND_MONTHS);
       renderTeuIePie(data);
@@ -2099,54 +2125,37 @@
       document.getElementById('kpiLoose').textContent = data.loose.toLocaleString();
       document.getElementById('kpiPieceLabel').textContent = '件杂货（万吨）';
       document.getElementById('kpiPiece').textContent = data.piece.toLocaleString();
-      document.getElementById('kpiTeuLabel').textContent = '集装箱（万吨）';
-      document.getElementById('kpiTeu').textContent = data.teuTonWan.toLocaleString();
+      const kpiTeuLabel = document.getElementById('kpiTeuLabel');
+      const kpiTeu = document.getElementById('kpiTeu');
+      if (kpiTeuLabel) kpiTeuLabel.textContent = '集装箱（万吨）';
+      if (kpiTeu) kpiTeu.textContent = String(data.teuTonWan || 0);
 
-      const teuTotalTeu = wanTeuToTeu(data.teu);
-      const fullPct = TEU_FULL_SHARE_PCT;
-      const emptyPct = 100 - fullPct;
-      const teuFull = Math.round(teuTotalTeu * fullPct / 100);
-      const teuEmpty = teuTotalTeu - teuFull;
+      const teuTotalTeu = wanTeuToTeu(data.teu || 0);
       const modTotal = document.getElementById('kpiTeuModTotal');
       const kpiFull = document.getElementById('kpiTeuFull');
       const kpiEmpty = document.getElementById('kpiTeuEmpty');
       const kpiFullShare = document.getElementById('kpiTeuFullShare');
       const kpiEmptyShare = document.getElementById('kpiTeuEmptyShare');
-      if (modTotal) modTotal.textContent = fmtTeu(data.teu);
-      if (kpiFull) kpiFull.textContent = fmtTeuNum(teuFull);
-      if (kpiEmpty) kpiEmpty.textContent = fmtTeuNum(teuEmpty);
-      if (kpiFullShare) kpiFullShare.textContent = fullPct + '%';
-      if (kpiEmptyShare) kpiEmptyShare.textContent = emptyPct + '%';
+      if (modTotal) modTotal.textContent = fmtTeuNum(teuTotalTeu);
+      if (kpiFull) kpiFull.textContent = '0';
+      if (kpiEmpty) kpiEmpty.textContent = '0';
+      if (kpiFullShare) kpiFullShare.textContent = teuTotalTeu > 0 ? '80%' : '—';
+      if (kpiEmptyShare) kpiEmptyShare.textContent = teuTotalTeu > 0 ? '20%' : '—';
+      setTeuModTargets(teuTotalTeu, data.targetTeu || 0);
 
-      setTeuModTargets(teuTotalTeu, data.targetTeu);
-
-      SUMMARY_DATA.volTeuLoad = {
-        title: '重箱 / 空箱明细',
-        sub: 'TEU · 当前范围 · 重箱约 ' + fullPct + '%',
-        cols: ['类型', 'TEU', '占比'],
-        rows: [
-          ['重箱', fmtTeuNum(teuFull), fullPct + '%'],
-          ['空箱', fmtTeuNum(teuEmpty), emptyPct + '%'],
-          ['合计', fmtTeuNum(teuTotalTeu), '100%']
-        ]
-      };
-
-      const teuTargetTon = (Number(data.teu) > 0)
-        ? Math.round(Number(data.targetTeu) / Number(data.teu) * Number(data.teuTonWan) * 10) / 10
-        : Number(data.teuTonWan);
       setVolTargets({
         total: totalTon,
         loose: data.loose,
         piece: data.piece,
-        teuTon: data.teuTonWan
+        teuTon: data.teuTonWan || 0
       }, {
         total: data.targetTotal,
         loose: data.targetLoose,
         piece: data.targetPiece,
-        teuTon: teuTargetTon
+        teuTon: 0
       });
 
-      document.getElementById('volumePeriodHint').innerHTML = '当前范围：<strong class="text-slate-600">' + badge + ' · ' + label + '</strong>';
+      document.getElementById('volumePeriodHint').innerHTML = '当前范围：<strong class="text-slate-600">' + badge + ' · ' + label + '</strong> · 集装箱本期 0、不纳入吞吐汇总';
       document.getElementById('trendScopeLabel').textContent = badge + ' · ' + label;
       const teuScope = document.getElementById('teuTrendScopeLabel');
       if (teuScope) teuScope.textContent = badge + ' · ' + label;
@@ -2174,15 +2183,16 @@
     function renderRevenueCharts(data, label) {
       const scale = data.revPeriod / PERIOD_DATA.year.revPeriod;
       const struct = {
-        teu: Math.round(REV_STRUCT.teu * scale),
         loose: Math.round(REV_STRUCT.loose * scale),
-        piece: Math.round(REV_STRUCT.piece * scale)
+        piece: Math.round(REV_STRUCT.piece * scale),
+        teu: Math.round((REV_STRUCT.teu || 0) * scale)
       };
-      renderCompactDonutPie('revCargoPieChart', [
+      const revSegs = [
         { v: struct.loose, c: '#64748b', label: '散货' },
-        { v: struct.piece, c: '#94a3b8', label: '件杂' },
-        { v: struct.teu, c: '#0f766e', label: '集装箱' }
-      ], ' 万');
+        { v: struct.piece, c: '#94a3b8', label: '件杂' }
+      ];
+      if (struct.teu > 0) revSegs.push({ v: struct.teu, c: '#0f766e', label: '集装箱' });
+      renderCompactDonutPie('revCargoPieChart', revSegs, ' 万');
       const cargoRows = REV_CARGO_RANK.map(function (r) {
         const amt = Math.max(1, Math.round(parseFloat(r[2]) * scale));
         return [r[0], r[1], amt + ' 万', r[3]];
@@ -2294,8 +2304,8 @@
       if (titleEl) titleEl.textContent = isGroup ? '分组明细' : '客户明细';
       if (hintEl) {
         hintEl.textContent = isGroup
-          ? '一行一分组 · 作业量/营收等按组汇总 · 默认按营收降序 · 点击表头切换排序'
-          : '一行一客户 · 作业量按散货/件杂/集装箱分列 · 默认按营收降序 · 点击表头切换排序';
+          ? '一行一分组 · 作业量/营收等按组汇总 · 箱本期 0 · 营收=已确认结算'
+          : '一行一客户 · 作业量按散货/件杂/集装箱分列（箱本期 0）· 营收=已确认结算';
       }
       if (colName) {
         const ind = colName.querySelector('.sort-ind');
