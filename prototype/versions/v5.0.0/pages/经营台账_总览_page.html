@@ -1059,6 +1059,7 @@
   <script src="../assets/fee-config.js"></script>
   <script src="../assets/biz-data.js"></script>
   <script src="../assets/common.js"></script>
+  <script src="../assets/overview-agent.js"></script>
   <script>
     const CARGO_RANK_BULK = [
       ['粮食', '散货', '312 万吨', '58%'],
@@ -2104,7 +2105,48 @@
       currentScope = key === 'month' || key === 'quarter' ? key : 'year';
       setPresetActive(currentScope);
       onTimeFilterChange();
+      if (window.OverviewAgent && typeof OverviewAgent.refreshContextBanner === 'function') {
+        OverviewAgent.refreshContextBanner();
+      }
     }
+
+    /** 经营智能机器人 · 页面上下文 / 快照（对齐 TOS 效率机器人） */
+    window.OverviewAgentPage = {
+      pageKey: 'overview',
+      getContext: function () {
+        var scope = currentScope === 'month' || currentScope === 'quarter' ? currentScope : 'year';
+        var r = presetRange(scope);
+        return {
+          '页面': '经营总览',
+          '期间': scopeBadgeText(scope),
+          '日期': r.start + ' ~ ' + r.end,
+          '吞吐口径': '散货+件杂（不含箱）',
+          '营收口径': '已确认结算',
+          '应收口径': '结算 − 回款（开累）'
+        };
+      },
+      getSnapshot: function () {
+        var scope = currentScope === 'month' || currentScope === 'quarter' ? currentScope : 'year';
+        var data = (typeof PERIOD_DATA !== 'undefined' && PERIOD_DATA[scope]) ? PERIOD_DATA[scope] : {};
+        var totalTon = typeof calcTotalTon === 'function' ? calcTotalTon(Object.assign({}, data)) : (data.loose || 0) + (data.piece || 0);
+        var baseTon = (BASELINE.loose || 0) + (BASELINE.piece || 0);
+        return {
+          periodTon: totalTon,
+          periodLoose: data.loose,
+          periodPiece: data.piece,
+          periodRev: data.revPeriod,
+          periodInvoice: data.periodInvoice,
+          periodPaid: data.periodPaid,
+          totalYoY: data.totalYoY,
+          totalMoM: data.totalMoM,
+          baseTon: baseTon,
+          baseRev: BASELINE.revAll,
+          basePaid: BASELINE.paid,
+          baseRecv: Math.max(0, (BASELINE.revAll || 0) - (BASELINE.paid || 0)),
+          overdue: BASELINE.overdue
+        };
+      }
+    };
 
     function onTimeFilterChange() {
       const scope = currentScope === 'month' || currentScope === 'quarter' ? currentScope : 'year';
