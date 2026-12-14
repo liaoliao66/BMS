@@ -36,14 +36,14 @@
     .ss-opt { display: block; width: 100%; text-align: left; padding: 0.45rem 0.65rem; border-radius: 0.5rem; font-size: 0.8125rem; color: #334155; }
     .ss-opt:hover, .ss-opt.is-active { background: #f0fdfa; color: #0f766e; }
     .ss-empty { padding: 0.75rem; font-size: 0.75rem; color: #94a3b8; text-align: center; }
+    .tab-btn { border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
+    .tab-btn.active { border-color: #0f766e; background: #0f766e; color: #fff; }
   </style>
 </head>
 <body class="bg-slate-50" data-page="settle-receipt" data-title="回款管理">
   <div id="app-root"></div>
   <div id="page-main">
-    <p class="text-xs text-slate-500 mb-4">对<a href="合同收款_结算开票_page.html" class="text-teal-700">结算开票</a>已开票单据登记回款，支持多次部分回款；收齐后进入已回款。</p>
-
-    <div class="flex flex-wrap gap-3 justify-between mb-4">
+<div class="flex flex-wrap gap-3 justify-between mb-4">
       <div class="flex flex-wrap gap-2 items-end">
         <div>
           <label class="block text-[11px] text-slate-400 mb-1">起始月</label>
@@ -71,15 +71,18 @@
       <div class="flex flex-wrap gap-2 items-end">
         <button type="button" onclick="doSearch()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">查询</button>
         <button type="button" onclick="doReset()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">重置</button>
-        <button type="button" onclick="resetDemo()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">恢复演示</button>
       </div>
     </div>
 
+    <div class="flex flex-wrap gap-2 mb-4" id="statusTabs">
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl active" data-tab="待回款" onclick="switchTab('待回款')">待回款 <span class="tabular-nums opacity-80" id="tabCntWait">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="已回款" onclick="switchTab('已回款')">已回款 <span class="tabular-nums opacity-80" id="tabCntDone">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="" onclick="switchTab('')">全部 <span class="tabular-nums opacity-80" id="tabCntAll">0</span></button>
+    </div>
+
     <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
-      <div class="px-4 sm:px-5 border-b border-slate-100 flex flex-wrap gap-1">
-        <button type="button" data-tab="" class="rc-tab px-4 py-3 text-sm border-b-2 border-teal-700 text-teal-800 font-medium" onclick="switchTab('')">全部 <span id="tabCntAll" class="text-[11px] text-slate-400 font-normal">0</span></button>
-        <button type="button" data-tab="待回款" class="rc-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700" onclick="switchTab('待回款')">待回款 <span id="tabCntWait" class="text-[11px] text-slate-400 font-normal">0</span></button>
-        <button type="button" data-tab="已回款" class="rc-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700" onclick="switchTab('已回款')">已回款 <span id="tabCntDone" class="text-[11px] text-slate-400 font-normal">0</span></button>
+      <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-end gap-2">
+        <button type="button" onclick="resetDemo()" class="border border-slate-200 bg-white text-sm px-4 py-2 rounded-xl text-slate-600">恢复演示</button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm min-w-[1120px]">
@@ -129,7 +132,6 @@
             <div>
               <label class="block text-xs text-slate-500 mb-1">本次回款金额（元） <span class="text-red-500">*</span></label>
               <input id="payAmount" type="number" min="0.01" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
-              <p class="text-[11px] text-slate-400 mt-1">不可超过剩余应收；可修改</p>
             </div>
             <div>
               <label class="block text-xs text-slate-500 mb-1">备注</label>
@@ -183,7 +185,7 @@
     let settles = [];
     let invoices = [];
     let receipts = [];
-    let listTab = '';
+    let listTab = '待回款';
     let pendingSettleId = '';
     let modalMode = 'pay'; // pay | view
 
@@ -532,11 +534,8 @@
 
     function switchTab(tab) {
       listTab = tab || '';
-      document.querySelectorAll('.rc-tab').forEach(function (btn) {
-        const on = (btn.getAttribute('data-tab') || '') === listTab;
-        btn.className = on
-          ? 'rc-tab px-4 py-3 text-sm border-b-2 border-teal-700 text-teal-800 font-medium'
-          : 'rc-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700';
+      document.querySelectorAll('#statusTabs .tab-btn').forEach(function (btn) {
+        btn.classList.toggle('active', (btn.getAttribute('data-tab') || '') === listTab);
       });
       renderList();
     }
@@ -567,8 +566,8 @@
           const canPay = r.status !== '已回款';
           const ops = canPay
             ? '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openPay(\'' + esc(s.id) + '\')">登记回款</button>'
-              + '<button type="button" class="text-slate-500 hover:underline" onclick="openDetail(\'' + esc(s.id) + '\')">详情</button>'
-            : '<button type="button" class="text-teal-700 hover:underline" onclick="openDetail(\'' + esc(s.id) + '\')">详情</button>';
+              + '<button type="button" class="text-slate-500 hover:underline" onclick="openDetail(\'' + esc(s.id) + '\')">查看</button>'
+            : '<button type="button" class="text-teal-700 hover:underline" onclick="openDetail(\'' + esc(s.id) + '\')">查看</button>';
           return '<tr class="border-t row-hover align-top">'
             + '<td class="px-4 py-3 whitespace-nowrap font-mono text-xs">' + esc(s.id) + '</td>'
             + '<td class="px-3 py-3"><div class="leading-snug break-words">' + esc(s.customer) + '</div></td>'
@@ -653,7 +652,7 @@
       if (!fillPayHeader(settleId)) return;
       modalMode = 'view';
       pendingSettleId = '';
-      document.getElementById('payTitle').textContent = '回款详情';
+      document.getElementById('payTitle').textContent = '查看回款';
       document.getElementById('payFormFields').classList.add('hidden');
       document.getElementById('btnPaySave').classList.add('hidden');
       BMS.openModal('modal-pay');
@@ -692,7 +691,7 @@
 
     loadData();
     fillCustomerFilter();
-    switchTab('');
+    switchTab('待回款');
   </script>
 </body>
 </html>

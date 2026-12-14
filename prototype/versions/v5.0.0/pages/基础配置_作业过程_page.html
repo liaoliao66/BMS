@@ -14,11 +14,6 @@
 <body class="bg-slate-50" data-page="op-process" data-title="作业过程">
   <div id="app-root"></div>
   <div id="page-main">
-    <p class="text-xs text-slate-500 mb-4">
-      元素英文码：<strong>RAIL / YARD / TRUCK / BELT / SHIP</strong>，固定序 <strong>RAIL → YARD → TRUCK → BELT → SHIP</strong> 生成唯一路径编码。
-      另配置<strong>货类</strong>与<strong>适用进出口</strong>（进口 / 出口 / 进出口），供<a href="生产作业_月作业量_page.html" class="text-teal-700">月作业量</a>按条件过滤多选。
-    </p>
-
     <div class="flex flex-wrap gap-3 justify-between mb-5">
       <div class="flex flex-wrap gap-2">
         <input id="q" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm w-48" placeholder="搜索编码 / 名称" />
@@ -41,13 +36,13 @@
           <option>停用</option>
         </select>
       </div>
-      <div class="flex gap-2">
-        <button type="button" onclick="resetProcesses()" class="border bg-white text-sm px-4 py-2 rounded-xl">恢复预置</button>
-        <button type="button" onclick="openForm()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i>新增过程</button>
-      </div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
+      <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-end gap-2">
+        <button type="button" onclick="resetProcesses()" class="border border-slate-200 bg-white text-sm px-4 py-2 rounded-xl text-slate-600">恢复预置</button>
+        <button type="button" onclick="openForm()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i>新增过程</button>
+      </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm min-w-[980px]">
           <thead class="bg-slate-50 text-slate-500">
@@ -85,7 +80,6 @@
               </div>
             </div>
             <div id="nodeChecks" class="flex flex-wrap gap-2"></div>
-            <p class="text-[11px] text-slate-400 mt-2">勾选后按「RAIL → YARD → TRUCK → BELT → SHIP」生成英文编码。</p>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>

@@ -14,14 +14,7 @@
 <body class="bg-slate-50" data-page="ar-ledger" data-title="应收台账">
   <div id="app-root"></div>
   <div id="page-main">
-    <p class="text-xs text-slate-500 mb-4">
-      以<a href="合同收款_作业结算_page.html" class="text-teal-700">作业结算</a>已确认单据为一行，贯通
-      <a href="合同收款_结算开票_page.html" class="text-teal-700">结算开票</a>与
-      <a href="合同收款_回款管理_page.html" class="text-teal-700">回款管理</a>。
-      总应收 = 结算金额 − 已回款。超期：今日 &gt; 应付日且剩余应收 &gt; 0（预付款不考核）。金额单位：元。
-    </p>
-
-    <div class="flex flex-wrap gap-3 justify-between mb-4">
+<div class="flex flex-wrap gap-3 justify-between mb-4">
       <div class="flex flex-wrap gap-2">
         <input id="q" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm w-52" placeholder="客户 / 合同 / 结算单号" oninput="render()" />
         <select id="fCustomer" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="render()">

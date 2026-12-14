@@ -35,14 +35,14 @@
     .ss-opt { display: block; width: 100%; text-align: left; padding: 0.45rem 0.65rem; border-radius: 0.5rem; font-size: 0.8125rem; color: #334155; }
     .ss-opt:hover, .ss-opt.is-active { background: #f0fdfa; color: #0f766e; }
     .ss-empty { padding: 0.75rem; font-size: 0.75rem; color: #94a3b8; text-align: center; }
+    .tab-btn { border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
+    .tab-btn.active { border-color: #0f766e; background: #0f766e; color: #fff; }
   </style>
 </head>
 <body class="bg-slate-50" data-page="work-settle" data-title="作业结算">
   <div id="app-root"></div>
   <div id="page-main">
-    <p class="text-xs text-slate-500 mb-4">按客户、合同、结算月归集<a href="生产作业_月作业量_page.html" class="text-teal-700">月作业量</a>生成结算单；同一月作业量可分入多张结算单。确认后可至<a href="合同收款_结算开票_page.html" class="text-teal-700">结算开票</a>。结算金额按合同计费规则（演示：基准单价 + 可选阶梯）计算。</p>
-
-    <div class="flex flex-wrap gap-3 justify-between mb-4">
+<div class="flex flex-wrap gap-3 justify-between mb-4">
       <div class="flex flex-wrap gap-2 items-end">
         <div>
           <label class="block text-[11px] text-slate-400 mb-1">起始月</label>
@@ -78,23 +78,27 @@
       <div class="flex flex-wrap gap-2 items-end">
         <button type="button" onclick="doSearch()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">查询</button>
         <button type="button" onclick="doReset()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">重置</button>
-        <button type="button" onclick="openCreate()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5"><i class="fa-solid fa-plus"></i>新增</button>
-        <button type="button" onclick="resetDemo()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">恢复演示</button>
       </div>
     </div>
 
+    <div class="flex flex-wrap gap-2 mb-4" id="statusTabs">
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl active" data-tab="待确认" onclick="switchStatusTab('待确认')">待确认 <span class="tabular-nums opacity-80" id="tabCntWait">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="已确认" onclick="switchStatusTab('已确认')">已确认 <span class="tabular-nums opacity-80" id="tabCntDone">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="" onclick="switchStatusTab('')">全部 <span class="tabular-nums opacity-80" id="tabCntAll">0</span></button>
+    </div>
+
     <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
-      <div class="px-4 sm:px-5 border-b border-slate-100 flex flex-wrap gap-1">
-        <button type="button" data-tab="" class="ws-tab px-4 py-3 text-sm border-b-2 border-teal-700 text-teal-800 font-medium" onclick="switchStatusTab('')">全部 <span id="tabCntAll" class="text-[11px] text-slate-400 font-normal">0</span></button>
-        <button type="button" data-tab="待确认" class="ws-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700" onclick="switchStatusTab('待确认')">待确认 <span id="tabCntWait" class="text-[11px] text-slate-400 font-normal">0</span></button>
-        <button type="button" data-tab="已确认" class="ws-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700" onclick="switchStatusTab('已确认')">已确认 <span id="tabCntDone" class="text-[11px] text-slate-400 font-normal">0</span></button>
+      <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-end gap-2">
+        <button type="button" onclick="openCreate()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5"><i class="fa-solid fa-plus"></i>新增</button>
+        <button type="button" onclick="resetDemo()" class="border border-slate-200 bg-white text-sm px-4 py-2 rounded-xl text-slate-600">恢复演示</button>
       </div>
       <div class="overflow-x-auto">
-        <table class="w-full text-sm min-w-[1180px]">
+        <table class="w-full text-sm min-w-[1240px]">
           <thead class="bg-slate-50 text-slate-500">
             <tr>
               <th class="px-4 py-3 text-left whitespace-nowrap">结算单号</th>
-              <th class="px-3 py-3 text-left min-w-[11rem]">客户 / 合同</th>
+              <th class="px-3 py-3 text-left min-w-[9rem]">客户</th>
+              <th class="px-3 py-3 text-left min-w-[10rem]">合同</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">结算月</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">结算日期</th>
               <th class="px-3 py-3 text-left whitespace-nowrap">付款方式</th>
@@ -111,23 +115,30 @@
       <div class="px-5 py-3 border-t text-sm text-slate-500">共 <span id="listCount">0</span> 条</div>
     </div>
 
-    <!-- 新增 / 详情 -->
+    <!-- 新增 / 查看 -->
     <div id="modal-form" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
       <div class="absolute inset-0 bg-slate-900/40" onclick="closeForm()"></div>
-      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-5xl max-h-[92vh] overflow-hidden flex flex-col">
-        <div class="shrink-0 px-6 py-4 border-b flex justify-between items-start gap-3">
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.14)] w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b border-slate-100 flex justify-between items-start gap-3">
           <div>
-            <h3 class="text-lg font-semibold" id="formTitle">新增作业结算</h3>
-            <p class="text-xs text-slate-400 mt-0.5" id="formSub">选择客户、合同与结算月后勾选月作业量</p>
+            <h3 class="text-lg font-semibold text-slate-900" id="formTitle">新增作业结算</h3>
+            <p class="text-xs text-slate-400 mt-0.5 hidden" id="formSub"></p>
           </div>
-          <button type="button" onclick="closeForm()"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+          <button type="button" onclick="closeForm()" class="w-8 h-8 rounded-lg hover:bg-slate-50 inline-flex items-center justify-center"><i class="fa-solid fa-xmark text-slate-400"></i></button>
         </div>
         <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5" id="formBody">
-          <!-- 基本选择 -->
-          <section class="space-y-3">
-            <p class="text-sm font-medium text-slate-800">1. 客户 / 合同 / 结算月 / 结算日期</p>
-            <div class="space-y-3">
-              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <!-- 基本信息 -->
+          <section class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between gap-2">
+              <p class="text-sm font-medium text-slate-800">基本信息</p>
+              <div class="flex flex-wrap gap-1.5 text-[11px]" id="cMetaChips">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500">付款 <strong id="cPayType" class="ml-1 text-slate-700 font-medium">—</strong></span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500">账期 <strong id="cPayDays" class="ml-1 text-slate-700 font-medium">—</strong></span>
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-500 max-w-[14rem] truncate" title="">计费 <strong id="cBillHint" class="ml-1 text-slate-700 font-medium">—</strong></span>
+              </div>
+            </div>
+            <div class="p-4 space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs text-slate-500 mb-1">客户 <span class="text-red-500">*</span></label>
                   <select id="cCustomer" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onCustomerChange()"></select>
@@ -135,10 +146,8 @@
                 <div>
                   <label class="block text-xs text-slate-500 mb-1">合同 <span class="text-red-500">*</span></label>
                   <select id="cContract" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onContractChange()"></select>
-                  <p id="cContractFull" class="mt-1.5 text-xs text-slate-500 leading-relaxed break-words min-h-[1.25rem]">—</p>
+                  <p id="cContractFull" class="mt-1 text-[11px] text-slate-400 leading-relaxed break-words">—</p>
                 </div>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs text-slate-500 mb-1">结算月份 <span class="text-red-500">*</span></label>
                   <input id="cMonth" type="month" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onMonthChange()" />
@@ -148,88 +157,153 @@
                   <input id="cSettleDate" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="onSettleDateChange()" />
                 </div>
               </div>
-            </div>
-            <div class="flex flex-wrap gap-3 text-xs text-slate-500">
-              <span>付款方式：<strong id="cPayType" class="text-slate-800">—</strong></span>
-              <span>账期：<strong id="cPayDays" class="text-slate-800">—</strong></span>
-              <span>计费示意：<strong id="cBillHint" class="text-slate-800">—</strong></span>
-            </div>
-            <div id="prepaidWrap" class="hidden max-w-xs">
-              <label class="block text-xs text-slate-500 mb-1">预付金额（元） <span class="text-red-500">*</span></label>
-              <input id="cPrepaid" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="请输入预付金额" />
+              <div id="prepaidWrap" class="hidden max-w-xs">
+                <label class="block text-xs text-slate-500 mb-1">预付金额（元） <span class="text-red-500">*</span></label>
+                <input id="cPrepaid" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="请输入预付金额" />
+              </div>
             </div>
           </section>
 
-          <!-- 作业量：弹窗选择 -->
-          <section class="space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-sm font-medium text-slate-800">2. 选择月作业量</p>
-              <button type="button" id="btnOpenVol" onclick="openVolPicker()" class="text-sm px-3.5 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 inline-flex items-center gap-1.5">
-                <i class="fa-solid fa-table-list"></i><span id="btnOpenVolLabel">弹窗选择</span>
+          <!-- 月作业量 -->
+          <section class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm font-medium text-slate-800">月作业量</p>
+              <button type="button" id="btnOpenVol" onclick="openVolPicker()" class="text-xs px-3 py-1.5 rounded-lg border border-teal-200 bg-white text-teal-800 hover:bg-teal-50 inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-plus text-[10px]"></i><span id="btnOpenVolLabel">选择作业量</span>
               </button>
             </div>
-            <p class="text-[11px] text-slate-400">点击「弹窗选择」勾选月作业量（按剩余可结吨）；同月可分多次结算。</p>
-            <div id="volSummary" class="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center text-sm text-slate-400">尚未选择月作业量</div>
-            <div id="cargoSplitBox" class="hidden rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <p class="text-xs font-medium text-slate-700">货种反查分摊（按勾选子集）</p>
-                <p class="text-[11px] text-slate-400">结算金额按子集货种吨数占比拆分 · 货类随货种带出</p>
-              </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-xs min-w-[520px]">
-                  <thead class="text-slate-500">
-                    <tr>
-                      <th class="px-2 py-1.5 text-left">货类</th>
-                      <th class="px-2 py-1.5 text-left">货种</th>
-                      <th class="px-2 py-1.5 text-left">进出口</th>
-                      <th class="px-2 py-1.5 text-right">吨数</th>
-                      <th class="px-2 py-1.5 text-right">占比</th>
-                      <th class="px-2 py-1.5 text-right">分摊金额（元）</th>
-                    </tr>
-                  </thead>
-                  <tbody id="cargoSplitBody"></tbody>
-                </table>
+            <div id="volSummary" class="px-4 py-8 text-center">
+              <div class="inline-flex flex-col items-center gap-2 text-slate-400">
+                <i class="fa-regular fa-folder-open text-2xl text-slate-300"></i>
+                <p class="text-sm">尚未选择月作业量</p>
               </div>
             </div>
           </section>
 
-          <!-- 汇总 -->
-          <section class="space-y-3">
-            <p class="text-sm font-medium text-slate-800">3. 结算汇总</p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-xs text-slate-500 mb-1">预估结算总量（吨）</label>
-                <input id="cEstTon" type="text" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50" readonly />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-500 mb-1">确认结算总量（吨） <span class="text-red-500">*</span></label>
-                <input id="cConfirmTon" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" oninput="onConfirmTonChange()" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-500 mb-1">结算金额（元） <span class="text-red-500">*</span></label>
-                <input id="cAmount" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" oninput="renderCargoSplit()" />
-                <p class="text-[11px] text-slate-400 mt-1" id="cAmountHint">按确认总量与合同计费自动计算，可手改；改确认总量将重算</p>
-              </div>
+          <!-- 结算金额 -->
+          <section class="rounded-xl border border-teal-100 bg-teal-50/30 overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-teal-100/80 flex items-center justify-between gap-2">
+              <p class="text-sm font-medium text-teal-900">结算金额</p>
+              <p class="text-[11px] text-teal-700/70">预估 <span id="cEstTon" class="tabular-nums font-medium text-teal-900">—</span> 吨</p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-500 mb-2">状态 <span class="text-red-500">*</span></label>
-                <div class="flex flex-wrap gap-4 text-sm">
-                  <label class="inline-flex items-center gap-2"><input type="radio" name="cStatus" value="待确认" checked onchange="refreshDueDateField()" />待确认</label>
-                  <label class="inline-flex items-center gap-2"><input type="radio" name="cStatus" value="已确认" onchange="refreshDueDateField()" />已确认</label>
+            <div class="p-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">确认结算总量（吨） <span class="text-red-500">*</span></label>
+                  <input id="cConfirmTon" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" oninput="onConfirmTonChange()" />
+                </div>
+                <div>
+                  <label class="block text-xs text-slate-500 mb-1">结算金额（元） <span class="text-red-500">*</span></label>
+                  <input id="cAmount" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" />
+                  <p class="text-[11px] text-slate-400 mt-1 hidden" id="cAmountHint"></p>
                 </div>
               </div>
-              <div id="dueDateWrap">
-                <label class="block text-xs text-slate-500 mb-1">应付日</label>
-                <input id="cDueDate" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="dueDateManual = true" />
-                <p class="text-[11px] text-slate-400 mt-1" id="cDueHint">月结且已确认时：结算确认日（结算日期）+ 账期天数；可手改</p>
+              <!-- 新增：应付日（确认时用）；查看：状态+应付日 -->
+              <div id="createDueBlock" class="mt-3 pt-3 border-t border-teal-100/80">
+                <div id="dueDateWrap" class="max-w-xs">
+                  <label class="block text-xs text-slate-500 mb-1">应付日</label>
+                  <input id="cDueDate" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" onchange="dueDateManual = true" />
+                  <p class="text-[11px] text-slate-400 mt-1 hidden" id="cDueHint"></p>
+                </div>
+              </div>
+              <div id="viewStatusBlock" class="hidden mt-3 pt-3 border-t border-teal-100/80">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs text-slate-500 mb-1">状态</label>
+                    <div class="flex flex-wrap gap-4 text-sm" id="cStatusRadios">
+                      <label class="inline-flex items-center gap-2"><input type="radio" name="cStatus" value="待确认" checked onchange="refreshDueDateField()" />待确认</label>
+                      <label class="inline-flex items-center gap-2"><input type="radio" name="cStatus" value="已确认" onchange="refreshDueDateField()" />已确认</label>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-xs text-slate-500 mb-1">应付日</label>
+                    <p class="text-sm text-slate-800 tabular-nums py-2.5" id="cDueDateView">—</p>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
         </div>
-        <div class="shrink-0 px-6 py-4 border-t flex flex-wrap justify-end gap-2" id="formFooter">
-          <button type="button" onclick="closeForm()" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
-          <button type="button" id="btnSave" onclick="saveForm()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存</button>
+        <div class="shrink-0 px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3" id="formFooter">
+          <p class="text-xs text-slate-400 hidden" id="formFooterHint"></p>
+          <div class="flex flex-wrap gap-2 ml-auto">
+            <button type="button" id="formCancelBtn" onclick="closeForm()" class="text-sm px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600">取消</button>
+            <button type="button" id="btnSave" onclick="saveForm(false)" class="text-sm px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">保存</button>
+            <button type="button" id="btnSaveConfirm" onclick="saveForm(true)" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl inline-flex items-center gap-1.5"><i class="fa-solid fa-check"></i>确认</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 确认结算 -->
+    <div id="modal-confirm" data-modal class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="closeConfirm()"></div>
+      <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.14)] w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+        <div class="shrink-0 px-6 py-4 border-b border-slate-100 flex justify-between items-start gap-3">
+          <div>
+            <h3 class="text-lg font-semibold text-slate-900">确认作业结算</h3>
+            <p class="text-xs text-slate-400 mt-0.5 font-mono" id="cfSub">—</p>
+          </div>
+          <button type="button" onclick="closeConfirm()" class="w-8 h-8 rounded-lg hover:bg-slate-50 inline-flex items-center justify-center"><i class="fa-solid fa-xmark text-slate-400"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+          <div class="rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm">
+              <div class="min-w-0"><span class="text-slate-400 text-xs">客户</span><p class="text-slate-800 font-medium break-words" id="cfCustomer">—</p></div>
+              <div class="min-w-0"><span class="text-slate-400 text-xs">合同</span><p class="text-slate-800 font-medium break-words" id="cfContract">—</p></div>
+              <div><span class="text-slate-400 text-xs">结算月</span><p class="text-slate-800 tabular-nums" id="cfMonth">—</p></div>
+              <div><span class="text-slate-400 text-xs">结算日期</span><p class="text-slate-800 tabular-nums" id="cfSettleDate">—</p></div>
+              <div><span class="text-slate-400 text-xs">付款方式</span><p class="text-slate-800" id="cfPay">—</p></div>
+              <div><span class="text-slate-400 text-xs">计费规则</span><p class="text-slate-800" id="cfBill">—</p></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <p class="text-sm font-medium text-slate-800">关联月作业量</p>
+              <p class="text-xs text-slate-400">共 <span id="cfVolCount" class="tabular-nums text-slate-600">0</span> 行 · <span id="cfVolTon" class="tabular-nums text-slate-600">0</span> 吨</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 overflow-hidden">
+              <div class="overflow-x-auto max-h-36">
+                <table class="w-full text-sm min-w-[520px]">
+                  <thead class="bg-slate-50 text-slate-500 text-xs sticky top-0">
+                    <tr>
+                      <th class="px-3 py-2 text-left whitespace-nowrap">货种</th>
+                      <th class="px-3 py-2 text-left whitespace-nowrap">进出口</th>
+                      <th class="px-3 py-2 text-right whitespace-nowrap">作业吨</th>
+                      <th class="px-3 py-2 text-right whitespace-nowrap">本次吨</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cfVolBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-teal-100 bg-teal-50/40 px-4 py-4 space-y-3">
+            <p class="text-sm font-medium text-teal-900">确认信息</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">确认结算总量（吨） <span class="text-red-500">*</span></label>
+                <input id="cfConfirmTon" type="number" min="0.01" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" oninput="onConfirmModalTonChange()" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-500 mb-1">结算金额（元） <span class="text-red-500">*</span></label>
+                <input id="cfAmount" type="number" min="0" step="0.01" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" />
+              </div>
+              <div id="cfDueWrap" class="sm:col-span-2">
+                <label class="block text-xs text-slate-500 mb-1">应付日 <span class="text-red-500" id="cfDueReq">*</span></label>
+                <input id="cfDueDate" type="date" class="w-full max-w-xs border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white" />
+                <p class="text-[11px] text-slate-400 mt-1 hidden" id="cfDueHint"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="shrink-0 px-6 py-4 border-t border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex gap-2 ml-auto">
+            <button type="button" onclick="closeConfirm()" class="text-sm px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600">取消</button>
+            <button type="button" onclick="submitConfirm()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl inline-flex items-center gap-1.5"><i class="fa-solid fa-check"></i>确认结算</button>
+          </div>
         </div>
       </div>
     </div>
@@ -241,7 +315,6 @@
         <div class="shrink-0 px-5 py-4 border-b flex justify-between items-start gap-3">
           <div>
             <h3 class="text-base font-semibold text-slate-900">选择月作业量</h3>
-            <p class="text-xs text-slate-400 mt-0.5">默认按客户、合同、月份过滤；仅展示剩余可结 &gt; 0 的记录</p>
           </div>
           <button type="button" onclick="closeVolPicker(false)"><i class="fa-solid fa-xmark text-slate-400"></i></button>
         </div>
@@ -275,8 +348,8 @@
         <div class="shrink-0 px-5 py-4 border-t flex flex-wrap items-center justify-between gap-2">
           <p class="text-xs text-slate-500">已勾选 <span id="volDraftCount">0</span> 行 · 合计 <span id="volDraftTon">0</span> 吨</p>
           <div class="flex gap-2">
-            <button type="button" onclick="closeVolPicker(false)" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
-            <button type="button" onclick="closeVolPicker(true)" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">确定</button>
+            <button type="button" id="btnVolCancel" onclick="closeVolPicker(false)" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
+            <button type="button" id="btnVolOk" onclick="closeVolPicker(true)" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">确定</button>
           </div>
         </div>
       </div>
@@ -385,10 +458,11 @@
     ];
 
     let orders = loadOrders();
-    let formMode = 'create'; // create | view
+    let formMode = 'create'; // create | edit | view | confirm
+    let editingId = '';
     let selectedVolIds = {};
     let draftVolIds = {};
-    let statusTab = ''; // '' | 待确认 | 已确认
+    let statusTab = '待确认'; // '' | 待确认 | 已确认
     let dueDateManual = false;
 
     function addDays(dateStr, days) {
@@ -746,11 +820,8 @@
 
     function switchStatusTab(tab) {
       statusTab = tab || '';
-      document.querySelectorAll('.ws-tab').forEach(function (btn) {
-        const on = (btn.getAttribute('data-tab') || '') === statusTab;
-        btn.className = on
-          ? 'ws-tab px-4 py-3 text-sm border-b-2 border-teal-700 text-teal-800 font-medium'
-          : 'ws-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700';
+      document.querySelectorAll('#statusTabs .tab-btn').forEach(function (btn) {
+        btn.classList.toggle('active', (btn.getAttribute('data-tab') || '') === statusTab);
       });
       renderList();
     }
@@ -770,19 +841,28 @@
       return '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 whitespace-nowrap">待确认</span>';
     }
 
+    function opsHtml(o) {
+      let html = '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openDetail(\'' + esc(o.id) + '\')">查看</button>';
+      if (o.status === '待确认') {
+        html += '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openConfirm(\'' + esc(o.id) + '\')">确认</button>'
+          + '<button type="button" class="text-slate-400 hover:text-rose-600" onclick="removeOrder(\'' + esc(o.id) + '\')">删除</button>';
+      }
+      return html;
+    }
+
     function renderList() {
       const rows = filteredOrders();
       const body = document.getElementById('listBody');
       if (!rows.length) {
-        body.innerHTML = '<tr><td colspan="10" class="px-5 py-12 text-center text-slate-400">暂无作业结算单，请点击「新增」</td></tr>';
+        body.innerHTML = '<tr><td colspan="11" class="px-5 py-12 text-center text-slate-400">暂无作业结算单，请点击「新增」</td></tr>';
       } else {
         body.innerHTML = rows.map(function (o) {
           const dueLabel = o.payType === '预付款' ? '不考核' : (o.dueDate || '—');
           return '<tr class="border-t row-hover align-top">'
             + '<td class="px-4 py-3 whitespace-nowrap font-mono text-xs">' + esc(o.id) + '</td>'
+            + '<td class="px-3 py-3"><div class="text-slate-800 leading-snug break-words">' + esc(o.customer) + '</div></td>'
             + '<td class="px-3 py-3">'
-            +   '<div class="text-slate-800 leading-snug break-words">' + esc(o.customer) + '</div>'
-            +   '<div class="mt-1 font-mono text-xs text-slate-500 leading-snug break-all">' + esc(o.contractCode) + '</div>'
+            +   '<div class="font-mono text-xs text-slate-700 leading-snug break-all">' + esc(o.contractCode) + '</div>'
             +   '<div class="mt-0.5 text-xs text-slate-500 leading-snug break-words">' + esc(o.contractName || '') + '</div>'
             + '</td>'
             + '<td class="px-3 py-3 whitespace-nowrap">' + esc(o.month) + '</td>'
@@ -792,7 +872,7 @@
             + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + ton(o.confirmTon) + '</td>'
             + '<td class="px-3 py-3 whitespace-nowrap text-right tabular-nums">' + money(o.amount) + '</td>'
             + '<td class="px-3 py-3 whitespace-nowrap">' + statusBadge(o.status) + '</td>'
-            + '<td class="px-4 py-3 whitespace-nowrap col-sticky-ops"><button type="button" class="text-teal-700 hover:underline" onclick="openDetail(\'' + esc(o.id) + '\')">详情</button></td>'
+            + '<td class="px-4 py-3 whitespace-nowrap col-sticky-ops">' + opsHtml(o) + '</td>'
             + '</tr>';
         }).join('');
       }
@@ -802,18 +882,24 @@
 
     function openCreate() {
       formMode = 'create';
+      editingId = '';
       dueDateManual = false;
       selectedVolIds = {};
       draftVolIds = {};
       document.getElementById('formTitle').textContent = '新增作业结算';
-      document.getElementById('formSub').textContent = '选择客户、合同与结算月后，弹窗勾选月作业量';
+      document.getElementById('formSub').textContent = '先选客户合同与月份，再勾选月作业量';
       document.getElementById('formBody').querySelectorAll('input, select').forEach(function (el) {
         if (el.type === 'radio') return;
         el.disabled = false;
       });
       document.getElementById('btnSave').classList.remove('hidden');
+      document.getElementById('btnSaveConfirm').classList.remove('hidden');
+      document.getElementById('formCancelBtn').textContent = '取消';
+      document.getElementById('formFooterHint').classList.remove('hidden');
+      document.getElementById('createDueBlock').classList.remove('hidden');
+      document.getElementById('viewStatusBlock').classList.add('hidden');
       document.getElementById('btnOpenVol').classList.remove('hidden');
-      document.getElementById('btnOpenVolLabel').textContent = '弹窗选择';
+      document.getElementById('btnOpenVolLabel').textContent = '选择作业量';
       fillCustomerSelect(document.getElementById('cCustomer'), false);
       fillContractSelect(document.getElementById('cContract'), '', false);
       document.getElementById('cCustomer').value = '';
@@ -825,7 +911,7 @@
       document.getElementById('cBillHint').textContent = '—';
       document.getElementById('prepaidWrap').classList.add('hidden');
       document.getElementById('cPrepaid').value = '';
-      document.getElementById('cEstTon').value = '';
+      document.getElementById('cEstTon').textContent = '—';
       document.getElementById('cConfirmTon').value = '';
       document.getElementById('cAmount').value = '';
       document.getElementById('cDueDate').value = '';
@@ -877,8 +963,8 @@
       document.getElementById('cPayDays').textContent = !ct
         ? '—'
         : (ct.payType === '预付款'
-          ? '不参与超期'
-          : ((ct.payDays != null ? ct.payDays : 30) + ' 天 · 起算结算确认日'));
+          ? '不考核'
+          : ((ct.payDays != null ? ct.payDays : 30) + '天'));
       document.getElementById('cBillHint').textContent = billHint(ct);
       document.getElementById('prepaidWrap').classList.toggle('hidden', !(ct && ct.payType === '预付款'));
       if (!(ct && ct.payType === '预付款')) document.getElementById('cPrepaid').value = '';
@@ -950,15 +1036,12 @@
         el.disabled = on;
       });
       document.getElementById('btnSave').classList.toggle('hidden', on);
+      document.getElementById('btnSaveConfirm').classList.toggle('hidden', on);
       document.getElementById('btnOpenVol').classList.toggle('hidden', on);
+      document.getElementById('formCancelBtn').textContent = on ? '关闭' : '取消';
     }
 
-    function openDetail(id) {
-      const o = orders.find(function (x) { return x.id === id; });
-      if (!o) return;
-      formMode = 'view';
-      document.getElementById('formTitle').textContent = '作业结算详情';
-      document.getElementById('formSub').textContent = o.id;
+    function fillOrderForm(o) {
       fillCustomerSelect(document.getElementById('cCustomer'), false);
       document.getElementById('cCustomer').value = o.customer;
       fillContractSelect(document.getElementById('cContract'), o.customer, false);
@@ -968,38 +1051,190 @@
       const ct = findContract(o.contractCode);
       document.getElementById('cPayType').textContent = o.payType;
       document.getElementById('cPayDays').textContent = o.payType === '预付款'
-        ? '不参与超期'
-        : ((o.payDays != null ? o.payDays : (ct && ct.payDays != null ? ct.payDays : 30)) + ' 天 · 起算结算确认日');
+        ? '不考核'
+        : ((o.payDays != null ? o.payDays : (ct && ct.payDays != null ? ct.payDays : 30)) + '天');
       document.getElementById('cBillHint').textContent = billHint(ct);
       syncContractFullLabel();
       document.getElementById('prepaidWrap').classList.toggle('hidden', o.payType !== '预付款');
       document.getElementById('cPrepaid').value = o.prepaid != null ? o.prepaid : '';
       selectedVolIds = {};
       (o.volIds || []).forEach(function (vid) { selectedVolIds[vid] = true; });
-      document.getElementById('cEstTon').value = ton(o.estTon);
+      document.getElementById('cEstTon').textContent = ton(o.estTon);
       document.getElementById('cConfirmTon').value = o.confirmTon;
       document.getElementById('cAmount').value = o.amount;
       const st = document.querySelector('input[name="cStatus"][value="' + o.status + '"]');
       if (st) st.checked = true;
       document.getElementById('cDueDate').value = o.dueDate || '';
+      document.getElementById('cDueDateView').textContent = o.payType === '预付款' ? '不考核' : (o.dueDate || '—');
       dueDateManual = true;
       refreshDueDateField(true);
       renderSelectedSummary();
+    }
+
+    function openDetail(id) {
+      const o = orders.find(function (x) { return x.id === id; });
+      if (!o) return;
+      formMode = 'view';
+      editingId = '';
+      document.getElementById('formTitle').textContent = '查看作业结算';
+      document.getElementById('formSub').textContent = o.id;
+      fillOrderForm(o);
       setFormReadonly(true);
+      document.getElementById('createDueBlock').classList.add('hidden');
+      document.getElementById('viewStatusBlock').classList.remove('hidden');
+      document.getElementById('formFooterHint').classList.add('hidden');
       document.getElementById('btnOpenVol').classList.remove('hidden');
-      document.getElementById('btnOpenVolLabel').textContent = '查看已选作业量';
+      document.getElementById('btnOpenVolLabel').textContent = '查看已选';
       BMS.openModal('modal-form');
+    }
+
+    function openConfirm(id) {
+      const o = orders.find(function (x) { return x.id === id; });
+      if (!o) return;
+      if (o.status !== '待确认') {
+        BMS.toast('仅待确认可确认', 'warn');
+        return;
+      }
+      editingId = o.id;
+      formMode = 'confirm';
+      const ct = findContract(o.contractCode);
+      document.getElementById('cfSub').textContent = o.id;
+      document.getElementById('cfCustomer').textContent = o.customer || '—';
+      document.getElementById('cfContract').textContent = (o.contractCode || '') + (o.contractName ? (' · ' + o.contractName) : '');
+      document.getElementById('cfMonth').textContent = o.month || '—';
+      document.getElementById('cfSettleDate').textContent = o.settleDate || '—';
+      document.getElementById('cfPay').textContent = o.payType === '预付款'
+        ? '预付款'
+        : ('月结 · ' + (o.payDays != null ? o.payDays : (ct && ct.payDays != null ? ct.payDays : 30)) + ' 天');
+      document.getElementById('cfBill').textContent = billHint(ct);
+
+      selectedVolIds = {};
+      (o.volIds || []).forEach(function (vid) { selectedVolIds[vid] = true; });
+      const vols = selectedVolList();
+      const sumTon = vols.reduce(function (s, r) {
+        return s + (Number(r._allocTon != null ? r._allocTon : r.actualTon) || 0);
+      }, 0);
+      document.getElementById('cfVolCount').textContent = String(vols.length);
+      document.getElementById('cfVolTon').textContent = ton(sumTon);
+      const body = document.getElementById('cfVolBody');
+      if (!vols.length) {
+        body.innerHTML = '<tr><td colspan="4" class="px-3 py-6 text-center text-slate-400 text-xs">无关联作业量</td></tr>';
+      } else {
+        body.innerHTML = vols.map(function (r) {
+          const alloc = Number(r._allocTon != null ? r._allocTon : r.actualTon) || 0;
+          return '<tr class="border-t border-slate-100">'
+            + '<td class="px-3 py-2 whitespace-nowrap">' + esc((r.cargoClass ? r.cargoClass + ' / ' : '') + (r.cargo || '—')) + '</td>'
+            + '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.ieType || '—') + '</td>'
+            + '<td class="px-3 py-2 whitespace-nowrap text-right tabular-nums">' + ton(r.actualTon) + '</td>'
+            + '<td class="px-3 py-2 whitespace-nowrap text-right tabular-nums">' + ton(alloc) + '</td>'
+            + '</tr>';
+        }).join('');
+      }
+
+      document.getElementById('cfConfirmTon').value = o.confirmTon != null ? o.confirmTon : (Math.round(sumTon * 100) / 100);
+      document.getElementById('cfAmount').value = o.amount != null ? o.amount : '';
+      const dueWrap = document.getElementById('cfDueWrap');
+      const dueReq = document.getElementById('cfDueReq');
+      const dueEl = document.getElementById('cfDueDate');
+      const dueHint = document.getElementById('cfDueHint');
+      if (o.payType === '预付款') {
+        dueWrap.classList.add('opacity-60');
+        dueEl.value = '';
+        dueEl.disabled = true;
+        dueReq.classList.add('hidden');
+        dueHint.textContent = '预付款不生成应付日、不参与超期考核';
+      } else {
+        dueWrap.classList.remove('opacity-60');
+        dueEl.disabled = false;
+        dueReq.classList.remove('hidden');
+        const payDays = o.payDays != null ? o.payDays : (ct && ct.payDays != null ? ct.payDays : 30);
+        dueEl.value = o.dueDate || calcDueDate('月结', o.settleDate, payDays, '已确认');
+        dueHint.textContent = '默认 = 结算日期 + ' + payDays + ' 天，可手改';
+      }
+      if (!document.getElementById('cfAmount').value && document.getElementById('cfConfirmTon').value) {
+        onConfirmModalTonChange();
+      }
+      BMS.openModal('modal-confirm');
+    }
+
+    function closeConfirm() {
+      editingId = '';
+      if (formMode === 'confirm') formMode = 'create';
+      BMS.closeModal('modal-confirm');
+    }
+
+    function onConfirmModalTonChange() {
+      const o = orders.find(function (x) { return x.id === editingId; });
+      if (!o) return;
+      const ct = findContract(o.contractCode);
+      const qty = Number(document.getElementById('cfConfirmTon').value) || 0;
+      document.getElementById('cfAmount').value = qty > 0 ? calcAmountByRule(ct, qty) : '';
+    }
+
+    function submitConfirm() {
+      const idx = orders.findIndex(function (x) { return x.id === editingId; });
+      if (idx < 0) { BMS.toast('结算单不存在', 'warn'); return; }
+      const o = orders[idx];
+      if (o.status !== '待确认') {
+        BMS.toast('仅待确认可确认', 'warn'); return;
+      }
+      const confirmTon = Number(document.getElementById('cfConfirmTon').value);
+      if (!(confirmTon > 0)) { BMS.toast('确认结算总量须大于 0', 'warn'); return; }
+      const amount = Number(document.getElementById('cfAmount').value);
+      if (!(amount >= 0) || document.getElementById('cfAmount').value === '') {
+        BMS.toast('请填写结算金额', 'warn'); return;
+      }
+      let dueDate = '';
+      if (o.payType !== '预付款') {
+        dueDate = document.getElementById('cfDueDate').value;
+        if (!dueDate) { BMS.toast('请填写应付日', 'warn'); return; }
+      }
+      const vols = selectedVolList();
+      const cargoSplit = allocByCargo(vols.map(function (v) {
+        return Object.assign({}, v, { actualTon: v._allocTon != null ? v._allocTon : v.actualTon });
+      }), amount);
+      const volAllocs = {};
+      vols.forEach(function (v) {
+        volAllocs[v.id] = round2(v._allocTon != null ? v._allocTon : v.remainTon != null ? v.remainTon : v.actualTon);
+      });
+      orders[idx] = Object.assign({}, o, {
+        confirmTon: confirmTon,
+        amount: amount,
+        dueDate: dueDate,
+        status: '已确认',
+        volAllocs: Object.keys(volAllocs).length ? volAllocs : (o.volAllocs || {}),
+        cargoSplit: cargoSplit,
+      });
+      saveOrders();
+      closeConfirm();
+      renderList();
+      BMS.toast('已确认 ' + o.id);
+    }
+
+    function removeOrder(id) {
+      const o = orders.find(function (x) { return x.id === id; });
+      if (!o) return;
+      if (o.status !== '待确认') {
+        BMS.toast('仅待确认可删除', 'warn');
+        return;
+      }
+      if (!confirm('确认删除结算单 ' + id + '？')) return;
+      orders = orders.filter(function (x) { return x.id !== id; });
+      saveOrders();
+      renderList();
+      BMS.toast('已删除 ' + id);
     }
 
     function closeForm() {
       setFormReadonly(false);
+      editingId = '';
       BMS.closeModal('modal-vol');
       BMS.closeModal('modal-form');
       if (returnToMonthlyVolume()) return;
     }
 
     function openVolPicker() {
-      if (formMode === 'create') {
+      if (formMode === 'create' || formMode === 'edit') {
         const cust = document.getElementById('cCustomer').value;
         const code = document.getElementById('cContract').value;
         const month = document.getElementById('cMonth').value;
@@ -1011,11 +1246,14 @@
       draftVolIds = Object.assign({}, selectedVolIds);
       syncVolFilterFromHeader();
       renderVolTable();
+      const volRo = formMode === 'view';
+      document.getElementById('btnVolOk').classList.toggle('hidden', volRo);
+      document.getElementById('btnVolCancel').textContent = volRo ? '关闭' : '取消';
       BMS.openModal('modal-vol');
     }
 
     function closeVolPicker(apply) {
-      if (apply && formMode === 'create') {
+      if (apply && (formMode === 'create' || formMode === 'edit')) {
         selectedVolIds = Object.assign({}, draftVolIds);
         renderSelectedSummary();
         refreshSummaryFromSelection();
@@ -1066,59 +1304,39 @@
       }).sort(function (a, b) { return b.ton - a.ton; });
     }
 
-    function renderCargoSplit() {
-      const box = document.getElementById('cargoSplitBox');
-      const body = document.getElementById('cargoSplitBody');
-      if (!box || !body) return;
-      const list = selectedVolList();
-      const amount = Number(document.getElementById('cAmount').value) || 0;
-      if (!list.length) {
-        box.classList.add('hidden');
-        body.innerHTML = '';
-        return;
-      }
-      const rows = allocByCargo(list, amount);
-      box.classList.remove('hidden');
-      body.innerHTML = rows.map(function (r) {
-        return '<tr class="border-t border-slate-100">'
-          + '<td class="px-2 py-1.5 whitespace-nowrap">' + esc(r.cargoClass) + '</td>'
-          + '<td class="px-2 py-1.5 whitespace-nowrap">' + esc(r.cargo) + '</td>'
-          + '<td class="px-2 py-1.5 whitespace-nowrap">' + esc(r.ieType) + '</td>'
-          + '<td class="px-2 py-1.5 whitespace-nowrap text-right tabular-nums">' + ton(r.ton) + '</td>'
-          + '<td class="px-2 py-1.5 whitespace-nowrap text-right tabular-nums">' + Math.round(r.share * 1000) / 10 + '%</td>'
-          + '<td class="px-2 py-1.5 whitespace-nowrap text-right tabular-nums">' + money(r.amount) + '</td>'
-          + '</tr>';
-      }).join('');
-    }
+    /** 界面不再回显货种反查分摊；保存时仍可按需计算 cargoSplit */
+    function renderCargoSplit() { /* no-op */ }
 
     function renderSelectedSummary() {
       const box = document.getElementById('volSummary');
       const list = selectedVolList();
       if (!list.length) {
-        box.className = 'rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center text-sm text-slate-400';
-        box.innerHTML = '尚未选择月作业量';
+        box.className = 'px-4 py-8 text-center';
+        box.innerHTML = '<div class="inline-flex flex-col items-center gap-2 text-slate-400">'
+          + '<i class="fa-regular fa-folder-open text-2xl text-slate-300"></i>'
+          + '<p class="text-sm">尚未选择月作业量</p>'
+          + '</div>';
         renderCargoSplit();
         return;
       }
       const sum = list.reduce(function (s, r) { return s + (Number(r._allocTon != null ? r._allocTon : r.remainTon != null ? r.remainTon : r.actualTon) || 0); }, 0);
-      box.className = 'rounded-xl border border-slate-200 bg-white overflow-hidden';
-      box.innerHTML = '<div class="px-4 py-2.5 bg-slate-50 text-xs text-slate-500 flex justify-between gap-2">'
-        + '<span>已选 ' + list.length + ' 行</span><span>本次合计 ' + ton(sum) + ' 吨</span></div>'
-        + '<div class="overflow-x-auto max-h-40"><table class="w-full text-sm min-w-[640px]"><thead class="text-slate-500 text-xs"><tr>'
-        + '<th class="px-3 py-2 text-left whitespace-nowrap">月份</th>'
-        + '<th class="px-3 py-2 text-left whitespace-nowrap">进出口</th>'
-        + '<th class="px-3 py-2 text-left whitespace-nowrap">货类</th>'
+      box.className = 'overflow-hidden';
+      box.innerHTML = '<div class="px-4 py-2 text-xs text-slate-500 flex justify-between gap-2 border-b border-slate-100 bg-white">'
+        + '<span>已选 <strong class="text-slate-700 tabular-nums">' + list.length + '</strong> 行</span>'
+        + '<span>本次合计 <strong class="text-slate-800 tabular-nums">' + ton(sum) + '</strong> 吨</span></div>'
+        + '<div class="overflow-x-auto max-h-44"><table class="w-full text-sm min-w-[560px]"><thead class="text-slate-500 text-xs sticky top-0 bg-white"><tr>'
         + '<th class="px-3 py-2 text-left whitespace-nowrap">货种</th>'
-        + '<th class="px-3 py-2 text-right whitespace-nowrap">作业吨数</th>'
-        + '<th class="px-3 py-2 text-right whitespace-nowrap">本次勾选吨</th>'
+        + '<th class="px-3 py-2 text-left whitespace-nowrap">进出口</th>'
+        + '<th class="px-3 py-2 text-left whitespace-nowrap">月份</th>'
+        + '<th class="px-3 py-2 text-right whitespace-nowrap">作业吨</th>'
+        + '<th class="px-3 py-2 text-right whitespace-nowrap">本次吨</th>'
         + '</tr></thead><tbody>'
         + list.map(function (r) {
           const alloc = Number(r._allocTon != null ? r._allocTon : r.remainTon != null ? r.remainTon : r.actualTon) || 0;
           return '<tr class="border-t border-slate-100">'
-            + '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.month) + '</td>'
+            + '<td class="px-3 py-2 whitespace-nowrap">' + esc((r.cargoClass ? r.cargoClass + ' / ' : '') + (r.cargo || '—')) + '</td>'
             + '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.ieType || '—') + '</td>'
-            + '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.cargoClass || '—') + '</td>'
-            + '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.cargo) + '</td>'
+            + '<td class="px-3 py-2 whitespace-nowrap">' + esc(r.month) + '</td>'
             + '<td class="px-3 py-2 whitespace-nowrap text-right tabular-nums">' + ton(r.actualTon) + '</td>'
             + '<td class="px-3 py-2 whitespace-nowrap text-right tabular-nums">' + ton(alloc) + '</td>'
             + '</tr>';
@@ -1158,8 +1376,8 @@
       document.getElementById('cPayDays').textContent = !ct
         ? '—'
         : (ct.payType === '预付款'
-          ? '不参与超期'
-          : ((ct.payDays != null ? ct.payDays : 30) + ' 天 · 起算结算确认日'));
+          ? '不考核'
+          : ((ct.payDays != null ? ct.payDays : 30) + '天'));
       document.getElementById('cBillHint').textContent = billHint(ct);
       document.getElementById('prepaidWrap').classList.toggle('hidden', !(ct && ct.payType === '预付款'));
       if (!(ct && ct.payType === '预付款')) document.getElementById('cPrepaid').value = '';
@@ -1179,26 +1397,30 @@
       const code = document.getElementById('cContract').value;
       const ct = findContract(code);
       const payType = ct ? ct.payType : '';
-      const statusEl = document.querySelector('input[name="cStatus"]:checked');
-      const status = statusEl ? statusEl.value : '待确认';
       const settleDate = document.getElementById('cSettleDate').value;
       const dueEl = document.getElementById('cDueDate');
       const hint = document.getElementById('cDueHint');
       const wrap = document.getElementById('dueDateWrap');
+      if (!dueEl || !hint || !wrap) return;
 
       if (payType === '预付款') {
         dueEl.value = '';
         dueEl.disabled = true;
-        hint.textContent = '预付款合同不写入应付日、不参与超期考核';
+        hint.textContent = '预付款无需应付日';
         wrap.classList.add('opacity-60');
         return;
       }
 
       wrap.classList.remove('opacity-60');
-      if (status !== '已确认') {
-        if (!keepValue) dueEl.value = '';
-        dueEl.disabled = formMode === 'view' ? true : true;
-        hint.textContent = '待确认时不生成应付日；选「已确认」后按结算日期 + 账期自动带出，可手改';
+      // 新增弹窗：应付日可填，供「确认」直接使用
+      if (formMode === 'create') {
+        dueEl.disabled = false;
+        if (!keepValue && !dueDateManual) {
+          dueEl.value = calcDueDate('月结', settleDate, ct ? ct.payDays : 30, '已确认');
+        } else if (!dueEl.value && !keepValue) {
+          dueEl.value = calcDueDate('月结', settleDate, ct ? ct.payDays : 30, '已确认');
+        }
+        hint.textContent = '点「确认」时必填；默认 = 结算日期 + 账期，可手改';
         return;
       }
 
@@ -1208,7 +1430,7 @@
       } else if (!dueEl.value && !keepValue) {
         dueEl.value = calcDueDate('月结', settleDate, ct ? ct.payDays : 30, '已确认');
       }
-      hint.textContent = '默认 = 结算确认日（结算日期）+ 账期天数；可手改';
+      hint.textContent = '默认 = 结算日期 + 账期，可手改';
     }
 
     function onMonthChange() {
@@ -1240,17 +1462,18 @@
       const cust = document.getElementById('vCustomer').value;
       const code = document.getElementById('vContract').value;
       const month = document.getElementById('vMonth').value;
+      const excludeId = formMode === 'edit' ? editingId : '';
       MONTHLY_VOL = loadMonthlyVol();
       return MONTHLY_VOL.filter(function (r) {
         const customer = r.customer || r.owner || '';
         if (cust && customer !== cust) return false;
         if (code && r.contract !== code) return false;
         if (month && r.month !== month) return false;
-        const remain = remainTonOf(r);
+        const remain = remainTonOf(r, excludeId);
         if (remain <= 0 && !draftVolIds[r.id] && !selectedVolIds[r.id]) return false;
         return true;
       }).map(function (r) {
-        return Object.assign({}, r, { remainTon: remainTonOf(r) });
+        return Object.assign({}, r, { remainTon: remainTonOf(r, excludeId) });
       });
     }
 
@@ -1305,12 +1528,19 @@
     }
 
     function selectedVolList() {
+      const excludeId = (formMode === 'edit' || formMode === 'confirm') ? editingId : '';
+      const curOrder = (formMode === 'confirm' && editingId)
+        ? orders.find(function (x) { return x.id === editingId; })
+        : null;
+      const prevMap = (curOrder && curOrder.volAllocs) ? curOrder.volAllocs : {};
       MONTHLY_VOL = loadMonthlyVol();
       return MONTHLY_VOL.filter(function (r) { return selectedVolIds[r.id]; }).map(function (r) {
-        const remain = remainTonOf(r);
+        const remain = remainTonOf(r, excludeId);
+        const prevAlloc = prevMap[r.id];
+        const alloc = prevAlloc != null ? Number(prevAlloc) || 0 : remain;
         return Object.assign({}, r, {
           remainTon: remain,
-          _allocTon: remain,
+          _allocTon: alloc > 0 ? alloc : remain,
           actualTon: Number(r.actualTon) || 0,
         });
       });
@@ -1319,7 +1549,7 @@
     function refreshSummaryFromSelection() {
       const list = selectedVolList();
       const est = list.reduce(function (s, r) { return s + (Number(r._allocTon != null ? r._allocTon : r.actualTon) || 0); }, 0);
-      document.getElementById('cEstTon').value = list.length ? ton(est) : '';
+      document.getElementById('cEstTon').textContent = list.length ? ton(est) : '—';
       document.getElementById('cConfirmTon').value = list.length ? (Math.round(est * 100) / 100) : '';
       recalcAmount();
     }
@@ -1346,8 +1576,14 @@
       return 'WS-' + month.replace('-', '') + '-' + String(n).padStart(3, '0');
     }
 
-    function saveForm() {
-      if (formMode !== 'create') return;
+    function saveForm(asConfirmed) {
+      if (formMode !== 'create' && formMode !== 'edit') return;
+      if (formMode === 'edit') {
+        const cur = orders.find(function (x) { return x.id === editingId; });
+        if (!cur || cur.status !== '待确认') {
+          BMS.toast('仅待确认可编辑', 'warn'); return;
+        }
+      }
       const customer = document.getElementById('cCustomer').value;
       const code = document.getElementById('cContract').value;
       const month = document.getElementById('cMonth').value;
@@ -1369,14 +1605,13 @@
       if (!(amount >= 0) || document.getElementById('cAmount').value === '') {
         BMS.toast('请填写结算金额', 'warn'); return;
       }
-      const statusEl = document.querySelector('input[name="cStatus"]:checked');
-      if (!statusEl) { BMS.toast('请勾选状态', 'warn'); return; }
-
       const payDays = ct.payType === '预付款' ? 0 : (ct.payDays != null ? ct.payDays : 30);
+      const doConfirm = !!asConfirmed;
+      const status = doConfirm ? '已确认' : '待确认';
       let dueDate = '';
-      if (ct.payType !== '预付款' && statusEl.value === '已确认') {
-        dueDate = document.getElementById('cDueDate').value || calcDueDate(ct.payType, settleDate, payDays, '已确认');
-        if (!dueDate) { BMS.toast('已确认月结请填写应付日', 'warn'); return; }
+      if (doConfirm && ct.payType !== '预付款') {
+        dueDate = document.getElementById('cDueDate').value || calcDueDate('月结', settleDate, payDays, '已确认');
+        if (!dueDate) { BMS.toast('确认月结请填写应付日', 'warn'); return; }
       }
 
       const est = vols.reduce(function (s, r) { return s + (Number(r._allocTon != null ? r._allocTon : r.actualTon) || 0); }, 0);
@@ -1387,8 +1622,7 @@
       vols.forEach(function (v) {
         volAllocs[v.id] = round2(v._allocTon != null ? v._allocTon : v.remainTon != null ? v.remainTon : v.actualTon);
       });
-      const row = {
-        id: nextOrderId(),
+      const payload = {
         customer: customer,
         contractCode: code,
         contractName: ct.name,
@@ -1401,18 +1635,33 @@
         estTon: Math.round(est * 100) / 100,
         confirmTon: confirmTon,
         amount: amount,
-        status: statusEl.value,
+        status: status,
         volIds: vols.map(function (v) { return v.id; }),
         volAllocs: volAllocs,
         cargoSplit: cargoSplit,
-        createdAt: new Date().toISOString().slice(0, 10),
       };
+      let row;
+      if (formMode === 'edit') {
+        const idx = orders.findIndex(function (x) { return x.id === editingId; });
+        if (idx < 0) { BMS.toast('结算单不存在', 'warn'); return; }
+        row = Object.assign({}, orders[idx], payload);
+        orders[idx] = row;
+        saveOrders();
+        closeForm();
+        renderList();
+        BMS.toast('已更新 ' + row.id);
+        return;
+      }
+      row = Object.assign({
+        id: nextOrderId(),
+        createdAt: new Date().toISOString().slice(0, 10),
+      }, payload);
       orders.unshift(row);
       saveOrders();
-      if (returnToMonthlyVolume('已保存结算单 ' + row.id)) return;
+      if (returnToMonthlyVolume(doConfirm ? ('已确认结算单 ' + row.id) : ('已保存结算单 ' + row.id))) return;
       closeForm();
       renderList();
-      BMS.toast('已保存 ' + row.id);
+      BMS.toast(doConfirm ? ('已确认 ' + row.id) : ('已保存 ' + row.id));
     }
 
     try { saveOrders(); } catch (e) { /* ignore */ }

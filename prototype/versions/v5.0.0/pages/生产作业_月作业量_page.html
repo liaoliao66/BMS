@@ -38,17 +38,11 @@
 <body class="bg-slate-50" data-page="monthly-volume" data-title="月作业量">
   <div id="app-root"></div>
   <div id="page-main">
-    <p class="text-xs text-slate-500 mb-4">
-      手工录入<strong>月作业量</strong>（客户、合同、月份、进出口、货类货种、<strong>作业过程多选</strong>、作业吨数）。
-      作业过程为选填下拉（可多选），选项来自<a href="合同收款_合同管理_page.html" class="text-teal-700">合同</a>该货种行已配置的过程；未配置时无可选项，仍可保存。
-      可勾选剩余可结&gt;0 的记录做<strong>批量结算</strong>（须同一客户、同一合同），跳转<a href="合同收款_作业结算_page.html" class="text-teal-700">作业结算</a>并预填新建单。本期不录集装箱。
-    </p>
-
-    <div class="flex flex-wrap gap-2 mb-4" id="statusTabs">
-      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl active" data-tab="" onclick="setStatusTab('')">全部 <span class="tabular-nums opacity-80" id="cntAll">0</span></button>
-      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="待结算" onclick="setStatusTab('待结算')">待结算 <span class="tabular-nums opacity-80" id="cntWait">0</span></button>
+<div class="flex flex-wrap gap-2 mb-4" id="statusTabs">
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl active" data-tab="待结算" onclick="setStatusTab('待结算')">待结算 <span class="tabular-nums opacity-80" id="cntWait">0</span></button>
       <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="结算中" onclick="setStatusTab('结算中')">结算中 <span class="tabular-nums opacity-80" id="cntDoing">0</span></button>
       <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="已结算" onclick="setStatusTab('已结算')">已结算 <span class="tabular-nums opacity-80" id="cntDone">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="" onclick="setStatusTab('')">全部 <span class="tabular-nums opacity-80" id="cntAll">0</span></button>
     </div>
 
     <div class="flex flex-wrap gap-3 justify-between mb-5">
@@ -88,10 +82,6 @@
       <div class="flex flex-wrap gap-2 items-end">
         <button type="button" onclick="doSearch()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">查询</button>
         <button type="button" onclick="doReset()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">重置</button>
-        <button type="button" onclick="openForm()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5"><i class="fa-solid fa-plus"></i>新增</button>
-        <button type="button" id="btnBatchSettle" onclick="batchSettle()" class="border border-teal-700 text-teal-800 bg-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed" disabled>
-          <i class="fa-solid fa-file-invoice-dollar"></i>批量结算
-        </button>
       </div>
     </div>
 
@@ -107,6 +97,12 @@
     </div>
 
     <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
+      <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-end gap-2">
+        <button type="button" onclick="openForm()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5"><i class="fa-solid fa-plus"></i>新增</button>
+        <button type="button" id="btnBatchSettle" onclick="batchSettle()" class="border border-teal-700 text-teal-800 bg-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+          <i class="fa-solid fa-file-invoice-dollar"></i>批量结算
+        </button>
+      </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm min-w-[1240px]">
           <thead class="bg-slate-50 text-slate-500">
@@ -204,7 +200,6 @@
             <span class="text-[11px] text-slate-400" id="mProcHint">先选合同货种</span>
           </div>
           <select id="mProc" multiple class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white min-h-[6.5rem]"></select>
-          <p class="text-[11px] text-slate-400 mt-1">选项来自合同货种配置；按住 Ctrl（Mac 为 ⌘）可多选；不选亦可保存</p>
         </div>
         <div>
           <label class="block text-xs text-slate-500 mb-1">作业吨数 <span class="text-red-500">*</span></label>
@@ -212,8 +207,8 @@
         </div>
       </div>
       <div class="shrink-0 px-5 py-4 border-t flex justify-end gap-2">
-        <button type="button" onclick="closeForm()" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
-        <button type="button" onclick="saveForm()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存</button>
+        <button type="button" id="formCancelBtn" onclick="closeForm()" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
+        <button type="button" id="formSaveBtn" onclick="saveForm()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">保存</button>
       </div>
     </div>
   </div>
@@ -259,7 +254,7 @@
     let processes = loadProcesses();
     let rows = loadRows();
     let settleOrders = loadSettleOrders();
-    let statusTab = '';
+    let statusTab = '待结算';
     let page = 1;
     let pageSize = 10;
     let formMode = 'create';
@@ -757,11 +752,13 @@
           const checked = !!selectedIds[r.id];
           if (!canPick && checked) delete selectedIds[r.id];
           const locked = r.settleStatus === '已结算' || r.settlingTon > 0;
-          const ops = locked
-            ? ('<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openForm(\'' + esc(r.id) + '\', true)">查看</button>'
-              + '<span class="text-[11px] text-slate-300">结算占用中</span>')
-            : ('<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openForm(\'' + esc(r.id) + '\')">编辑</button>'
-              + '<button type="button" class="text-slate-400 hover:text-rose-600" onclick="removeRow(\'' + esc(r.id) + '\')">删除</button>');
+          let ops = '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openForm(\'' + esc(r.id) + '\', true)">查看</button>';
+          if (locked) {
+            ops += '<span class="text-[11px] text-slate-300">结算占用中</span>';
+          } else {
+            ops += '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openForm(\'' + esc(r.id) + '\')">编辑</button>'
+              + '<button type="button" class="text-slate-400 hover:text-rose-600" onclick="removeRow(\'' + esc(r.id) + '\')">删除</button>';
+          }
           const procText = (r.processNames && r.processNames.length)
             ? r.processNames.join('、')
             : ((r.processCodes && r.processCodes.length) ? r.processCodes.join('、') : '—');
@@ -999,7 +996,11 @@
         renderProcessChecks(keep);
       }
       const procSel = document.getElementById('mProc');
-      if (procSel && formMode === 'view') procSel.disabled = true;
+      if (procSel) procSel.disabled = disabled;
+      const saveBtn = document.getElementById('formSaveBtn');
+      const cancelBtn = document.getElementById('formCancelBtn');
+      if (saveBtn) saveBtn.classList.toggle('hidden', formMode === 'view');
+      if (cancelBtn) cancelBtn.textContent = formMode === 'view' ? '关闭' : '取消';
       BMS.openModal('modal-form');
     }
 

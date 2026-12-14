@@ -14,8 +14,6 @@
 <body class="bg-slate-50" data-page="fee-lib" data-title="阶梯费率" data-fee-cat="装卸">
   <div id="app-root"></div>
   <div id="page-main">
-    <p class="text-xs text-slate-500 mb-4">装卸阶梯费率：按货种配置开始量 / 结束量 / 增减金额。操作过程与基础价在 <a href="基础配置_基础单价_page.html" class="text-teal-700 hover:underline">基础单价</a> 维护；本页只配阶梯规则。</p>
-
     <div class="flex flex-wrap gap-3 justify-between mb-5">
       <div class="flex flex-wrap gap-2">
         <input id="q" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm w-48" placeholder="搜索编码/名称/货种" />
@@ -31,13 +29,13 @@
           <option>启用</option><option>停用</option>
         </select>
       </div>
-      <div class="flex gap-2">
-        <button type="button" onclick="resetFees()" class="border bg-white text-sm px-4 py-2 rounded-xl">恢复预置</button>
-        <button type="button" onclick="openFeeForm()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i>新增阶梯费率</button>
-      </div>
     </div>
 
     <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
+      <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-end gap-2">
+        <button type="button" onclick="resetFees()" class="border border-slate-200 bg-white text-sm px-4 py-2 rounded-xl text-slate-600">恢复预置</button>
+        <button type="button" onclick="openFeeForm()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2"><i class="fa-solid fa-plus"></i>新增阶梯费率</button>
+      </div>
       <table class="w-full text-sm">
         <thead class="bg-slate-50 text-slate-500">
           <tr>
@@ -65,12 +63,12 @@
           <input type="hidden" id="fEditId" />
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-sm text-slate-600 mb-1">模板名称 <span class="text-red-500">*</span></label>
-              <input id="fName" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="如 钢筋装卸阶梯" oninput="onNameInput()" />
-            </div>
-            <div>
               <label class="block text-sm text-slate-600 mb-1">模板编码</label>
               <input id="fId" readonly class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50 font-mono text-slate-700" placeholder="保存时自动生成" />
+            </div>
+            <div>
+              <label class="block text-sm text-slate-600 mb-1">模板名称 <span class="text-red-500">*</span></label>
+              <input id="fName" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="如 钢筋装卸阶梯" oninput="onNameInput()" />
             </div>
           </div>
 
@@ -81,7 +79,7 @@
             </div>
             <div>
               <label class="block text-sm text-slate-600 mb-1">货种 <span class="text-red-500">*</span></label>
-              <select id="fCargoKind" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm"></select>
+              <select id="fCargoKind" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" onchange="onFormCargoChange()"></select>
             </div>
           </div>
 
@@ -104,21 +102,29 @@
             </div>
           </div>
 
+          <div id="cargoPricePanel" class="rounded-2xl border border-teal-100 bg-teal-50/50 px-4 py-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm font-medium text-teal-900">该货种基础单价 <span class="text-[11px] font-normal text-teal-700/80">（只读 · 来自基础单价）</span></p>
+              <a href="基础配置_基础单价_page.html" class="text-[11px] text-teal-700 hover:underline">去维护</a>
+            </div>
+            <div id="cargoPriceList" class="text-xs text-slate-600">—</div>
+          </div>
+
           <div class="border border-slate-200 rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
               <div>
                 <p class="text-sm font-medium text-slate-800">阶梯档位</p>
-                <p class="text-[11px] text-slate-400 mt-0.5">相对基础单价的增减金额（可正可负）；结束量留空表示及以上</p>
               </div>
               <button type="button" onclick="addTierRow()" class="text-xs text-teal-700 hover:underline">+ 增加档位</button>
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-sm border border-slate-100 rounded-xl overflow-hidden min-w-[420px]">
+              <table class="w-full text-sm border border-slate-100 rounded-xl overflow-hidden min-w-[520px]">
                 <thead class="bg-slate-50 text-slate-500">
                   <tr>
                     <th class="px-3 py-2 text-left">开始量</th>
                     <th class="px-3 py-2 text-left">结束量</th>
-                    <th class="px-3 py-2 text-left">增减金额</th>
+                    <th class="px-3 py-2 text-left whitespace-nowrap">折扣比 %</th>
+                    <th class="px-3 py-2 text-left whitespace-nowrap">示意生效单价</th>
                     <th class="px-3 py-2 w-14"></th>
                   </tr>
                 </thead>
@@ -127,18 +133,12 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-sm text-slate-600 mb-1">状态</label>
-              <select id="fStatusSel" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
-                <option>启用</option>
-                <option>停用</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-sm text-slate-600 mb-1">备注</label>
-              <input id="fRemark" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" placeholder="选填" />
-            </div>
+          <div>
+            <label class="block text-sm text-slate-600 mb-1">状态</label>
+            <select id="fStatusSel" class="w-full max-w-xs border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+              <option>启用</option>
+              <option>停用</option>
+            </select>
           </div>
         </div>
         <div class="shrink-0 px-6 py-4 border-t flex gap-3">
@@ -152,6 +152,7 @@
   <script src="../assets/common.js"></script>
   <script>
     const FEE_CUM_WINDOWS = ['自然月累计', '自然年累计', '合同年累计'];
+    const BASE_PRICE_KEY = 'bms_v5_base_unit_price_v2';
     let fees = BMSFeeConfig.getFees().filter(function (f) { return f.category === '装卸'; });
     let codeTouched = false;
 
@@ -159,6 +160,67 @@
       return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
       });
+    }
+
+    function readBaseGroups() {
+      try {
+        const raw = localStorage.getItem(BASE_PRICE_KEY);
+        if (!raw) return [];
+        const list = JSON.parse(raw);
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function getCargoBaseLines(cargoClass, cargoKind) {
+      const groups = readBaseGroups();
+      const g = groups.find(function (x) {
+        return x.cargo === cargoKind && (!cargoClass || x.cargoType === cargoClass || x.cargoClass === cargoClass);
+      }) || groups.find(function (x) { return x.cargo === cargoKind; });
+      return g && Array.isArray(g.lines) ? g.lines : [];
+    }
+
+    /** 参考单价：取该货种首条过程单价，用于档位示意 */
+    function refBasePrice() {
+      const cls = document.getElementById('fCargoClass').value;
+      const kind = document.getElementById('fCargoKind').value;
+      const lines = getCargoBaseLines(cls, kind);
+      if (!lines.length) return 0;
+      const p = Number(lines[0].price);
+      return isFinite(p) ? p : 0;
+    }
+
+    function formatMoney(n) {
+      const x = Math.round(Number(n) * 100) / 100;
+      if (!isFinite(x)) return '—';
+      return x.toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    function refreshCargoPricePanel() {
+      const box = document.getElementById('cargoPriceList');
+      if (!box) return;
+      const cls = document.getElementById('fCargoClass').value;
+      const kind = document.getElementById('fCargoKind').value;
+      const lines = getCargoBaseLines(cls, kind);
+      if (!kind) {
+        box.innerHTML = '<span class="text-slate-400">请先选择货种</span>';
+        return;
+      }
+      if (!lines.length) {
+        box.innerHTML = '<span class="text-amber-700">「' + esc(kind) + '」暂无基础单价，请先在基础单价维护；档位示意生效价将按 0 计算。</span>';
+        refreshTierEffAll();
+        return;
+      }
+      box.innerHTML = '<div class="flex flex-wrap gap-2">' + lines.map(function (l) {
+        return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-teal-100 text-slate-700">'
+          + '<span class="text-slate-500">' + esc(l.process || '过程') + '</span>'
+          + '<strong class="tabular-nums text-teal-800">' + formatMoney(l.price) + '</strong>'
+          + '<span class="text-slate-400">' + esc(l.unit || '元') + '</span>'
+          + '</span>';
+      }).join('') + '</div>'
+        + '<p class="text-[11px] text-slate-400 mt-1.5">档位示意参考首条过程单价：<strong class="text-teal-800 tabular-nums">' + formatMoney(lines[0].price) + '</strong> 元</p>';
+      refreshTierEffAll();
     }
 
     function genTemplateCode() {
@@ -210,6 +272,25 @@
 
     function onFormClassChange() {
       fillCargoKindSelect(document.getElementById('fCargoClass').value, '');
+      refreshCargoPricePanel();
+    }
+
+    function onFormCargoChange() {
+      refreshCargoPricePanel();
+    }
+
+    function resolveRatioFromTier(t, base) {
+      if (t && t.discountRatio != null && t.discountRatio !== '') {
+        const r = Number(t.discountRatio);
+        return isFinite(r) ? r : 100;
+      }
+      if (typeof BMSFeeConfig.resolveDiscountRatio === 'function') {
+        return BMSFeeConfig.resolveDiscountRatio(t || {}, base);
+      }
+      if (t && t.adjust != null && base) {
+        return Math.round(((base + Number(t.adjust)) / base) * 10000) / 100;
+      }
+      return 100;
     }
 
     function syncFeeWindowByAlgo() {
@@ -232,21 +313,57 @@
 
     function setTiers(tiers) {
       document.getElementById('tierBody').innerHTML = '';
-      const list = tiers && tiers.length ? tiers : [{ min: 0, max: null, adjust: 0 }];
-      list.forEach(addTierRow);
+      const base = refBasePrice();
+      const list = tiers && tiers.length ? tiers : [{ min: 0, max: null, discountRatio: 100 }];
+      list.forEach(function (t) { addTierRow(t, base); });
+      refreshTierEffAll();
     }
 
-    function addTierRow(data) {
-      const t = data && typeof data === 'object' ? data : { min: 0, max: null, adjust: 0 };
+    function addTierRow(data, baseOverride) {
+      const base = baseOverride != null ? baseOverride : refBasePrice();
+      // 按钮 onclick 会传入 Event，需忽略
+      const raw = (data && typeof data === 'object' && !(data instanceof Event) && !data.target) ? data : null;
+      const t = raw || { min: 0, max: null, discountRatio: 100 };
       const maxVal = t.max == null || t.max === '' ? '' : t.max;
+      const ratio = resolveRatioFromTier(t, base);
       const tr = document.createElement('tr');
       tr.className = 'border-t';
       tr.innerHTML =
         '<td class="px-3 py-2"><input type="number" class="tier-min w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm" value="' + (t.min != null ? t.min : 0) + '" /></td>'
         + '<td class="px-3 py-2"><input type="number" class="tier-max w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm" value="' + maxVal + '" placeholder="及以上" /></td>'
-        + '<td class="px-3 py-2"><input type="number" step="0.01" class="tier-adjust w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm" value="' + (t.adjust != null ? t.adjust : 0) + '" /></td>'
+        + '<td class="px-3 py-2"><div class="flex items-center gap-1"><input type="number" step="0.01" min="0" class="tier-ratio w-full border border-slate-200 rounded-lg px-2 py-1.5 text-sm tabular-nums" value="' + ratio + '" oninput="refreshTierEff(this)" /><span class="text-xs text-slate-400 shrink-0">%</span></div></td>'
+        + '<td class="px-3 py-2 whitespace-nowrap"><span class="tier-eff text-sm tabular-nums text-teal-800 font-medium">—</span></td>'
         + '<td class="px-3 py-2"><button type="button" class="text-rose-500 text-xs" onclick="removeTierRow(this)">删除</button></td>';
       document.getElementById('tierBody').appendChild(tr);
+      refreshTierEff(tr.querySelector('.tier-ratio'));
+    }
+
+    function refreshTierEff(inputOrTr) {
+      const tr = inputOrTr && inputOrTr.closest ? inputOrTr.closest('tr') : inputOrTr;
+      if (!tr) return;
+      const ratioEl = tr.querySelector('.tier-ratio');
+      const effEl = tr.querySelector('.tier-eff');
+      if (!ratioEl || !effEl) return;
+      const base = refBasePrice();
+      const ratio = Number(ratioEl.value);
+      if (!base) {
+        effEl.textContent = '—';
+        effEl.title = '无基础单价可参考';
+        return;
+      }
+      if (!isFinite(ratio)) {
+        effEl.textContent = '—';
+        return;
+      }
+      const eff = Math.round(base * ratio / 100 * 100) / 100;
+      effEl.textContent = formatMoney(eff) + ' 元';
+      effEl.title = '参考单价 ' + formatMoney(base) + ' × ' + ratio + '%';
+    }
+
+    function refreshTierEffAll() {
+      document.querySelectorAll('#tierBody tr').forEach(function (tr) {
+        refreshTierEff(tr);
+      });
     }
 
     function removeTierRow(btn) {
@@ -259,20 +376,25 @@
     }
 
     function collectTiers() {
+      const base = refBasePrice();
       const raw = Array.from(document.querySelectorAll('#tierBody tr')).map(function (tr, i) {
         const maxRaw = tr.querySelector('.tier-max').value;
         const min = Number(tr.querySelector('.tier-min').value);
         const max = maxRaw === '' || maxRaw == null ? null : Number(maxRaw);
-        const adjust = Number(tr.querySelector('.tier-adjust').value) || 0;
+        let ratio = Number(tr.querySelector('.tier-ratio').value);
+        if (!isFinite(ratio)) ratio = 100;
+        const adjust = base ? Math.round((base * ratio / 100 - base) * 100) / 100 : 0;
+        const price = base ? Math.round(base * ratio / 100 * 100) / 100 : 0;
         return {
           level: i + 1,
           name: '档' + (i + 1),
           min: isNaN(min) ? 0 : min,
           max: max == null || isNaN(max) ? null : max,
+          discountRatio: ratio,
           adjust: adjust,
           discountAmt: 0,
-          price: adjust,
-          discount: 100,
+          price: price,
+          discount: ratio,
         };
       });
       raw.sort(function (a, b) { return a.min - b.min; });
@@ -323,7 +445,7 @@
         const win = p.window || f.window || '—';
         const algo = p.algorithm || f.algorithm || '—';
         return '<tr class="border-t row-hover align-top">'
-          + '<td class="px-5 py-3"><div class="font-medium">' + esc(f.name) + '</div><div class="text-[11px] text-slate-400 font-mono">' + esc(f.id) + '</div></td>'
+          + '<td class="px-5 py-3"><div class="font-mono text-xs text-slate-600">' + esc(f.id) + '</div><div class="font-medium mt-0.5">' + esc(f.name) + '</div></td>'
           + '<td class="px-4 py-3">' + esc(path) + '</td>'
           + '<td class="px-4 py-3 text-xs text-slate-600">' + esc(win) + '<br/>' + esc(algo) + '</td>'
           + '<td class="px-4 py-3">' + esc(tierSummary(f)) + '</td>'
@@ -346,7 +468,6 @@
       document.getElementById('fId').value = f ? f.id : genTemplateCode();
       document.getElementById('fName').value = f ? f.name : '';
       document.getElementById('fStatusSel').value = f ? f.status : '启用';
-      document.getElementById('fRemark').value = f ? (f.remark || '') : '';
       fillCargoClassSelect(f ? (f.cargoClass || '件杂货') : '件杂货');
       fillCargoKindSelect(document.getElementById('fCargoClass').value, f ? f.cargoKind : '钢筋');
       document.getElementById('fAlgo').value = (p && p.algorithm) || (f && f.algorithm) || '分段累进';
@@ -355,6 +476,7 @@
       if (document.getElementById('fAlgo').value !== '全量落档') {
         document.getElementById('fWindow').value = FEE_CUM_WINDOWS.indexOf(win) >= 0 ? win : '自然月累计';
       }
+      refreshCargoPricePanel();
       setTiers((p && p.tiers) || (f && f.tiers) || []);
       BMS.openModal('modal-fee');
     }
@@ -413,7 +535,7 @@
         cargoKind: cargoKind,
         cargoType: cargoClass,
         status: document.getElementById('fStatusSel').value,
-        remark: document.getElementById('fRemark').value.trim(),
+        remark: '',
         processModes: [mode],
         modeName: name,
         unitCode: mode.unitCode,

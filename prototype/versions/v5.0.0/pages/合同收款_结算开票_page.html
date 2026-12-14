@@ -36,14 +36,14 @@
     .ss-opt { display: block; width: 100%; text-align: left; padding: 0.45rem 0.65rem; border-radius: 0.5rem; font-size: 0.8125rem; color: #334155; }
     .ss-opt:hover, .ss-opt.is-active { background: #f0fdfa; color: #0f766e; }
     .ss-empty { padding: 0.75rem; font-size: 0.75rem; color: #94a3b8; text-align: center; }
+    .tab-btn { border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
+    .tab-btn.active { border-color: #0f766e; background: #0f766e; color: #fff; }
   </style>
 </head>
 <body class="bg-slate-50" data-page="settle-invoice" data-title="结算开票">
   <div id="app-root"></div>
   <div id="page-main">
-    <p class="text-xs text-slate-500 mb-4">仅对<a href="合同收款_作业结算_page.html" class="text-teal-700">作业结算</a>中<strong>已确认</strong>单据开票；开票金额等于结算金额，不允许部分开票。支持勾选待开票单<strong>批量开票</strong>（发票号留空、开票日期取当日）。开票后可至<a href="合同收款_回款管理_page.html" class="text-teal-700">回款管理</a>登记回款。</p>
-
-    <div class="flex flex-wrap gap-3 justify-between mb-4">
+<div class="flex flex-wrap gap-3 justify-between mb-4">
       <div class="flex flex-wrap gap-2 items-end">
         <div>
           <label class="block text-[11px] text-slate-400 mb-1">起始月</label>
@@ -71,10 +71,6 @@
       <div class="flex flex-wrap gap-2 items-end">
         <button type="button" onclick="doSearch()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">查询</button>
         <button type="button" onclick="doReset()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">重置</button>
-        <button type="button" id="btnBatchInvoice" onclick="openBatchInvoice()" class="border border-teal-700 text-teal-800 bg-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed" disabled>
-          <i class="fa-solid fa-file-invoice"></i>批量开票
-        </button>
-        <button type="button" onclick="resetDemo()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">恢复演示</button>
       </div>
     </div>
 
@@ -89,11 +85,18 @@
       <div>已勾选 <span id="selCount" class="tabular-nums font-medium text-teal-800">0</span> 条 · 合计 <span id="selAmount" class="tabular-nums font-medium text-teal-800">0.00</span> 元</div>
     </div>
 
+    <div class="flex flex-wrap gap-2 mb-4" id="statusTabs">
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl active" data-tab="待开票" onclick="switchTab('待开票')">待开票 <span class="tabular-nums opacity-80" id="tabCntWait">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="已开票" onclick="switchTab('已开票')">已开票 <span class="tabular-nums opacity-80" id="tabCntDone">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="" onclick="switchTab('')">全部 <span class="tabular-nums opacity-80" id="tabCntAll">0</span></button>
+    </div>
+
     <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
-      <div class="px-4 sm:px-5 border-b border-slate-100 flex flex-wrap gap-1">
-        <button type="button" data-tab="" class="si-tab px-4 py-3 text-sm border-b-2 border-teal-700 text-teal-800 font-medium" onclick="switchTab('')">全部 <span id="tabCntAll" class="text-[11px] text-slate-400 font-normal">0</span></button>
-        <button type="button" data-tab="待开票" class="si-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700" onclick="switchTab('待开票')">待开票 <span id="tabCntWait" class="text-[11px] text-slate-400 font-normal">0</span></button>
-        <button type="button" data-tab="已开票" class="si-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700" onclick="switchTab('已开票')">已开票 <span id="tabCntDone" class="text-[11px] text-slate-400 font-normal">0</span></button>
+      <div class="px-5 py-3 border-b border-slate-100 flex flex-wrap items-center justify-end gap-2">
+        <button type="button" id="btnBatchInvoice" onclick="openBatchInvoice()" class="border border-teal-700 text-teal-800 bg-white text-sm px-4 py-2 rounded-xl inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+          <i class="fa-solid fa-file-invoice"></i>批量开票
+        </button>
+        <button type="button" onclick="resetDemo()" class="border border-slate-200 bg-white text-sm px-4 py-2 rounded-xl text-slate-600">恢复演示</button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm min-w-[1120px]">
@@ -148,7 +151,6 @@
           <div>
             <label class="block text-xs text-slate-500 mb-1">开票金额（元）</label>
             <input id="invAmount" type="text" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-slate-50" readonly />
-            <p class="text-[11px] text-slate-400 mt-1">等于结算金额，不允许部分开票</p>
           </div>
           <div>
             <label class="block text-xs text-slate-500 mb-1">备注</label>
@@ -156,7 +158,7 @@
           </div>
         </div>
         <div class="shrink-0 px-6 py-4 border-t flex justify-end gap-2" id="invFooter">
-          <button type="button" onclick="BMS.closeModal('modal-invoice')" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
+          <button type="button" id="invCancelBtn" onclick="BMS.closeModal('modal-invoice')" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
           <button type="button" id="btnInvSave" onclick="saveInvoice()" class="btn-cta text-white text-sm px-5 py-2.5 rounded-xl">确认开票</button>
         </div>
       </div>
@@ -169,14 +171,12 @@
         <div class="shrink-0 px-6 py-4 border-b flex justify-between items-start gap-3">
           <div>
             <h3 class="text-lg font-semibold">批量开票</h3>
-            <p class="text-xs text-slate-400 mt-0.5">发票号码留空 · 开票日期取当日</p>
           </div>
           <button type="button" onclick="BMS.closeModal('modal-batch-inv')"><i class="fa-solid fa-xmark text-slate-400"></i></button>
         </div>
         <div class="px-6 py-5 space-y-3 text-sm text-slate-700">
           <p>将为勾选的 <span id="batchInvCount" class="font-medium text-teal-800 tabular-nums">0</span> 张待开票结算单开票。</p>
           <p>开票合计：<span id="batchInvAmount" class="font-medium text-teal-800 tabular-nums">0.00</span> 元</p>
-          <p class="text-xs text-slate-400">每单开票金额 = 结算金额；不允许部分开票。</p>
         </div>
         <div class="shrink-0 px-6 py-4 border-t flex justify-end gap-2">
           <button type="button" onclick="BMS.closeModal('modal-batch-inv')" class="text-sm px-4 py-2 rounded-xl border border-slate-200 text-slate-600">取消</button>
@@ -231,8 +231,10 @@
 
     let settles = [];
     let invoices = [];
-    let listTab = '';
+    let listTab = '待开票';
     let pendingSettleId = '';
+    let formMode = 'create'; // create | edit | view
+    let editingInvoiceId = '';
     let selectedIds = {};
 
     function todayStr() {
@@ -277,6 +279,21 @@
 
     function saveInvoices() {
       try { localStorage.setItem(INVOICE_KEY, JSON.stringify(invoices)); } catch (e) { /* ignore */ }
+    }
+
+    function loadAllSettlesRaw() {
+      try {
+        const raw = localStorage.getItem(SETTLE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) { /* ignore */ }
+      return [];
+    }
+
+    function saveAllSettlesRaw(list) {
+      try { localStorage.setItem(SETTLE_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
     }
 
     function resetDemo() {
@@ -533,11 +550,8 @@
 
     function switchTab(tab) {
       listTab = tab === undefined ? '' : tab;
-      document.querySelectorAll('.si-tab').forEach(function (btn) {
-        const on = (btn.getAttribute('data-tab') || '') === listTab;
-        btn.className = on
-          ? 'si-tab px-4 py-3 text-sm border-b-2 border-teal-700 text-teal-800 font-medium'
-          : 'si-tab px-4 py-3 text-sm border-b-2 border-transparent text-slate-500 hover:text-slate-700';
+      document.querySelectorAll('#statusTabs .tab-btn').forEach(function (btn) {
+        btn.classList.toggle('active', (btn.getAttribute('data-tab') || '') === listTab);
       });
       renderList();
     }
@@ -554,6 +568,16 @@
     function statusBadge(st) {
       if (st === '已开票') return '<span class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 whitespace-nowrap">已开票</span>';
       return '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 whitespace-nowrap">待开票</span>';
+    }
+
+    function opsHtml(r) {
+      const id = r.settle.id;
+      let html = '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openDetail(\'' + esc(id) + '\')">查看</button>';
+      if (r.invStatus === '待开票') {
+        html += '<button type="button" class="text-teal-700 hover:underline mr-2" onclick="openEdit(\'' + esc(id) + '\')">开票</button>'
+          + '<button type="button" class="text-slate-400 hover:text-rose-600" onclick="removeWaitSettle(\'' + esc(id) + '\')">删除</button>';
+      }
+      return html;
     }
 
     function selectableWaitRows() {
@@ -697,9 +721,7 @@
           const canPick = r.invStatus === '待开票';
           const checked = !!selectedIds[s.id];
           if (!canPick && checked) delete selectedIds[s.id];
-          const ops = canPick
-            ? '<button type="button" class="text-teal-700 hover:underline" onclick="openInvoice(\'' + esc(s.id) + '\')">开票</button>'
-            : '<button type="button" class="text-teal-700 hover:underline" onclick="openDetail(\'' + esc(s.id) + '\')">详情</button>';
+          const ops = opsHtml(r);
           return '<tr class="border-t row-hover align-top">'
             + '<td class="px-3 py-3">'
             + (canPick
@@ -731,52 +753,83 @@
       return settles.find(function (s) { return s.id === id; });
     }
 
+    function fillInvoiceForm(s, inv, readonly) {
+      document.getElementById('invCustomer').textContent = s.customer;
+      document.getElementById('invContract').textContent = s.contractCode + ' · ' + (s.contractName || '');
+      document.getElementById('invSettleAmt').textContent = money(s.amount) + ' 元';
+      document.getElementById('invDate').value = inv ? (inv.invoiceDate || '') : todayStr();
+      document.getElementById('invDate').disabled = !!readonly;
+      document.getElementById('invNo').value = inv ? (inv.invoiceNo || '') : '';
+      document.getElementById('invNo').disabled = !!readonly;
+      document.getElementById('invAmount').value = money(inv ? inv.amount : s.amount);
+      document.getElementById('invRemark').value = inv ? (inv.remark || '') : '';
+      document.getElementById('invRemark').disabled = !!readonly;
+      document.getElementById('btnInvSave').classList.toggle('hidden', !!readonly);
+      document.getElementById('invCancelBtn').textContent = readonly ? '关闭' : '取消';
+    }
+
     function openInvoice(settleId) {
+      openEdit(settleId);
+    }
+
+    function openEdit(settleId) {
       const s = findSettle(settleId);
       if (!s) return;
       if (invoiceOf(settleId)) {
         BMS.toast('该结算单已开票', 'warn');
         return;
       }
+      formMode = 'edit';
+      editingInvoiceId = '';
       pendingSettleId = settleId;
       document.getElementById('invTitle').textContent = '开票';
       document.getElementById('invSub').textContent = s.id;
-      document.getElementById('invCustomer').textContent = s.customer;
-      document.getElementById('invContract').textContent = s.contractCode + ' · ' + (s.contractName || '');
-      document.getElementById('invSettleAmt').textContent = money(s.amount) + ' 元';
-      document.getElementById('invDate').value = todayStr();
-      document.getElementById('invDate').disabled = false;
-      document.getElementById('invNo').value = '';
-      document.getElementById('invNo').disabled = false;
-      document.getElementById('invAmount').value = money(s.amount);
-      document.getElementById('invRemark').value = '';
-      document.getElementById('invRemark').disabled = false;
-      document.getElementById('btnInvSave').classList.remove('hidden');
+      fillInvoiceForm(s, null, false);
+      document.getElementById('btnInvSave').textContent = '确认开票';
       BMS.openModal('modal-invoice');
     }
 
     function openDetail(settleId) {
       const s = findSettle(settleId);
+      if (!s) return;
       const inv = invoiceOf(settleId);
-      if (!s || !inv) return;
+      formMode = 'view';
+      editingInvoiceId = '';
       pendingSettleId = '';
-      document.getElementById('invTitle').textContent = '开票详情';
-      document.getElementById('invSub').textContent = inv.id + ' · ' + s.id;
-      document.getElementById('invCustomer').textContent = s.customer;
-      document.getElementById('invContract').textContent = s.contractCode + ' · ' + (s.contractName || '');
-      document.getElementById('invSettleAmt').textContent = money(s.amount) + ' 元';
-      document.getElementById('invDate').value = inv.invoiceDate || '';
-      document.getElementById('invDate').disabled = true;
-      document.getElementById('invNo').value = inv.invoiceNo || '';
-      document.getElementById('invNo').disabled = true;
-      document.getElementById('invAmount').value = money(inv.amount);
-      document.getElementById('invRemark').value = inv.remark || '';
-      document.getElementById('invRemark').disabled = true;
-      document.getElementById('btnInvSave').classList.add('hidden');
+      document.getElementById('invTitle').textContent = '查看开票';
+      document.getElementById('invSub').textContent = inv ? (inv.id + ' · ' + s.id) : s.id;
+      fillInvoiceForm(s, inv, true);
       BMS.openModal('modal-invoice');
     }
 
+    function removeWaitSettle(settleId) {
+      const s = findSettle(settleId);
+      if (!s) return;
+      if (invoiceOf(settleId)) {
+        BMS.toast('已开票不可删除', 'warn');
+        return;
+      }
+      if (!confirm('确认删除待开票结算单 ' + settleId + '？将退回作业结算为待确认。')) return;
+      const all = loadAllSettlesRaw();
+      let found = false;
+      all.forEach(function (o) {
+        if (o.id === settleId) {
+          o.status = '待确认';
+          o.dueDate = '';
+          found = true;
+        }
+      });
+      if (found) {
+        saveAllSettlesRaw(all);
+      }
+      settles = settles.filter(function (x) { return x.id !== settleId; });
+      delete selectedIds[settleId];
+      renderList();
+      BMS.toast('已删除（退回待确认） ' + settleId);
+    }
+
     function saveInvoice() {
+      if (formMode === 'view') return;
       const s = findSettle(pendingSettleId);
       if (!s) return;
       if (invoiceOf(s.id)) {
@@ -814,7 +867,7 @@
       });
     })();
     fillCustomerFilter();
-    switchTab('');
+    switchTab('待开票');
   </script>
 </body>
 </html>

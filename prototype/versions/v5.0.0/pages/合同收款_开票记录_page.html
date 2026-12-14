@@ -15,10 +15,7 @@
 <body class="bg-slate-50" data-page="invoices" data-title="开票管理">
   <div id="app-root"></div>
   <div id="page-main">
-    <p class="text-xs text-slate-500 mb-4">
-      开票<strong>必须以结算单为依据</strong>（同时展示作业单号、合同）。仅「已对账确认」的结算单可开票。历史仅挂合同的开票记录仍可查阅。
-    </p>
-    <div class="flex flex-wrap gap-3 justify-between mb-5">
+<div class="flex flex-wrap gap-3 justify-between mb-5">
       <div class="flex flex-wrap gap-2">
         <select id="filterStatus" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm" onchange="renderInvoiceTable()"><option value="">全部来源</option><option value="settle">结算单开票</option><option value="legacy">历史合同开票</option></select>
       </div>
@@ -111,8 +108,7 @@
       <div class="relative bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] w-full max-w-md p-6">
         <h3 class="text-lg font-semibold mb-2">作废发票</h3>
         <p class="text-sm text-slate-600 leading-relaxed mb-1">确认将发票 <strong id="voidInvoiceNo">—</strong> 标记为「已作废」？</p>
-        <p class="text-xs text-slate-500 mb-4">仅更新状态，不涉及红冲流程；作废后不计入累计开票与待开票。</p>
-        <div class="flex gap-2">
+<div class="flex gap-2">
           <button type="button" onclick="confirmVoidInvoice()" class="bg-slate-700 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl text-sm">确认作废</button>
           <button type="button" onclick="BMS.closeModal('modal-void-invoice')" class="text-sm text-slate-500 px-3">取消</button>
         </div>

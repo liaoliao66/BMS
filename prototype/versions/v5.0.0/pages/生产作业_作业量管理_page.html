@@ -62,12 +62,7 @@
 <body class="bg-slate-50" data-page="ops-volume" data-title="作业量管理">
   <div id="app-root"></div>
   <div id="page-main">
-    <p class="text-xs text-slate-500 mb-4">
-      本页登记<strong>作业单</strong>，再点<strong>发起结算</strong>推送到结算页自动算额并确认。
-      <strong>预付款</strong>一单一结；<strong>月结</strong>按合同+自然月合并多张作业单。开票 / 收款以结算单为依据。
-    </p>
-
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
       <div class="flex gap-2">
         <button type="button" class="view-tab active" data-view="daily" onclick="switchView('daily')">日明细</button>
         <button type="button" class="view-tab" data-view="summary" onclick="switchView('summary')">汇总</button>
@@ -198,7 +193,6 @@
         <div class="shrink-0 px-5 py-3.5 border-b border-slate-100 flex justify-between items-center bg-slate-50/80">
           <div>
             <h3 class="text-base font-semibold text-slate-900" id="volFormTitle">按日登记作业量</h3>
-            <p class="text-[11px] text-slate-400 mt-0.5">结算金额不在本页录入</p>
           </div>
           <button type="button" class="w-8 h-8 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-white" onclick="BMS.closeModal('modal-vol')">
             <i class="fa-solid fa-xmark"></i>

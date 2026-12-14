@@ -55,26 +55,47 @@
     { code: "CNTR", name: "集装箱", cargoClass: "集装箱", status: "启用" },
   ];
 
-  /** 阶梯档：开始量/结束量 + 相对基准增减 + 本档固定减免（扣自单价） */
+  /**
+   * 阶梯档：开始量/结束量 + 折扣比(%)
+   * 折扣比 100 = 原价；90 = 九折。兼容旧字段 adjust（相对基准增减金额）。
+   */
+  function resolveDiscountRatio(tier, basePrice) {
+    const t = tier || {};
+    const base = Number(basePrice) || 0;
+    if (t.discountRatio != null && t.discountRatio !== "") {
+      const r = Number(t.discountRatio);
+      return isFinite(r) ? r : 100;
+    }
+    if (t.discount != null && t.discount !== "" && Number(t.discount) !== 100) {
+      const r = Number(t.discount);
+      if (isFinite(r)) return r;
+    }
+    let adjust = t.adjust;
+    if (adjust == null && t.price != null && base) adjust = Number(t.price) - base;
+    if (adjust != null && base) {
+      const r = ((base + Number(adjust)) / base) * 100;
+      return isFinite(r) ? Math.round(r * 100) / 100 : 100;
+    }
+    return 100;
+  }
+
   function tierPrice(levels, basePrice) {
     const base = basePrice != null ? Number(basePrice) : 0;
     return levels.map((x, i) => {
-      const adjust = x.adjust != null
-        ? Number(x.adjust)
-        : (x.price != null ? Number(x.price) - base : 0);
-      const discountAmt = x.discountAmt != null
-        ? Number(x.discountAmt)
-        : 0;
+      const discountRatio = resolveDiscountRatio(x, base);
+      const adjust = base ? Math.round((base * discountRatio / 100 - base) * 100) / 100 : 0;
+      const discountAmt = x.discountAmt != null ? Number(x.discountAmt) : 0;
+      const price = Math.round((base * discountRatio / 100 - discountAmt) * 100) / 100;
       return {
         level: i + 1,
         name: x.name || ("档" + (i + 1)),
         min: x.min != null ? Number(x.min) : 0,
         max: x.max == null || x.max === "" ? null : Number(x.max),
+        discountRatio: discountRatio,
         adjust: adjust,
         discountAmt: discountAmt,
-        // 兼容旧字段：派生展示用生效单价
-        price: base + adjust - discountAmt,
-        discount: 100,
+        price: price,
+        discount: discountRatio,
       };
     });
   }
@@ -82,33 +103,38 @@
   function normalizeTier(tiers, basePrice) {
     const base = basePrice != null ? Number(basePrice) : 0;
     return (tiers || []).map((t, i) => {
-      let adjust = t.adjust;
-      let discountAmt = t.discountAmt;
-      if (adjust == null && t.price != null) adjust = Number(t.price) - base;
-      if (discountAmt == null) discountAmt = 0;
-      adjust = Number(adjust) || 0;
-      discountAmt = Number(discountAmt) || 0;
+      const discountRatio = resolveDiscountRatio(t, base);
+      const discountAmt = t.discountAmt != null ? Number(t.discountAmt) : 0;
+      const adjust = base ? Math.round((base * discountRatio / 100 - base) * 100) / 100 : (Number(t.adjust) || 0);
+      const price = Math.round((base * discountRatio / 100 - (Number(discountAmt) || 0)) * 100) / 100;
       return {
         level: t.level != null ? Number(t.level) : i + 1,
         name: t.name || ("档" + (i + 1)),
         min: t.min != null ? Number(t.min) : 0,
         max: t.max == null || t.max === "" ? null : Number(t.max),
+        discountRatio: discountRatio,
         adjust: adjust,
-        discountAmt: discountAmt,
-        price: base + adjust - discountAmt,
-        discount: 100,
+        discountAmt: Number(discountAmt) || 0,
+        price: price,
+        discount: discountRatio,
       };
     });
   }
 
-  /** 生效单价 = 基准单价 + 增减 − 本档固定减免 */
+  /** 生效单价 = 基准单价 × 折扣比/100 − 本档固定减免（兼容旧增减口径） */
   function effectiveTierPrice(basePrice, tier) {
     const base = Number(basePrice) || 0;
     const t = tier || {};
+    const discountAmt = t.discountAmt != null ? Number(t.discountAmt) : 0;
+    if (t.discountRatio != null && t.discountRatio !== "") {
+      return base * (Number(t.discountRatio) / 100) - (Number(discountAmt) || 0);
+    }
+    if (t.discount != null && t.discount !== "" && Number(t.discount) !== 100 && t.adjust == null) {
+      return base * (Number(t.discount) / 100) - (Number(discountAmt) || 0);
+    }
     const adjust = t.adjust != null
       ? Number(t.adjust)
       : (t.price != null ? Number(t.price) - base : 0);
-    const discountAmt = t.discountAmt != null ? Number(t.discountAmt) : 0;
     return base + (Number(adjust) || 0) - (Number(discountAmt) || 0);
   }
 
@@ -658,6 +684,7 @@
     findProcessMode,
     tierPrice,
     normalizeTier,
+    resolveDiscountRatio,
     effectiveTierPrice,
     // 兼容旧调用
     makeProcess(nodes, price) {
