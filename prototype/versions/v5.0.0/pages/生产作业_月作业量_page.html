@@ -38,14 +38,7 @@
 <body class="bg-slate-50" data-page="monthly-volume" data-title="月作业量">
   <div id="app-root"></div>
   <div id="page-main">
-<div class="flex flex-wrap gap-2 mb-4" id="statusTabs">
-      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl active" data-tab="待结算" onclick="setStatusTab('待结算')">待结算 <span class="tabular-nums opacity-80" id="cntWait">0</span></button>
-      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="结算中" onclick="setStatusTab('结算中')">结算中 <span class="tabular-nums opacity-80" id="cntDoing">0</span></button>
-      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="已结算" onclick="setStatusTab('已结算')">已结算 <span class="tabular-nums opacity-80" id="cntDone">0</span></button>
-      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="" onclick="setStatusTab('')">全部 <span class="tabular-nums opacity-80" id="cntAll">0</span></button>
-    </div>
-
-    <div class="flex flex-wrap gap-3 justify-between mb-5">
+<div class="flex flex-wrap gap-3 justify-between mb-4">
       <div class="flex flex-wrap gap-2 items-end">
         <div>
           <label class="block text-[11px] text-slate-400 mb-1">起始月</label>
@@ -83,6 +76,13 @@
         <button type="button" onclick="doSearch()" class="btn-cta text-white text-sm px-4 py-2 rounded-xl">查询</button>
         <button type="button" onclick="doReset()" class="border bg-white text-sm px-4 py-2 rounded-xl text-slate-600">重置</button>
       </div>
+    </div>
+
+    <div class="flex flex-wrap gap-2 mb-4" id="statusTabs">
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl active" data-tab="待结算" onclick="setStatusTab('待结算')">待结算 <span class="tabular-nums opacity-80" id="cntWait">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="结算中" onclick="setStatusTab('结算中')">结算中 <span class="tabular-nums opacity-80" id="cntDoing">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="已结算" onclick="setStatusTab('已结算')">已结算 <span class="tabular-nums opacity-80" id="cntDone">0</span></button>
+      <button type="button" class="tab-btn text-sm px-3.5 py-1.5 rounded-xl" data-tab="" onclick="setStatusTab('')">全部 <span class="tabular-nums opacity-80" id="cntAll">0</span></button>
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-sm text-slate-500">
