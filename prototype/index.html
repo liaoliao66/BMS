@@ -12,6 +12,7 @@
     <h1 class="text-2xl font-semibold text-slate-900">经营管理系统 · 原型版本大厅</h1>
     <p class="mt-2 text-slate-600 text-sm leading-relaxed">
       <strong>v5.0.0</strong>：作业挂合同（月结/预付）· 结算订单对账开票回款 · 应收台账；
+      <strong>v4.2.0</strong>：周月报按一级部门计划填报 · 本周跟进手编 · 继承企微推送；
       <strong>v4.1.0</strong>：企微推送双通道（群消息 / 智能机器人个人）· M01/M02/M04–M11 可勾选方式；
       <strong>v4.0.0</strong>：落实驾驶舱主战（催办闭环 · 周月报 · 任务明细 · 绩效考核）；
       <strong>v1.0.0</strong>：精简重做（领导 + 部门负责人 · 年/月/周清单）；
@@ -20,7 +21,8 @@
     </p>
     <div class="mt-5 flex flex-wrap gap-3">
       <a href="./versions/v5.0.0/index.html" class="px-4 py-2.5 rounded-xl text-white text-sm" style="background:#0f766e">打开 v5.0.0</a>
-      <a href="./versions/v4.1.0/index.html" class="px-4 py-2.5 rounded-xl border border-teal-200 bg-teal-50 text-teal-900 text-sm font-medium">打开 v4.1.0</a>
+      <a href="./versions/v4.2.0/index.html" class="px-4 py-2.5 rounded-xl border border-teal-200 bg-teal-50 text-teal-900 text-sm font-medium">打开 v4.2.0</a>
+      <a href="./versions/v4.1.0/index.html" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">打开 v4.1.0</a>
       <a href="./versions/v4.0.0/index.html" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">打开 v4.0.0</a>
       <a href="./versions/v1.0.0/index.html" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm">打开 v1.0.0</a>
       <a href="./versions/v1.0.0/pages/年度目标_page.html" class="px-4 py-2.5 rounded-xl border border-teal-200 bg-teal-50 text-teal-900 text-sm font-medium">目标管理</a>
@@ -70,7 +72,32 @@
               </div>
             </td>
           </tr>
-          <tr class="border-t bg-teal-50/20">
+          <tr class="border-t bg-teal-50/40">
+            <td class="px-4 py-3 font-medium text-slate-900 whitespace-nowrap align-top">v4.2.0</td>
+            <td class="px-4 py-3 text-slate-600 align-top">周/月报按一级部门计划填报（公司计划分组；起止/状态/等级）；部门计划本周跟进手工编辑；含 v4.1 企微推送</td>
+            <td class="px-4 py-3 align-top">
+              <div class="space-y-1">
+                <div><a href="./versions/v4.2.0/index.html" class="text-teal-700 hover:underline font-medium">版本入口</a></div>
+                <div><a href="./versions/v4.2.0/pages/任务周报_page.html" class="text-teal-700 hover:underline">任务周报</a></div>
+                <div><a href="./versions/v4.2.0/pages/任务月报_page.html" class="text-teal-700 hover:underline">任务月报</a></div>
+                <div><a href="./versions/v4.2.0/pages/计划管理_page.html" class="text-teal-700 hover:underline">计划管理</a></div>
+                <div><a href="./versions/v4.2.0/pages/部门计划表_page.html" class="text-teal-700 hover:underline">部门计划表</a></div>
+              </div>
+            </td>
+            <td class="px-4 py-3 align-top">
+              <div class="space-y-1">
+                <div><a href="./versions/v4.2.0/pages/企微机器人配置_page.html" class="text-teal-700 hover:underline">企微通道</a></div>
+                <div><a href="./versions/v4.2.0/pages/推送消息模板_page.html" class="text-teal-700 hover:underline">消息模板</a></div>
+              </div>
+            </td>
+            <td class="px-4 py-3 align-top">
+              <div class="space-y-1">
+                <div><a href="../docs/versions/v4.2.0/scope.md" class="text-teal-700 hover:underline">范围说明</a></div>
+                <div><a href="../docs/versions/v4.2.0/prd.html" class="text-teal-700 hover:underline">PRD</a></div>
+              </div>
+            </td>
+          </tr>
+          <tr class="border-t">
             <td class="px-4 py-3 font-medium text-slate-900 whitespace-nowrap align-top">v4.1.0</td>
             <td class="px-4 py-3 text-slate-600 align-top">群消息（Webhook）+ 智能机器人（个人）；M01/M02/M04–M11 可勾选推送方式；只提醒不打开企微</td>
             <td class="px-4 py-3 align-top">
