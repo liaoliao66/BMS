@@ -52,13 +52,43 @@
     .person-row td { vertical-align: middle; }
     .child-row td:first-child { color: #94a3b8; }
     .chip { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 11px; background: #eef2f7; color: #64748b; border: 1px solid #e2e8f0; white-space: nowrap; }
+    .date-stack { line-height: 1.35; }
+    .date-stack .date-end { color: #94a3b8; margin-top: 2px; }
+    /* 全屏表视图：隐藏壳菜单，保留筛选/搜索 + 表 */
+    body.is-sheet-fs { overflow: hidden; }
+    body.is-sheet-fs #app-root > div > aside,
+    body.is-sheet-fs #app-root header { display: none !important; }
+    body.is-sheet-fs #app-root > div { min-height: 100vh; }
+    body.is-sheet-fs #app-root main { height: 100vh; overflow: hidden; }
+    body.is-sheet-fs #shell-content {
+      max-width: none !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 12px 16px !important;
+      height: 100%;
+      box-sizing: border-box;
+    }
+    body.is-sheet-fs #page-main {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    body.is-sheet-fs #toolbarBar { flex-shrink: 0; margin-bottom: 12px !important; }
+    body.is-sheet-fs #viewTable,
+    body.is-sheet-fs #viewCards {
+      flex: 1;
+      min-height: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800" data-page="taskMonthReport" data-title="任务月报" data-period-lock="month">
   <div id="app-root"></div>
   <div id="page-main" class="hidden">
 
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div id="toolbarBar" class="flex flex-wrap items-center justify-between gap-3 mb-4">
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" id="btnReset" class="text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600">
           <i class="fa-solid fa-rotate-right mr-1"></i>重置
@@ -83,20 +113,20 @@
       </div>
       <div class="flex items-center gap-2">
         <input type="search" id="kw" placeholder="请输入" class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm w-44" />
+        <button type="button" id="btnSheetFs" class="text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 inline-flex items-center gap-1.5" title="全屏表视图">
+          <i class="fa-solid fa-expand" id="btnSheetFsIcon"></i><span id="btnSheetFsLabel">全屏</span>
+        </button>
       </div>
     </div>
 
     <div id="viewTable" class="bg-white overflow-auto border border-[#e8eaed] rounded-lg shadow-[0_1px_2px_rgba(60,64,67,0.08)]">
-      <table class="grid-table min-w-[1280px]">
+      <table class="grid-table min-w-[1100px]">
         <thead>
           <tr>
             <th style="width:48px"><span class="col-head">序号</span></th>
             <th style="min-width:180px"><span class="col-head">公司计划</span></th>
-            <th style="min-width:200px"><span class="col-head">一级部门计划</span></th>
-            <th style="min-width:96px"><span class="col-head">开始时间</span></th>
-            <th style="min-width:96px"><span class="col-head">结束时间</span></th>
-            <th style="min-width:72px"><span class="col-head">状态</span></th>
-            <th style="min-width:64px"><span class="col-head">等级</span></th>
+            <th style="min-width:220px"><span class="col-head">一级部门计划</span></th>
+            <th style="min-width:104px"><span class="col-head">起止时间</span></th>
             <th style="min-width:160px"><span class="col-head" id="colPrevPlan">上周计划</span></th>
             <th style="min-width:160px"><span class="col-head" id="colDone">上周完成情况 <i class="fa-solid fa-pen"></i></span></th>
             <th style="min-width:160px"><span class="col-head" id="colPlan">本周计划 <i class="fa-solid fa-pen"></i></span></th>
@@ -708,7 +738,7 @@
     let html = "";
     let seq = 0;
     if (!groups.length) {
-      html = `<tr><td colspan="11" class="text-center text-slate-400 py-10">暂无一级部门计划，请先在计划管理拆解</td></tr>`;
+      html = `<tr><td colspan="8" class="text-center text-slate-400 py-10">暂无一级部门计划，请先在计划管理拆解</td></tr>`;
     } else {
       groups.forEach((g) => {
         const n = g.plans.length;
@@ -744,17 +774,24 @@
                   ${g.cp.priority ? `<div class="mt-1"><span class="${prioCls(g.cp.priority || "P2")}">${escapeHtml(g.cp.priority)}</span></div>` : ""}
                 </td>`
               : "";
+          const dateCell = `<td class="text-xs text-slate-600 whitespace-nowrap">
+              <div class="date-stack">
+                <div>${escapeHtml(pl.startDate || "—")}</div>
+                <div class="date-end">${escapeHtml(pl.endDate || "—")}</div>
+              </div>
+            </td>`;
           html += `<tr>
             <td class="text-slate-500">${seq}</td>
             ${cpCell}
             <td>
               <div class="font-medium text-slate-800">${escapeHtml(pl.name)}</div>
               <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(pl.dept || "")}</div>
+              <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                ${statusTagHtml(st)}
+                <span class="${prioCls(prio)}">${prio}</span>
+              </div>
             </td>
-            <td class="text-xs text-slate-600 whitespace-nowrap">${escapeHtml(pl.startDate || "—")}</td>
-            <td class="text-xs text-slate-600 whitespace-nowrap">${escapeHtml(pl.endDate || "—")}</td>
-            <td>${statusTagHtml(st)}</td>
-            <td><span class="${prioCls(prio)}">${prio}</span></td>
+            ${dateCell}
             <td>${prevPlanCell}</td>
             <td>${doneCell}</td>
             <td>${planCell}</td>
@@ -799,6 +836,23 @@
     render();
   }
 
+  function syncSheetFsBtn() {
+    const on = document.body.classList.contains("is-sheet-fs");
+    const icon = document.getElementById("btnSheetFsIcon");
+    const label = document.getElementById("btnSheetFsLabel");
+    const btn = document.getElementById("btnSheetFs");
+    if (icon) icon.className = on ? "fa-solid fa-compress" : "fa-solid fa-expand";
+    if (label) label.textContent = on ? "退出全屏" : "全屏";
+    if (btn) btn.title = on ? "退出全屏（Esc）" : "全屏表视图";
+  }
+  function setSheetFs(on) {
+    document.body.classList.toggle("is-sheet-fs", !!on);
+    syncSheetFsBtn();
+  }
+  function toggleSheetFs() {
+    setSheetFs(!document.body.classList.contains("is-sheet-fs"));
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     user = BMS4.getRoleUser();
     canEdit = user.role === "部门长";
@@ -837,6 +891,13 @@
       BMSUI.toast("已重置为已保存内容");
     };
     document.getElementById("kw").addEventListener("input", render);
+    const btnFs = document.getElementById("btnSheetFs");
+    if (btnFs) btnFs.onclick = toggleSheetFs;
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.body.classList.contains("is-sheet-fs")) {
+        setSheetFs(false);
+      }
+    });
     loadDraft();
     render();
   });
