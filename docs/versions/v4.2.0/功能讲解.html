@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>经营管理系统 · V4.2.0 功能讲解</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-400: #94a3b8;
+      --slate-500: #64748b;
+      --slate-600: #475569;
+      --slate-700: #334155;
+      --slate-800: #1e293b;
+      --slate-900: #0f172a;
+      --toc-w: 260px;
+      --content-max: 940px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--slate-50);
+      color: var(--slate-800);
+      line-height: 1.7;
+    }
+    .layout { display: flex; min-height: 100vh; }
+    .toc {
+      position: sticky;
+      top: 0;
+      align-self: flex-start;
+      width: var(--toc-w);
+      flex-shrink: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--slate-900);
+      color: var(--slate-200);
+      padding: 20px 14px 32px;
+      border-right: 1px solid var(--slate-800);
+    }
+    .toc-brand {
+      font-size: 12px;
+      color: var(--slate-400);
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .toc-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      margin: 0 0 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--slate-700);
+    }
+    .toc nav a {
+      display: block;
+      color: var(--slate-300);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+      line-height: 1.4;
+    }
+    .toc nav a:hover { background: var(--slate-800); color: #fff; }
+    .toc nav a.active { background: var(--slate-700); color: #fff; }
+    .toc nav a.l2 { padding-left: 22px; font-size: 12px; color: var(--slate-400); }
+    .toc nav a.l3 { padding-left: 34px; font-size: 12px; color: var(--slate-500); }
+    .main-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      min-width: 0;
+      padding: 28px 24px 64px;
+    }
+    .main {
+      max-width: var(--content-max);
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 36px 40px 48px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .status {
+      color: var(--slate-500);
+      font-size: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+    .status.error { color: #b91c1c; }
+    #content h1 {
+      font-size: 1.75rem;
+      color: var(--slate-900);
+      margin: 0 0 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--slate-200);
+    }
+    #content h2 {
+      font-size: 1.35rem;
+      color: var(--slate-900);
+      margin: 2rem 0 0.85rem;
+      padding-top: 0.5rem;
+      scroll-margin-top: 16px;
+    }
+    #content h3 {
+      font-size: 1.1rem;
+      color: var(--slate-800);
+      margin: 1.5rem 0 0.6rem;
+      scroll-margin-top: 16px;
+    }
+    #content h4 {
+      font-size: 1rem;
+      color: var(--slate-700);
+      margin: 1.25rem 0 0.5rem;
+      scroll-margin-top: 16px;
+    }
+    #content p { margin: 0.65rem 0; }
+    #content ul, #content ol { margin: 0.5rem 0 0.5rem 1.25rem; padding: 0; }
+    #content li { margin: 0.25rem 0; }
+    #content a { color: var(--slate-700); text-decoration: underline; text-underline-offset: 2px; }
+    #content a:hover { color: var(--slate-900); }
+    #content hr {
+      border: none;
+      border-top: 1px solid var(--slate-200);
+      margin: 1.75rem 0;
+    }
+    #content blockquote {
+      margin: 1rem 0;
+      padding: 0.75rem 1rem;
+      border-left: 3px solid var(--slate-400);
+      background: var(--slate-100);
+      color: var(--slate-600);
+      border-radius: 0 8px 8px 0;
+    }
+    #content blockquote p { margin: 0.35rem 0; }
+    #content table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin: 1rem 0;
+      overflow-x: auto;
+      display: block;
+    }
+    #content thead { background: var(--slate-100); }
+    #content th, #content td {
+      border: 1px solid var(--slate-200);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+      color: var(--slate-700);
+    }
+    #content th {
+      font-weight: 600;
+      color: var(--slate-800);
+      white-space: nowrap;
+    }
+    #content tbody tr:nth-child(even) { background: var(--slate-50); }
+    #content code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.86em;
+      background: var(--slate-100);
+      color: var(--slate-700);
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+      border: 1px solid var(--slate-200);
+    }
+    #content pre {
+      background: var(--slate-800);
+      color: var(--slate-100);
+      padding: 1rem 1.15rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 1rem 0;
+      border: 1px solid var(--slate-700);
+    }
+    #content pre code {
+      background: transparent;
+      border: none;
+      color: inherit;
+      padding: 0;
+      font-size: 0.85rem;
+    }
+    #content .mermaid {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 8px;
+      padding: 1rem;
+      margin: 1rem 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+    .footer-note {
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--slate-200);
+      font-size: 12px;
+      color: var(--slate-400);
+    }
+    @media (max-width: 900px) {
+      .layout { flex-direction: column; }
+      .toc {
+        position: relative;
+        width: 100%;
+        height: auto;
+        max-height: 42vh;
+      }
+      .main { padding: 24px 18px 36px; border-radius: 0; border-left: none; border-right: none; }
+      .main-wrap { padding: 0 0 48px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="toc" id="toc">
+      <div class="toc-brand">BMS · v4.2.0</div>
+      <h2 class="toc-title">功能讲解目录</h2>
+      <nav id="toc-nav" aria-label="目录导航">
+        <p style="font-size:12px;color:#94a3b8;padding:0 10px;">加载中…</p>
+      </nav>
+    </aside>
+    <div class="main-wrap">
+      <article class="main">
+        <div id="status" class="status">正在加载功能讲解…</div>
+        <div id="content" hidden></div>
+        <p class="footer-note" id="footer-note" hidden>本文档由 <code>功能讲解.md</code> 渲染 · 功能讲解（非操作手册）</p>
+      </article>
+    </div>
+  </div>
+<textarea id="guide-src" hidden># 经营管理系统 · 功能讲解（v4.2.0）
+
+> 本文说明系统**各功能模块是干什么的**、如何帮助提升协作效率；不是逐步操作手册。  
+> 贯穿示例：公司 **2026 年收款目标 1700 万** → 市场开发部计划（含长期节点）→ **本周周任务**（我本周干啥、如何支撑计划）。
+
+---
+
+## 1. 一句话结论
+
+系统把「公司目标 → 部门计划（含长期节点）→ **本周周任务** → 周月跟进 → 催办督办 → 企微提醒」串成一条可看见、可催办、可复盘的链路：员工清楚本周干啥，部长清楚本周动作如何支撑计划。
+
+| 痛点（没有系统时） | 系统怎么提效 |
+|--------------------|--------------|
+| 目标只在会上说，落地看不清 | 公司计划挂树，部门计划挂长期节点 |
+| 「这周我干啥」靠口头 | 任务以**周任务**为主，待办即本周清单 |
+| 周报月报各写各的、对不上计划 | 按一级部门计划填报，对照本周任务 |
+| 催办靠微信群刷屏 | 催办闭环 + 企微定点提醒 |
+
+---
+
+## 2. 谁用什么（本讲解角色）
+
+| 角色 | 原型演示人 | 本场景职责 |
+|------|------------|------------|
+| 总经理 | 李家治 | 定公司收款目标、盯总体缺口、必要时催办 |
+| 市场部部长 | 钱旦 | 把 1700 万里市场部份额拆成部门计划与长期节点；**派本周周任务**、写周月报、催本部门 |
+| 市场部员工 | 张凯 | **看本周待办执行**、更新进展、回催办；用本周动作支撑挂接的部门计划 |
+
+> 说明：原型中还有「计划管理员」等角色，本篇聚焦上述三人，便于业务同事理解主链路。
+
+---
+
+## 3. 模拟数据：1700 万收款如何拆开
+
+### 3.1 公司层
+
+| 字段 | 示例值 |
+|------|--------|
+| 公司计划名称 | 2026 年收款目标 1700 万 |
+| 责任人 | 总经理 · 李家治 |
+| 周期 | 2026-01-01 ～ 2026-12-31 |
+| 优先级 | P0 |
+| 口径说明 | 全年经营收款（含当期业务回款 + 清欠），**统一以财务确认到账为准**（非开票、非合同额） |
+
+### 3.2 市场开发部承担份额（拟定）
+
+| 承担方 | 金额（万） | 说明 |
+|--------|------------|------|
+| 市场开发部（主责） | **1200** | 客户商务、催票催款、增量合同落地 |
+| 其他部门协同 | 500 | 如生产交付配合、结算资料等（本篇不展开） |
+| **公司合计** | **1700** | — |
+
+### 3.3 市场部部门计划（一级，部长钱旦）+ 长期节点
+
+> **口径：** 年/季/月**长期节点写在计划里**；任务只写**本周要做成的动作**。
+
+| 编码 | 部门计划 | 目标金额（万） | 计划内长期节点（示例） | 负责人 | 配合 |
+|------|----------|----------------|------------------------|--------|------|
+| M-A | 核心客户回款保障 | 600 | 祥云到账 8 月底；延长回款 9 月中 | 钱旦 | 张凯 |
+| M-B | 增量业务收款落地 | 400 | 球团首船商务三季度；平鄂煤节奏 10 月底 | 钱旦 | 张凯 |
+| M-C | 历史欠款清收 | 200 | 欠款清单按月滚动催收 | 钱旦 | 张凯 |
+| **小计** | — | **1200** | — | — | — |
+
+### 3.4 本周周任务（固定一周）
+
+| 项 | 值 |
+|----|-----|
+| 演示周 | **2026-W34** |
+| 时间范围 | **2026-08-17（一）～ 2026-08-23（日）** |
+| 演示「今天」 | 2026-08-18（二） |
+
+本周清单回答两件事：**我本周干啥**、**怎么支撑挂接的部门计划**。
+
+| 本周任务 | 挂接计划 | 处理人 | 本周起止 | 本周要做成的事 | 对计划的支撑 |
+|----------|----------|--------|----------|----------------|--------------|
+| 祥云已开票部分到账跟催 | M-A | 张凯 | 08-17～08-21 | 对接客户/财务确认本周可到账节点 | 支撑核心客户回款周进度（冲 8 月底节点） |
+| 祥云未开票审批推进 | M-A | 钱旦 | 08-17～08-21 | 本周内推动审批过会或明确卡点 | 扫清到账前置障碍 |
+| 延长招采缺件本周补齐 | M-A | 张凯 | 08-18～08-22 | 交齐招采缺件清单 | 为 9 月中回款节点清路 |
+| 球团首船商务纪要落地 | M-B | 张凯 | 08-17～08-22 | 确认本周商务条款并纪要归档 | 支撑增量收款落地（冲三季度节点） |
+| 历史欠款 3 户本周催收 | M-C | 张凯 | 08-17～08-23 | 核对清单并完成 3 户催收动作 | 支撑清欠滚动目标 |
+
+### 3.5 拆解关系（流程）
+
+```mermaid
+flowchart TD
+  A[公司计划<br/>2026收款目标1700万<br/>总经理李家治] --> B[市场开发部份额<br/>1200万]
+  A --> Z[其他部门协同<br/>500万]
+  B --> C1[部门计划 M-A<br/>核心客户回款 600万<br/>长期节点写在计划]
+  B --> C2[部门计划 M-B<br/>增量业务收款 400万<br/>长期节点写在计划]
+  B --> C3[部门计划 M-C<br/>历史欠款清收 200万<br/>长期节点写在计划]
+  C1 --> T1[本周周任务 W34<br/>祥云到账跟催 / 延长补件 · 张凯/钱旦]
+  C2 --> T2[本周周任务 W34<br/>球团商务纪要 · 张凯]
+  C3 --> T3[本周周任务 W34<br/>欠款3户催收 · 张凯]
+  T1 --> W[周报对照计划 · 催办/督办 · 企微提醒]
+  T2 --> W
+  T3 --> W
+```
+
+**文字解读：** 总经理先立公司目标；市场部长把 1200 万拆成 3 条一级部门计划，并把 8 月底/三季度等**长期节点写进计划**；再按周下达「本周动作」周任务；周报按计划回写，看本周是否真正支撑计划进度。
+
+---
+
+## 4. 正常流程：三人如何配合提效
+
+### 4.1 正常流程
+
+| 步骤 | 谁 | 做什么 | 效率收益 |
+|------|----|--------|----------|
+| 1 | 总经理 | 在公司计划表下达「收款 1700 万」 | 目标唯一、全员同一口径 |
+| 2 | 市场部长 | 新建/维护部门计划 M-A/B/C，**长期节点写在计划** | 责任到部门；节点不塞进任务 |
+| 3 | 市场部长 | 按周下达本周周任务（挂接计划、本周起止明确） | 员工打开就知道「本周干啥」 |
+| 4 | 员工 | 待办执行本周件，更新进展/跟进 | 少问「做到哪了」 |
+| 5 | 部长 | 按一级部门计划写周报，对照本周任务 | 汇报=计划支撑，不是流水账 |
+| 6 | 总经理 | 驾驶舱 / 部门计划表看缺口，必要时催办 | 盯异常而不是盯全员聊天 |
+
+### 4.2 边界情况
+
+| 场景 | 系统作用 |
+|------|----------|
+| 周任务临期未完成 | 临期提醒（企微可推），部长可提前介入或改派本周件 |
+| 长期节点临近但本周无动作 | 在计划跟进中补节点说明，并补派对应周任务 |
+| 催办已回复待复检 | 催办闭环：发起 → 回复 → 复检，避免「催了没下文」 |
+| 员工请假/转派 | 本周任务可转派，责任不断档 |
+
+### 4.3 异常兜底
+
+| 场景 | 建议 |
+|------|------|
+| 部门计划金额加总 ≠ 1200 万 | 部长在部门计划表核对；总经理在公司层看总缺口 |
+| 周任务未挂部门计划 | 临时任务可存在，但收款类周任务建议必须挂计划，便于汇总 |
+| 把「8 月底到账」直接建成一条跨月任务 | 长期节点放计划；任务拆成当周可完成动作 |
+| 只开群催、不建本周任务 | 企微提醒可配，但复盘仍以计划 + 周任务为准 |
+
+---
+
+## 5. 各功能模块是干什么的
+
+按 v4.2.0 菜单逻辑说明「模块价值」，并结合 1700 万场景举例。
+
+### 5.1 落实驾驶舱（总经理主战）
+
+| 项 | 说明 |
+|----|------|
+| 干什么 | 一眼看催办、缺口、异常，而不是翻多个表 |
+| 对效率 | 总经理每天先看「该催谁、哪里红」 |
+| 收款场景 | 发现市场部「历史欠款」延期 → 发起催办给钱旦 |
+
+### 5.2 公司计划表
+
+| 项 | 说明 |
+|----|------|
+| 干什么 | 维护公司级目标（本例：收款 1700 万） |
+| 对效率 | 目标入口统一，避免多份 Excel 版本 |
+| 收款场景 | 李家治下达并跟踪总进度 |
+
+### 5.3 部门计划表 / 计划管理
+
+| 项 | 说明 |
+|----|------|
+| 干什么 | 把公司目标拆成部门计划树；**长期节点写在计划**；可编辑跟进 |
+| 对效率 | 部长用树管理本部门责任与节点，不用把季度目标塞进任务 |
+| 收款场景 | 钱旦建 M-A/B/C 及「8 月底祥云到账」等子节点；本周动作另派周任务 |
+
+### 5.4 任务管理 / 整体任务表
+
+| 项 | 说明 |
+|----|------|
+| 干什么 | 把计划拆成**本周可执行**的周任务；员工执行，领导监督 |
+| 对效率 | 颗粒度＝「我本周干啥」，避免把季度节点塞进一条大任务 |
+| 收款场景 | W34「祥云到账跟催」挂 M-A，起止 08-17～08-21，处理人张凯 |
+
+### 5.5 我的待办
+
+| 项 | 说明 |
+|----|------|
+| 干什么 | 个人**本周**该处理的周任务、催办、填报入口 |
+| 对效率 | 员工打开系统就知道本周清单，少被群消息淹没 |
+| 收款场景 | 张凯待办里看到本周催款/补件周任务与催办回复 |
+
+### 5.6 任务周报 / 任务月报
+
+| 项 | 说明 |
+|----|------|
+| 干什么 | 按**一级部门计划**填「上期计划 / 完成情况 / 本期计划」 |
+| 对效率 | 汇报对齐计划，总经理/部长对照缺口，而不是读散文 |
+| 收款场景 | 钱旦按 M-A/B/C 写本周完成（对照周任务）与下周催款重点 |
+
+### 5.7 任务督办
+
+| 项 | 说明 |
+|----|------|
+| 干什么 | 对重点事项下达督办、跟踪到期 |
+| 对效率 | 正式督办与日常催办区分，适合阶段攻坚 |
+| 收款场景 | 季度末对「增量收款 400 万」下达督办 |
+
+### 5.8 催办（详情内 / 列表操作）
+
+| 项 | 说明 |
+|----|------|
+| 干什么 | 对具体人发起要求说明 + 期望回复日，形成闭环 |
+| 对效率 | 催办有据可查，可复检，减少「说过就忘」 |
+| 收款场景 | 李家治催钱旦；钱旦催张凯回复未回款原因与节点 |
+
+### 5.9 绩效考核
+
+| 项 | 说明 |
+|----|------|
+| 干什么 | 把落实情况纳入考核视角（与计划/任务数据关联） |
+| 对效率 | 用数据说话，减少年底扯皮 |
+| 收款场景 | 结合市场部计划完成率、逾期任务等做阶段评价 |
+
+### 5.10 会议纪要
+
+| 项 | 说明 |
+|----|------|
+| 干什么 | 沉淀例会结论，关联相关人 |
+| 对效率 | 会上定的收款动作可回溯 |
+| 收款场景 | 周例会纪要写明「祥云付款节点」 |
+
+### 5.11 企微通道 / 消息模板
+
+| 项 | 说明 |
+|----|------|
+| 干什么 | 配置群消息（Webhook）与智能机器人（个人应用消息）；按消息类型勾渠道 |
+| 对效率 | 临期、催办、周月报待填自动提醒，少靠人肉转发 |
+| 收款场景 | 任务临期推张凯；催办待回复推个人 |
+
+**配置原则（提效相关）：** 先定「要推哪些消息类型」，再选渠道；仅勾了智能机器人的类型才需配机器人凭证。
+
+---
+
+## 6. 角色视角：各自看什么最省时间
+
+### 6.1 总经理 · 李家治
+
+| 优先打开 | 目的 |
+|----------|------|
+| 落实驾驶舱 | 看红灯与催办 |
+| 公司计划表 | 确认 1700 万总进度 |
+| 部门计划表 | 看市场部 1200 万拆解是否健康 |
+| 任务周报/月报（只读汇总） | 对照计划看本周动作 |
+
+### 6.2 市场部部长 · 钱旦
+
+| 优先打开 | 目的 |
+|----------|------|
+| 部门计划表 | 维护 M-A/B/C 与长期节点、写跟进 |
+| 任务管理 | **派本周周任务**、盯本周逾期 |
+| 任务周报/月报 | 按一级计划填报，对照本周周任务 |
+| 催办/督办 | 推动卡点 |
+
+### 6.3 市场部员工 · 张凯
+
+| 优先打开 | 目的 |
+|----------|------|
+| 我的待办 | **本周**执行清单（我本周干啥） |
+| 任务管理（我的） | 更新本周进展、跟进记录；看清挂接哪条计划 |
+| 催办回复 | 按时回复部长/总经理催办 |
+
+---
+
+## 7. 风险与使用建议
+
+| 优先级 | 风险 | 建议 |
+|--------|------|------|
+| P0 | 只建公司目标，不拆部门计划 | 收款类目标必须拆到部门计划 |
+| P0 | 周任务不挂计划 / 把长期节点建成跨月大任务 | 关键收款周任务挂一级部门计划；长期节点写计划 |
+| P1 | 周报写流水、不对计划 | 坚持按一级部门计划三栏填写，并对照本周周任务 |
+| P1 | 企微全开造成打扰 | 按推荐：周月报走群，个人催办走智能机器人 |
+| P2 | 误用开票/合同额当进度 | 本版口径已定为**到账**；汇报与计划进度均按到账统计 |
+
+---
+
+## 8. 已确认事项
+
+| 项 | 结论 |
+|----|------|
+| 收款口径 | **到账**（财务确认） |
+| 市场部 1200 万 / 他部门 500 万 | 维持本拟订拆解，暂不调整 |
+| 案例任务颗粒度 | **周任务**为主；长期节点写在计划 |
+| 演示周 | **2026-W34（2026-08-17～08-23）** |
+| 推送 GitHub | 本轮不推送 |
+
+> 若后续需补「计划管理员」专章，可另开一版说明。
+
+---
+
+*文档版本：对齐原型 v4.2.0 · 功能讲解 · 模拟数据仅供理解链路*
+</textarea>
+<script>
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: "neutral",
+      securityLevel: "loose",
+      flowchart: { htmlLabels: true }
+    });
+
+    function slugify(text) {
+      return String(text)
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^\w\u4e00-\u9fff\-]/g, "");
+    }
+
+    function buildToc(container, nav) {
+      const heads = container.querySelectorAll("h1, h2, h3, h4");
+      nav.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      heads.forEach(function (h) {
+        if (!h.id) h.id = slugify(h.textContent);
+        const level = parseInt(h.tagName.substring(1), 10);
+        if (level === 1) return;
+        const a = document.createElement("a");
+        a.href = "#" + h.id;
+        a.textContent = h.textContent;
+        a.className = "l" + level;
+        frag.appendChild(a);
+      });
+      if (!frag.childNodes.length) {
+        nav.innerHTML = '<p style="font-size:12px;color:#94a3b8;padding:0 10px;">暂无目录</p>';
+        return;
+      }
+      nav.appendChild(frag);
+    }
+
+    async function renderMermaid(container) {
+      const blocks = container.querySelectorAll("pre code.language-mermaid, pre code.lang-mermaid");
+      let failCount = 0;
+      for (let idx = 0; idx < blocks.length; idx++) {
+        const code = blocks[idx];
+        const pre = code.parentElement;
+        const div = document.createElement("div");
+        div.className = "mermaid";
+        div.textContent = code.textContent;
+        div.setAttribute("data-mermaid-idx", String(idx));
+        pre.replaceWith(div);
+        try {
+          await mermaid.run({ nodes: [div] });
+        } catch (err) {
+          failCount++;
+          const fallback = document.createElement("pre");
+          fallback.className = "mermaid-fallback";
+          fallback.style.cssText = "background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px;border-radius:8px;font-size:12px;overflow:auto;white-space:pre-wrap;";
+          fallback.textContent = "流程图渲染失败（不影响正文阅读），源码：\n" + code.textContent;
+          div.replaceWith(fallback);
+          console.warn("Mermaid block " + idx + " failed", err);
+        }
+      }
+      if (failCount) {
+        const note = document.createElement("p");
+        note.className = "footer-note";
+        note.style.color = "#b45309";
+        note.textContent = "部分 Mermaid 流程图未能渲染（共 " + failCount + " 处），正文与表格已正常加载。";
+        container.appendChild(note);
+      }
+    }
+
+    async function renderMarkdown(md) {
+      const status = document.getElementById("status");
+      const content = document.getElementById("content");
+      const nav = document.getElementById("toc-nav");
+      marked.setOptions({ gfm: true, breaks: false });
+      content.innerHTML = marked.parse(md);
+      content.querySelectorAll("h1, h2, h3, h4").forEach(function (h) {
+        if (!h.id) h.id = slugify(h.textContent);
+      });
+      buildToc(content, nav);
+      status.hidden = true;
+      content.hidden = false;
+      document.getElementById("footer-note").hidden = false;
+      await renderMermaid(content);
+    }
+
+    async function loadGuide() {
+      const status = document.getElementById("status");
+      const nav = document.getElementById("toc-nav");
+      const embedded = document.getElementById("guide-src");
+      try {
+        if (location.protocol === "file:" && embedded && embedded.value.trim()) {
+          await renderMarkdown(embedded.value);
+          return;
+        }
+        const res = await fetch("./功能讲解.md", { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        await renderMarkdown(await res.text());
+      } catch (err) {
+        if (embedded && embedded.value.trim()) {
+          try {
+            await renderMarkdown(embedded.value);
+            return;
+          } catch (e2) {
+            err = e2;
+          }
+        }
+        status.className = "status error";
+        status.textContent = "功能讲解加载失败: " + (err && err.message ? err.message : String(err));
+        nav.innerHTML = '<p style="font-size:12px;color:#94a3b8;padding:0 10px;">load failed</p>';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadGuide);
+  </script>
+</body>
+</html>

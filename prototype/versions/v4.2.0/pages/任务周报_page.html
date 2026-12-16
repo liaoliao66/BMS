@@ -17,6 +17,8 @@
       border-bottom: 1px solid #e2e8f0; box-shadow: 0 1px 0 #e2e8f0;
     }
     .grid-table tbody tr:hover td { background: #fafbfc; }
+    .grid-table td.cp-merge { vertical-align: middle; background: #fafbfc; font-weight: 500; color: #334155; max-width: 200px; }
+    .grid-table tr:hover td.cp-merge { background: #f3f4f6; }
     #viewTable, #viewCards { max-height: calc(100vh - 200px); }
     .col-head { display: inline-flex; align-items: center; gap: 4px; }
     .col-head i { font-size: 10px; color: #9aa0a6; }
@@ -114,6 +116,9 @@
           <button type="button" id="btnPeopleCollapse" class="text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600">一键收起</button>
           <button type="button" id="btnPeopleExpand" class="text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600">全部展开</button>
         </div>
+        <label class="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-600 cursor-pointer" title="上期计划、完成情况、本期计划均为空时不展示该行">
+          <input type="checkbox" id="hideEmptyRows" class="rounded" checked /> 隐藏空填报行
+        </label>
       </div>
       <div class="period-bar">
         <button type="button" class="period-btn" id="btnPrev"><i class="fa-solid fa-chevron-left text-xs"></i></button>
@@ -129,7 +134,7 @@
     </div>
 
     <div id="viewTable" class="bg-white overflow-auto border border-[#e8eaed] rounded-lg shadow-[0_1px_2px_rgba(60,64,67,0.08)]">
-      <table class="grid-table min-w-[1100px]">
+      <table class="grid-table min-w-[1240px]">
         <thead>
           <tr>
             <th style="width:48px"><span class="col-head">序号</span></th>
@@ -146,10 +151,11 @@
       </table>
     </div>
     <div id="viewCards" class="hidden bg-white overflow-auto border border-[#e8eaed] rounded-lg shadow-[0_1px_2px_rgba(60,64,67,0.08)]">
-      <table class="grid-table min-w-[1200px]">
+      <table class="grid-table min-w-[1340px]">
         <thead>
           <tr>
             <th style="width:56px"><span class="col-head">序号</span></th>
+            <th style="min-width:180px"><span class="col-head">公司计划</span></th>
             <th style="min-width:220px"><span class="col-head">填写人 / 一级部门计划</span></th>
             <th style="min-width:160px"><span class="col-head" id="colPrevPlanPeople">上周计划</span></th>
             <th style="min-width:160px"><span class="col-head" id="colDonePeople">上周完成情况</span></th>
@@ -272,6 +278,43 @@
     return r ? r.planText || "" : "";
   }
 
+  function hideEmptyRowsOn() {
+    const el = document.getElementById("hideEmptyRows");
+    return !!(el && el.checked);
+  }
+
+  function textsEmpty(prevTxt, doneTxt, planTxt) {
+    return !(String(prevTxt || "").trim() || String(doneTxt || "").trim() || String(planTxt || "").trim());
+  }
+
+  /** 汇总态：取该一级计划在本周期/上周期的计划与总结文本 */
+  function planRowFillTexts(planId) {
+    const prevKey = prevPeriodKey();
+    const prevRows = prevKey
+      ? BMS4.periodReports.filter(
+          (r) => r.periodType === periodType && r.periodKey === prevKey && r.deptPlanId === planId
+        )
+      : [];
+    const currRows = BMS4.periodReports.filter(
+      (r) => r.periodType === periodType && r.periodKey === periodKey() && r.deptPlanId === planId
+    );
+    return {
+      prev: prevRows.map((r) => r.planText || "").join("\n"),
+      done: currRows.map((r) => r.doneText || "").join("\n"),
+      plan: currRows.map((r) => r.planText || "").join("\n"),
+    };
+  }
+
+  function shouldHidePlanRow(pl) {
+    if (!hideEmptyRowsOn()) return false;
+    if (canEdit) {
+      const d = draft[pl.id] || { planText: "", doneText: "" };
+      return textsEmpty(prevPlanText(pl.id), d.doneText, d.planText);
+    }
+    const t = planRowFillTexts(pl.id);
+    return textsEmpty(t.prev, t.done, t.plan);
+  }
+
   function statusTagHtml(st) {
     const s = st || "—";
     let cls = "background:#f1f3f4;color:#5f6368";
@@ -280,6 +323,23 @@
     else if (s === "延期") cls = "background:#fce8e6;color:#c5221f";
     else if (s === "已完成") cls = "background:#e6f4ea;color:#137333";
     return `<span class="tag" style="${cls}">${escapeHtml(s)}</span>`;
+  }
+
+  /** 公司计划列：名称 + 当前状态 + 等级（部门计划均挂接公司计划） */
+  function companyPlanCellHtml(cp) {
+    if (!cp || !cp.id || cp.id === "__none__") return "";
+    const prio = cp.priority || "P2";
+    const st = cp.status || "进行中";
+    return `<div class="font-medium text-slate-800 leading-snug">${escapeHtml(cp.name || "—")}</div>
+      <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+        ${statusTagHtml(st)}
+        <span class="${prioCls(prio)}">${escapeHtml(prio)}</span>
+      </div>`;
+  }
+
+  function companyPlanById(id) {
+    if (!id || id === "__none__") return null;
+    return BMS4.COMPANY_PLANS.find((c) => c.id === id) || null;
   }
 
   function gmPrevPlan(planId) {
@@ -604,7 +664,21 @@
         return (u && (u.name.includes(kw) || u.dept.includes(kw))) || (cp && cp.name.includes(kw)) || (pl && pl.name.includes(kw));
       });
 
-    const groups = groupReportsByPerson(reps);
+    let groups = groupReportsByPerson(reps);
+    const hideEmpty = hideEmptyRowsOn();
+    if (hideEmpty) {
+      groups = groups
+        .map((g) => {
+          const items = g.items.filter((r) => {
+            const prev = prevKey
+              ? BMS4.getPeriodReport(r.userId, periodType, prevKey, r.deptPlanId || r.companyPlanId)
+              : null;
+            return !textsEmpty((prev && prev.planText) || "", r.doneText, r.planText);
+          });
+          return { ...g, items };
+        })
+        .filter((g) => g.items.length);
+    }
     // 搜索命中公司计划时自动展开对应人员，便于定位
     if (kw) {
       groups.forEach((g) => {
@@ -618,8 +692,16 @@
 
     if (!groups.length) {
       document.getElementById("tbodyPeople").innerHTML =
-        `<tr><td colspan="6" class="text-center text-slate-400 py-10">该周期暂无部门长提交的${reportNoun()}</td></tr>`;
+        `<tr><td colspan="7" class="text-center text-slate-400 py-10">${
+          hideEmpty ? "暂无已填报内容（可关闭「隐藏空填报行」查看全部）" : "该周期暂无部门长提交的" + reportNoun()
+        }</td></tr>`;
       return;
+    }
+
+    const cpOrder = new Map(BMS4.COMPANY_PLANS.map((c, i) => [c.id, i]));
+    function cpIdOfReport(r) {
+      const pl = BMS4.planById(r.deptPlanId || r.companyPlanId);
+      return r.companyPlanId || (pl && pl.companyPlanId) || "";
     }
 
     let html = "";
@@ -632,6 +714,7 @@
       }"><i class="fa-solid fa-caret-${expanded ? "down" : "right"}"></i></button>`;
       html += `<tr class="person-row" data-person-row="${g.userId}">
         <td class="text-slate-500 whitespace-nowrap">${gi + 1}</td>
+        <td class="text-slate-400 text-xs">—</td>
         <td>
           <div class="flex items-center gap-2">
             ${caret}
@@ -654,19 +737,44 @@
       </tr>`;
 
       if (!expanded) return;
-      g.items.forEach((r, ri) => {
+      const items = g.items
+        .filter((r) => !!cpIdOfReport(r) && companyPlanById(cpIdOfReport(r)))
+        .slice()
+        .sort((a, b) => {
+          const ca = cpIdOfReport(a);
+          const cb = cpIdOfReport(b);
+          const ia = cpOrder.has(ca) ? cpOrder.get(ca) : 999;
+          const ib = cpOrder.has(cb) ? cpOrder.get(cb) : 999;
+          if (ia !== ib) return ia - ib;
+          const pa = BMS4.planById(a.deptPlanId || a.companyPlanId);
+          const pb = BMS4.planById(b.deptPlanId || b.companyPlanId);
+          return ((pa && pa.name) || "").localeCompare((pb && pb.name) || "", "zh");
+        });
+      const cpRun = [];
+      items.forEach((r, i) => {
+        const cid = cpIdOfReport(r);
+        if (!i || cpRun[cpRun.length - 1].cid !== cid) cpRun.push({ cid, start: i, len: 1 });
+        else cpRun[cpRun.length - 1].len += 1;
+      });
+      const runAt = new Map(cpRun.map((x) => [x.start, x]));
+
+      items.forEach((r, ri) => {
         const pl = BMS4.planById(r.deptPlanId || r.companyPlanId);
-        const cp = BMS4.COMPANY_PLANS.find((c) => c.id === (r.companyPlanId || (pl && pl.companyPlanId)));
         const prev = prevKey ? BMS4.getPeriodReport(r.userId, periodType, prevKey, r.deptPlanId || r.companyPlanId) : null;
         const prevTxt = (prev && prev.planText) || "";
+        const run = runAt.get(ri);
+        const cpCell = run
+          ? `<td class="cp-merge" rowspan="${run.len}">${companyPlanCellHtml(companyPlanById(run.cid))}</td>`
+          : "";
         html += `<tr class="child-row">
           <td class="text-slate-400 whitespace-nowrap">${gi + 1}.${ri + 1}</td>
+          ${cpCell}
           <td>
             <div class="pl-6">
               ${
                 pl
-                  ? `<div class="font-medium text-slate-800">${escapeHtml(pl.name)}</div><div class="text-[11px] text-slate-400">${escapeHtml(cp ? cp.name : "")}</div>`
-                  : (cp ? escapeHtml(cp.name) : '<span class="name-link">—</span>')
+                  ? `<div class="font-medium text-slate-800">${escapeHtml(pl.name)}</div>${pl.dept ? `<div class="text-[11px] text-slate-400">${escapeHtml(pl.dept)}</div>` : ""}`
+                  : '<span class="name-link">—</span>'
               }
             </div>
           </td>
@@ -737,23 +845,26 @@
     const groups = [];
     const byCp = new Map();
     roots.forEach((pl) => {
-      const cid = pl.companyPlanId || "__none__";
+      const cid = pl.companyPlanId;
+      if (!cid || !companyPlanById(cid)) return;
       if (!byCp.has(cid)) byCp.set(cid, []);
       byCp.get(cid).push(pl);
     });
     BMS4.COMPANY_PLANS.forEach((cp) => {
       if (byCp.has(cp.id)) groups.push({ cp, plans: byCp.get(cp.id) });
     });
-    if (byCp.has("__none__")) groups.push({ cp: { id: "__none__", name: "未挂接公司计划" }, plans: byCp.get("__none__") });
+    // 业务约定：部门计划均挂接公司计划，不展示「未挂接」分组
 
     let html = "";
     let seq = 0;
+    let shown = 0;
     if (!groups.length) {
       html = `<tr><td colspan="8" class="text-center text-slate-400 py-10">暂无一级部门计划，请先在计划管理拆解</td></tr>`;
     } else {
       groups.forEach((g) => {
-        const n = g.plans.length;
-        g.plans.forEach((pl, ji) => {
+        const visible = g.plans.filter((pl) => !shouldHidePlanRow(pl));
+        visible.forEach((pl, idx) => {
+          shown += 1;
           seq += 1;
           const d = draft[pl.id] || { planText: "", doneText: "", attachments: [] };
           const prio = pl.priority || "P2";
@@ -778,19 +889,16 @@
             planCell = `<span class="empty-hint">无编辑权限</span>`;
             attCell = `<span class="empty-hint">—</span>`;
           }
-          const cpCell =
-            ji === 0
-              ? `<td class="align-top bg-slate-50/50 border-r border-slate-100" rowspan="${n}">
-                  <div class="font-medium text-slate-800 text-sm leading-snug">${escapeHtml(g.cp.name || "—")}</div>
-                  ${g.cp.priority ? `<div class="mt-1"><span class="${prioCls(g.cp.priority || "P2")}">${escapeHtml(g.cp.priority)}</span></div>` : ""}
-                </td>`
-              : "";
           const dateCell = `<td class="text-xs text-slate-600 whitespace-nowrap">
               <div class="date-stack">
                 <div>${escapeHtml(pl.startDate || "—")}</div>
                 <div class="date-end">${escapeHtml(pl.endDate || "—")}</div>
               </div>
             </td>`;
+          const cpCell =
+            idx === 0
+              ? `<td class="cp-merge" rowspan="${visible.length}">${companyPlanCellHtml(g.cp)}</td>`
+              : "";
           html += `<tr>
             <td class="text-slate-500">${seq}</td>
             ${cpCell}
@@ -810,6 +918,9 @@
           </tr>`;
         });
       });
+      if (!shown) {
+        html = `<tr><td colspan="8" class="text-center text-slate-400 py-10">暂无已填报内容（可关闭「隐藏空填报行」查看全部）</td></tr>`;
+      }
     }
     document.getElementById("tbody").innerHTML = html;
     bindAutosave();
@@ -978,6 +1089,8 @@
     const btnAi = document.getElementById("btnAiSummary");
     if (btnAi) btnAi.onclick = runAiSummary;
     document.getElementById("kw").addEventListener("input", render);
+    const hideEmptyEl = document.getElementById("hideEmptyRows");
+    if (hideEmptyEl) hideEmptyEl.onchange = render;
     const btnFs = document.getElementById("btnSheetFs");
     if (btnFs) btnFs.onclick = toggleSheetFs;
     document.addEventListener("keydown", (e) => {

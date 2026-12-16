@@ -40,6 +40,17 @@
       endDate: "2026-12-31",
       progressPct: 48,
     },
+    {
+      id: "cp3",
+      name: "2026年收款目标1700万",
+      status: "进行中",
+      priority: "P0",
+      progress: "市场部主责1200万；其他部门协同500万；口径=财务确认到账",
+      owner: "李家治",
+      startDate: "2026-01-01",
+      endDate: "2026-12-31",
+      progressPct: 26,
+    },
   ];
 
   function deptHeadId(dept) {
@@ -71,14 +82,15 @@
     { id: "a_s2_1", dept: "安全监督部", companyPlanId: "cp2", parentId: "a_s2", name: "安全周检与省厅整改", status: "进行中", progress: "周检隐患已整改；省厅整改项推进中", priority: "P0", ownerId: "u_safe_h", helperIds: ["u_safe_s"], startDate: "2026-05-01", endDate: "2026-09-30", progressPct: 58 },
     { id: "a_s2_1_1", dept: "安全监督部", companyPlanId: "cp2", parentId: "a_s2_1", name: "省厅整改与环保监测对接", status: "进行中", progress: "四色桶、防风措施、奖励制度等整改", priority: "P1", ownerId: "u_safe_s", helperIds: ["u_eq_s"], startDate: "2026-06-01", endDate: "2026-08-31", progressPct: 50 },
     { id: "a_s3", dept: "安全监督部", companyPlanId: "cp2", parentId: null, name: "安全体系建设与台账", status: "进行中", progress: "制度25项待发文；台账持续完善", priority: "P1", ownerId: "u_safe_h", helperIds: ["u_safe_s"], startDate: "2026-02-01", endDate: "2026-12-31", progressPct: 40 },
-    // 市场
-    { id: "a_m1", dept: "市场开发部", companyPlanId: "cp1", parentId: null, name: "稳固核心客户基本盘（祥云/民本/延长）", status: "关注", progress: "核心客户运量评估存在下调风险", priority: "P0", ownerId: "u_mkt_h", helperIds: ["u_mkt_s", "u_prod_h"], startDate: "2026-01-01", endDate: "2026-12-31", progressPct: 28 },
-    { id: "a_m2", dept: "市场开发部", companyPlanId: "cp1", parentId: null, name: "宝武球团矿头号攻坚", status: "进行中", progress: "目标商务与首船，贡献约10万吨增量", priority: "P0", ownerId: "u_mkt_h", helperIds: ["u_mkt_s"], startDate: "2026-03-01", endDate: "2026-12-31", progressPct: 32 },
-    { id: "a_m2_1", dept: "市场开发部", companyPlanId: "cp1", parentId: "a_m2", name: "球团与煤炭客户跟进", status: "进行中", progress: "延长石油招采、平鄂煤方案内部商定", priority: "P1", ownerId: "u_mkt_s", helperIds: ["u_mkt_h"], startDate: "2026-06-01", endDate: "2026-10-31", progressPct: 36 },
-    { id: "a_m3", dept: "市场开发部", companyPlanId: "cp1", parentId: null, name: "粮食与腹地煤炭增量落地", status: "进行中", progress: "粮食/煤炭增量务实推进", priority: "P1", ownerId: "u_mkt_h", helperIds: ["u_mkt_s", "u_prod_s"], startDate: "2026-04-01", endDate: "2026-12-31", progressPct: 30 },
-    { id: "a_m4", dept: "市场开发部", companyPlanId: "cp1", parentId: null, name: "资金回款与运量兑现", status: "延期", progress: "回款不及预期；持续催票催款", priority: "P0", ownerId: "u_mkt_h", helperIds: ["u_mkt_s", "u_prod_h"], startDate: "2026-01-01", endDate: "2026-08-05", progressPct: 22 },
-    { id: "a_m4_1", dept: "市场开发部", companyPlanId: "cp1", parentId: "a_m4", name: "回款与运量跟进", status: "关注", progress: "催促祥云开票付款", priority: "P0", ownerId: "u_mkt_h", helperIds: ["u_mkt_s"], startDate: "2026-05-01", endDate: "2026-09-30", progressPct: 25 },
-    { id: "a_m4_1_1", dept: "市场开发部", companyPlanId: "cp1", parentId: "a_m4_1", name: "催票催款与运量协调", status: "进行中", progress: "催促已开票付款与未开票审批", priority: "P0", ownerId: "u_mkt_s", helperIds: ["u_mkt_h"], startDate: "2026-07-01", endDate: "2026-08-31", progressPct: 40 },
+    // 市场 · 挂 cp3 收款1700万；长期节点写在计划，周任务另见 taskItems（W34）
+    { id: "a_m1", dept: "市场开发部", companyPlanId: "cp3", parentId: null, name: "核心客户回款保障（目标600万）", status: "关注", progress: "长期节点：祥云到账8月底；延长回款9月中。本周重点催祥云到账与招采补件。", priority: "P0", ownerId: "u_mkt_h", helperIds: ["u_mkt_s", "u_prod_h"], startDate: "2026-01-01", endDate: "2026-12-31", progressPct: 28 },
+    { id: "a_m1_1", dept: "市场开发部", companyPlanId: "cp3", parentId: "a_m1", name: "祥云到账里程碑（8月底）", status: "进行中", progress: "已开票部分催到账；未开票部分推动审批", priority: "P0", ownerId: "u_mkt_h", helperIds: ["u_mkt_s"], startDate: "2026-07-01", endDate: "2026-08-31", progressPct: 40 },
+    { id: "a_m1_2", dept: "市场开发部", companyPlanId: "cp3", parentId: "a_m1", name: "延长石油回款节点（9月中）", status: "进行中", progress: "招采缺件补齐后进入回款节奏", priority: "P0", ownerId: "u_mkt_s", helperIds: ["u_mkt_h"], startDate: "2026-08-01", endDate: "2026-09-15", progressPct: 22 },
+    { id: "a_m2", dept: "市场开发部", companyPlanId: "cp3", parentId: null, name: "增量业务收款落地（目标400万）", status: "进行中", progress: "长期节点：球团首船商务三季度；平鄂煤节奏10月底。", priority: "P0", ownerId: "u_mkt_h", helperIds: ["u_mkt_s"], startDate: "2026-03-01", endDate: "2026-12-31", progressPct: 32 },
+    { id: "a_m2_1", dept: "市场开发部", companyPlanId: "cp3", parentId: "a_m2", name: "球团首船商务（三季度）", status: "进行中", progress: "商务条款确认与纪要归档推进中", priority: "P0", ownerId: "u_mkt_s", helperIds: ["u_mkt_h"], startDate: "2026-06-01", endDate: "2026-09-30", progressPct: 36 },
+    { id: "a_m2_2", dept: "市场开发部", companyPlanId: "cp3", parentId: "a_m2", name: "平鄂煤方案与回款节奏（10月底）", status: "进行中", progress: "方案内部商定；回款节奏待商务闭环后落地", priority: "P1", ownerId: "u_mkt_h", helperIds: ["u_mkt_s", "u_prod_s"], startDate: "2026-07-01", endDate: "2026-10-31", progressPct: 28 },
+    { id: "a_m4", dept: "市场开发部", companyPlanId: "cp3", parentId: null, name: "历史欠款清收（目标200万）", status: "延期", progress: "长期节点：欠款清单按月滚动催收；清收进度偏慢。", priority: "P1", ownerId: "u_mkt_h", helperIds: ["u_mkt_s"], startDate: "2026-01-01", endDate: "2026-12-31", progressPct: 18 },
+    { id: "a_m4_1", dept: "市场开发部", companyPlanId: "cp3", parentId: "a_m4", name: "欠款清单滚动催收", status: "关注", progress: "按户滚动；本周目标完成3户催收动作", priority: "P1", ownerId: "u_mkt_s", helperIds: ["u_mkt_h"], startDate: "2026-05-01", endDate: "2026-12-31", progressPct: 25 },
   ];
 
   /** 任务：startDate/endDate 必填口径；耗费工时=日历天数(含首尾)×8；deadline 与 endDate 同步供逾期判断 */
@@ -94,10 +106,12 @@
     { id: "t5", name: "完成省厅安全整改三项", annualId: "a_s2_1", week: "2026-W34", ownerId: "u_safe_h", status: "进行中", source: "下达", dept: "安全监督部", parentId: null, taskType: "安全环保", priority: "P0", startDate: "2026-08-17", endDate: "2026-08-24", deadline: "2026-08-24", createdAt: "2026-08-17" },
     { id: "t6", name: "补充安全台账与巡查记录", annualId: "a_s3", week: "2026-W34", ownerId: "u_safe_s", status: "进行中", source: "自建", dept: "安全监督部", parentId: null, taskType: "安全环保", priority: "P1", startDate: "2026-08-17", endDate: "2026-08-26", deadline: "2026-08-26", createdAt: "2026-08-17" },
     { id: "t6b", name: "五一节前安全检查闭环", annualId: "a_s2", week: "2026-W18", ownerId: "u_safe_s", status: "已关闭", source: "下达", dept: "安全监督部", parentId: "t5", taskType: "安全环保", priority: "P2", startDate: "2026-04-28", endDate: "2026-05-02", deadline: "2026-05-02", createdAt: "2026-04-28" },
-    { id: "t7", name: "催促祥云已开票部分付款", annualId: "a_m4", week: "2026-W34", ownerId: "u_mkt_h", status: "延期", source: "下达", dept: "市场开发部", parentId: null, taskType: "市场商务", priority: "P0", startDate: "2026-08-10", endDate: "2026-08-20", deadline: "2026-08-20", createdAt: "2026-08-10" },
-    { id: "t7b", name: "催促祥云未开票部分加快审批", annualId: "a_m4_1_1", week: "2026-W34", ownerId: "u_mkt_h", status: "进行中", source: "下达", dept: "市场开发部", parentId: null, taskType: "市场商务", priority: "P0", startDate: "2026-08-17", endDate: "2026-08-24", deadline: "2026-08-24", createdAt: "2026-08-17" },
-    { id: "t8", name: "跟进平鄂煤下一步方案纪要", annualId: "a_m3", week: "2026-W34", ownerId: "u_mkt_s", status: "进行中", source: "下达", dept: "市场开发部", parentId: null, taskType: "市场商务", priority: "P1", startDate: "2026-08-17", endDate: "2026-08-25", deadline: "2026-08-25", createdAt: "2026-08-17" },
-    { id: "t8b", name: "延长石油首月招采开标跟进", annualId: "a_m1", week: "2026-W34", ownerId: "u_mkt_s", status: "未开始", source: "下达", dept: "市场开发部", parentId: null, taskType: "市场商务", priority: "P0", startDate: "2026-08-18", endDate: "2026-08-28", deadline: "2026-08-28", createdAt: "2026-08-18" },
+    /** 市场收款周任务 · 演示周 2026-W34（08-17～08-23）；长期节点在计划，任务只写本周动作 */
+    { id: "t7", name: "本周：祥云已开票部分到账跟催", annualId: "a_m1", week: "2026-W34", ownerId: "u_mkt_s", status: "延期", source: "下达", dept: "市场开发部", parentId: null, taskType: "市场商务", priority: "P0", startDate: "2026-08-17", endDate: "2026-08-21", deadline: "2026-08-21", createdAt: "2026-08-17", remark: "支撑 M-A 核心客户回款；冲刺计划内「祥云到账8月底」节点。" },
+    { id: "t7b", name: "本周：祥云未开票审批推进", annualId: "a_m1", week: "2026-W34", ownerId: "u_mkt_h", status: "进行中", source: "下达", dept: "市场开发部", parentId: null, taskType: "市场商务", priority: "P0", startDate: "2026-08-17", endDate: "2026-08-21", deadline: "2026-08-21", createdAt: "2026-08-17", remark: "本周内推动审批过会或明确卡点；长期到账节点仍写在计划。" },
+    { id: "t8", name: "本周：球团首船商务纪要落地", annualId: "a_m2", week: "2026-W34", ownerId: "u_mkt_s", status: "进行中", source: "下达", dept: "市场开发部", parentId: null, taskType: "市场商务", priority: "P0", startDate: "2026-08-17", endDate: "2026-08-22", deadline: "2026-08-22", createdAt: "2026-08-17", remark: "支撑 M-B 增量收款；冲刺计划内「三季度商务」节点。" },
+    { id: "t8b", name: "本周：延长招采缺件补齐", annualId: "a_m1", week: "2026-W34", ownerId: "u_mkt_s", status: "未开始", source: "下达", dept: "市场开发部", parentId: null, taskType: "市场商务", priority: "P0", startDate: "2026-08-18", endDate: "2026-08-22", deadline: "2026-08-22", createdAt: "2026-08-18", remark: "本周交齐缺件；「9月中回款」写在计划节点，不做成跨月大任务。" },
+    { id: "t8c", name: "本周：历史欠款3户催收", annualId: "a_m4", week: "2026-W34", ownerId: "u_mkt_s", status: "进行中", source: "下达", dept: "市场开发部", parentId: null, taskType: "市场商务", priority: "P1", startDate: "2026-08-17", endDate: "2026-08-23", deadline: "2026-08-23", createdAt: "2026-08-17", remark: "支撑 M-C 清欠滚动；本周完成3户催收动作。" },
     /** 部门临时任务：无关联计划 */
     { id: "t_tmp1", name: "协调临时加班人员排班", annualId: "", week: "2026-W34", ownerId: "u_prod_s", status: "进行中", source: "自建", dept: "生产操作部", parentId: null, taskType: "其他", priority: "P1", startDate: "2026-08-18", endDate: "2026-08-22", deadline: "2026-08-22", createdAt: "2026-08-18", taskKind: "临时", remark: "本周峰值作业，需劳务班组配合。", attachments: [{ name: "加班人员名单.docx" }] },
     { id: "t_tmp2", name: "会议室设备临时检修预约", annualId: "", week: "2026-W34", ownerId: "u_eq_s", status: "未开始", source: "下达", dept: "设备技术部", parentId: null, taskType: "其他", priority: "P2", startDate: "2026-08-19", endDate: "2026-08-21", deadline: "2026-08-21", createdAt: "2026-08-18", taskKind: "临时", remark: "", attachments: [] },
@@ -129,9 +143,21 @@
     { id: "fu_p1_1", planId: "a_p1", followText: "民本轮到港盯控完成，吞吐缺口待周会再对齐。", createdBy: "u_prod_h", createdAt: "2026-08-17 09:20" },
     { id: "fu_p1_2", planId: "a_p1", followText: "祥云到港作业推进；本周继续盯控电富船期。", createdBy: "u_prod_h", createdAt: "2026-08-19 14:35" },
     { id: "fu_p2_1", planId: "a_p2", followText: "新招调度到岗培训中；铁运岗位待启动。", createdBy: "u_prod_h", createdAt: "2026-08-18 11:05" },
-    { id: "fu_m1_1", planId: "a_m1", followText: "祥云催款；核心客户运量风险持续跟踪。", createdBy: "u_mkt_h", createdAt: "2026-08-19 10:12" },
+    { id: "fu_m1_1", planId: "a_m1", followText: "本周周任务：祥云到账跟催、延长招采补件；计划内长期节点（8月底/9月中）不变。", createdBy: "u_mkt_h", createdAt: "2026-08-19 10:12" },
+    { id: "fu_m2_1", planId: "a_m2", followText: "本周推进球团商务纪要；三季度首船节点仍挂在计划子节点。", createdBy: "u_mkt_h", createdAt: "2026-08-19 11:05" },
+    { id: "fu_m4_1", planId: "a_m4", followText: "本周安排3户欠款催收动作；清欠按月滚动节点写在计划。", createdBy: "u_mkt_h", createdAt: "2026-08-19 11:20" },
     { id: "fu_e1_1", planId: "a_e1", followText: "装船机皮带更换窗口待祥云回复。", createdBy: "u_eq_h", createdAt: "2026-08-19 16:40" },
     { id: "fu_s2_1", planId: "a_s2", followText: "周检隐患整改推进；整改率目标盯控中。", createdBy: "u_safe_h", createdAt: "2026-08-19 15:20" },
+  ];
+
+  /** 任务跟进记录（多条时间线）：id / taskId / followText / createdAt / createdBy */
+  let taskFollowUps = [
+    { id: "tfu_t1b_1", taskId: "t1b", followText: "民本已靠泊，昼夜班次已对齐；祥云预计明日到港。", createdBy: "u_prod_h", createdAt: "2026-08-18 10:20" },
+    { id: "tfu_t1b_2", taskId: "t1b", followText: "电富船期仍待确认；已通知调度提前备机。", createdBy: "u_prod_h", createdAt: "2026-08-19 16:05" },
+    { id: "tfu_t1_1", taskId: "t1", followText: "昼夜作业计划表已下发班组；完成率盯控表同步更新。", createdBy: "u_prod_h", createdAt: "2026-08-18 15:40" },
+    { id: "tfu_t7_1", taskId: "t7", followText: "已对接客户确认本周可反馈到账意向；待财务核对开票金额。", createdBy: "u_mkt_s", createdAt: "2026-08-18 11:30" },
+    { id: "tfu_t8_1", taskId: "t8", followText: "商务条款本周二次对齐；纪要草稿已出，待钱旦确认。", createdBy: "u_mkt_s", createdAt: "2026-08-18 14:10" },
+    { id: "tfu_t8c_1", taskId: "t8c", followText: "本周3户名单已定；2户已电话催收，1户约明日上门。", createdBy: "u_mkt_s", createdAt: "2026-08-18 16:00" },
   ];
 
   /** 任务周报/月报：按 用户 × 一级部门计划 × 周期 填写（保留 companyPlanId 冗余） */
@@ -162,11 +188,31 @@
       userId: "u_mkt_h",
       periodType: "week",
       periodKey: "2026-W33",
-      companyPlanId: "cp1",
+      companyPlanId: "cp3",
       deptPlanId: "a_m1",
-      doneText: "核心客户运量摸底。",
-      planText: "1、催促祥云开票付款\n2、煤炭客户方案内部商定",
+      doneText: "上周摸清祥云到账卡点；延长招采缺件清单已列出。",
+      planText: "1、本周跟催祥云已开票到账\n2、本周推动未开票审批\n3、本周补齐延长招采缺件",
       progressPct: 24,
+    },
+    {
+      userId: "u_mkt_h",
+      periodType: "week",
+      periodKey: "2026-W33",
+      companyPlanId: "cp3",
+      deptPlanId: "a_m2",
+      doneText: "球团商务条款草案对齐一轮。",
+      planText: "1、本周落地球团首船商务纪要",
+      progressPct: 30,
+    },
+    {
+      userId: "u_mkt_h",
+      periodType: "week",
+      periodKey: "2026-W33",
+      companyPlanId: "cp3",
+      deptPlanId: "a_m4",
+      doneText: "欠款清单已复核。",
+      planText: "1、本周完成3户催收动作",
+      progressPct: 16,
     },
     {
       userId: "u_eq_h",
@@ -202,10 +248,10 @@
       userId: "u_mkt_h",
       periodType: "week",
       periodKey: "2026-W34",
-      companyPlanId: "cp1",
+      companyPlanId: "cp3",
       deptPlanId: "a_m1",
-      doneText: "上周催票催款推进；煤炭客户方案内部商定。",
-      planText: "1、催促祥云开票付款\n2、跟进平鄂煤与延长石油招采",
+      doneText: "本周已启动祥云到账跟催与未开票审批推进；延长招采缺件补齐进行中。",
+      planText: "1、完成本周祥云到账跟催闭环\n2、交齐延长招采缺件\n3、对照计划节点（8月底/9月中）更新跟进",
       progressPct: 28,
       attachments: [
         {
@@ -215,7 +261,7 @@
           mime: "text/markdown",
           size: 256,
           text:
-            "# 市场回款跟进说明（示例 PRD 附件）\n\n## 背景\n祥云已开票部分付款滞后，影响吞吐目标兑现。\n\n## 本周动作\n1. 催票催款\n2. 平鄂煤/延长石油跟进\n\n> 原型演示：PRD/Markdown 可在线预览正文。",
+            "# 市场回款跟进说明（示例）\n\n## 背景\n收款口径=到账。长期节点写在部门计划；本周只列周任务。\n\n## 本周动作（W34 · 08-17～08-23）\n1. 祥云已开票到账跟催\n2. 祥云未开票审批推进\n3. 延长招采缺件补齐\n\n> 原型演示：PRD/Markdown 可在线预览正文。",
         },
         {
           id: "att_demo_doc",
@@ -223,9 +269,29 @@
           kind: "word",
           mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
           size: 128,
-          text: "【Word 原型预览】\n会议纪要：已与祥云确认付款节点；下周前反馈到账情况。\n（正式环境将对接文档预览服务）",
+          text: "【Word 原型预览】\n本周纪要：祥云本周到账节点已对齐；计划内8月底节点不变。\n（正式环境将对接文档预览服务）",
         },
       ],
+    },
+    {
+      userId: "u_mkt_h",
+      periodType: "week",
+      periodKey: "2026-W34",
+      companyPlanId: "cp3",
+      deptPlanId: "a_m2",
+      doneText: "球团商务条款本周对齐；纪要归档进行中。",
+      planText: "1、完成本周球团首船商务纪要落地\n2、平鄂煤节奏仍按计划10月底节点推进（下周再派周任务）",
+      progressPct: 34,
+    },
+    {
+      userId: "u_mkt_h",
+      periodType: "week",
+      periodKey: "2026-W34",
+      companyPlanId: "cp3",
+      deptPlanId: "a_m4",
+      doneText: "欠款清单已筛选本周3户。",
+      planText: "1、完成本周3户催收动作并回写跟进",
+      progressPct: 20,
     },
     {
       userId: "u_eq_h",
@@ -435,7 +501,7 @@
       field: "状态",
       from: "进行中",
       to: "关注",
-      note: "回款不及预期，升级关注",
+      note: "清欠进度偏慢，升级关注",
     },
     {
       id: "pcl_am4_3",
@@ -445,8 +511,8 @@
       operator: "钱旦",
       field: "拆解子计划",
       from: "—",
-      to: "回款与运量跟进",
-      note: "增设回款盯控子节点",
+      to: "欠款清单滚动催收",
+      note: "长期清欠节点写在计划子节点",
     },
     {
       id: "pcl_ae1_1",
@@ -490,7 +556,7 @@
       field: "状态",
       from: "进行中",
       to: "关注",
-      note: "核心客户运量评估存在下调风险",
+      note: "核心客户到账节奏偏慢，升级关注；长期节点仍写在计划",
     },
   ];
 
@@ -732,12 +798,12 @@
     {
       id: "ug1",
       targetUserId: "u_mkt_h",
-      title: "催办：催促祥云已开票部分付款",
-      note: "回款直接影响吞吐目标，请给出明确回款节点。",
+      title: "催办：本周祥云已开票到账跟催",
+      note: "本周周任务已延期；请给出本周可到账节点（计划内8月底长期节点另述）。",
       expectReplyDate: "2026-08-16",
       taskId: "t7",
-      planId: "",
-      companyPlanId: "cp1",
+      planId: "a_m1",
+      companyPlanId: "cp3",
       dept: "市场开发部",
       exceptionType: "任务延期",
       status: "待回复",
@@ -774,12 +840,12 @@
     {
       id: "ug3",
       targetUserId: "u_mkt_h",
-      title: "催办：资金回款与运量兑现计划卡点",
-      note: "计划已延期，请反馈纠偏措施与可兑现节点。",
+      title: "催办：历史欠款清收计划卡点",
+      note: "M-C 清欠进度偏慢；请反馈本周3户催收进展与纠偏措施。",
       expectReplyDate: "2026-08-16",
-      taskId: "",
+      taskId: "t8c",
       planId: "a_m4",
-      companyPlanId: "cp1",
+      companyPlanId: "cp3",
       dept: "市场开发部",
       exceptionType: "计划卡点",
       status: "待回复",
@@ -1281,7 +1347,7 @@
   }
 
   /** 演示数据持久化：切换角色/刷新后保留编辑结果 */
-  const DATA_KEY = "bms_v4_demo_data_v420b";
+  const DATA_KEY = "bms_v4_demo_data_v420d";
   const DATA_VER = 8;
 
   function deepClone(v) {
@@ -1298,7 +1364,8 @@
     planItems: deepClone(planItems),
     taskItems: deepClone(taskItems),
     periodReports: deepClone(periodReports),
-          planFollowUps: deepClone(planFollowUps),
+    planFollowUps: deepClone(planFollowUps),
+    taskFollowUps: deepClone(taskFollowUps),
     planChangeLogs: deepClone(planChangeLogs),
     taskChangeLogs: deepClone(taskChangeLogs),
     superviseItems: deepClone(superviseItems),
@@ -1312,7 +1379,9 @@
     planItems = deepClone(snap.planItems || []);
     taskItems = deepClone(snap.taskItems || []);
     periodReports = deepClone(snap.periodReports || []);
-      if (snap.planFollowUps) planFollowUps = deepClone(snap.planFollowUps);
+    if (snap.planFollowUps) planFollowUps = deepClone(snap.planFollowUps);
+    if (snap.taskFollowUps) taskFollowUps = deepClone(snap.taskFollowUps);
+    else if (!Array.isArray(taskFollowUps)) taskFollowUps = [];
     planChangeLogs = deepClone(snap.planChangeLogs || []);
     taskChangeLogs = deepClone(snap.taskChangeLogs || []);
     superviseItems = deepClone(snap.superviseItems || []);
@@ -1332,6 +1401,8 @@
           planItems,
           taskItems,
           periodReports,
+          planFollowUps,
+          taskFollowUps,
           planChangeLogs,
           taskChangeLogs,
           superviseItems,
@@ -1561,6 +1632,36 @@
       const text = arguments.length >= 3 ? followText : weekOrText;
       const uid = arguments.length >= 4 ? userId : followText;
       return this.addPlanFollowUp(planId, text, uid);
+    },
+    get taskFollowUps() {
+      return taskFollowUps;
+    },
+    listTaskFollowUps(taskId) {
+      return (taskFollowUps || [])
+        .filter((x) => x.taskId === taskId)
+        .map((x) => ({
+          id: x.id || "tfu_" + (x.taskId || ""),
+          taskId: x.taskId,
+          followText: x.followText || "",
+          createdBy: x.createdBy || "",
+          createdAt: x.createdAt || "",
+        }))
+        .slice()
+        .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    },
+    addTaskFollowUp(taskId, followText, userId) {
+      const text = (followText || "").trim();
+      if (!taskId || !text) return null;
+      const row = {
+        id: "tfu_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        taskId,
+        followText: text,
+        createdBy: userId || "",
+        createdAt: demoNowStamp(),
+      };
+      taskFollowUps.push(row);
+      persistDemoData();
+      return row;
     },
     getPeriodReport(userId, periodType, periodKey, deptPlanId) {
       return periodReports.find(

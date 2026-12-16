@@ -105,6 +105,7 @@
   <div id="page-main" class="hidden">
 
     <div class="flex flex-wrap gap-2 items-center mb-4 text-sm">
+      <button type="button" id="btnNewPlan" class="hidden px-3 py-1.5 rounded-xl text-white" style="background:#0f766e"><i class="fa-solid fa-plus mr-1"></i>新建部门计划</button>
       <select id="fCp" class="border border-slate-200 rounded-xl px-3 py-1.5 bg-white"></select>
       <select id="fDept" class="border border-slate-200 rounded-xl px-3 py-1.5 bg-white"></select>
       <select id="fPrio" class="border border-slate-200 rounded-xl px-3 py-1.5 bg-white">
@@ -112,6 +113,14 @@
         <option value="P0">P0</option>
         <option value="P1">P1</option>
         <option value="P2">P2</option>
+      </select>
+      <select id="fStatus" class="border border-slate-200 rounded-xl px-3 py-1.5 bg-white">
+        <option value="">全部状态</option>
+        <option value="未开始">未开始</option>
+        <option value="进行中">进行中</option>
+        <option value="关注">关注</option>
+        <option value="延期">延期</option>
+        <option value="已完成">已完成</option>
       </select>
       <label class="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-xl border border-slate-200 bg-white cursor-pointer">
         <input type="checkbox" id="onlyProblem" class="rounded" /> 仅问题节点
@@ -158,6 +167,71 @@
         <div class="flex justify-end gap-2">
           <button type="button" onclick="BMSUI.closeModal('modalUrge')" class="text-slate-500 px-3">取消</button>
           <button type="button" id="btnUrgeSave" class="px-4 py-2 rounded-xl text-white" style="background:#0f766e">确认催办</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modalNew" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+      <div class="absolute inset-0 bg-slate-900/40" onclick="BMSUI.closeModal('modalNew')"></div>
+      <div class="relative bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-hidden flex flex-col shadow-[0_12px_40px_rgba(0,0,0,0.12)]">
+        <div class="px-5 py-4 border-b flex justify-between items-center">
+          <div>
+            <h3 class="text-lg font-semibold" id="newTitle">新建部门计划</h3>
+            <p id="newHint" class="text-xs text-slate-500 mt-0.5 hidden"></p>
+          </div>
+          <button type="button" onclick="BMSUI.closeModal('modalNew')" class="w-9 h-9 rounded-xl border text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3 text-sm">
+          <input type="hidden" id="nMode" value="root" />
+          <input type="hidden" id="nParentId" value="" />
+          <div>
+            <label class="block text-slate-600 mb-1">计划名称 <span class="text-red-500">*</span></label>
+            <input id="nName" class="w-full border rounded-xl px-3 py-2.5" />
+          </div>
+          <div id="nRootFields" class="space-y-3">
+            <div>
+              <label class="block text-slate-600 mb-1">所属部门</label>
+              <select id="nDept" class="w-full border rounded-xl px-3 py-2.5"></select>
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">所属公司计划</label>
+              <select id="nCompany" class="w-full border rounded-xl px-3 py-2.5"></select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-600 mb-1">优先级</label>
+              <select id="nPrio" class="w-full border rounded-xl px-3 py-2.5"><option>P0</option><option selected>P1</option><option>P2</option></select>
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">状态</label>
+              <select id="nStatus" class="w-full border rounded-xl px-3 py-2.5">
+                <option>未开始</option><option selected>进行中</option><option>关注</option><option>已完成</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-1">负责人 <span class="text-red-500">*</span></label>
+            <select id="nOwner" class="w-full border rounded-xl px-3 py-2.5"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-600 mb-1">开始日期 <span class="text-red-500">*</span></label>
+              <input type="date" id="nStart" class="w-full border rounded-xl px-3 py-2.5" />
+            </div>
+            <div>
+              <label class="block text-slate-600 mb-1">结束日期 <span class="text-red-500">*</span></label>
+              <input type="date" id="nEnd" class="w-full border rounded-xl px-3 py-2.5" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-slate-600 mb-1">进展说明</label>
+            <textarea id="nProg" rows="2" class="w-full border rounded-xl px-3 py-2.5" placeholder="可选"></textarea>
+          </div>
+        </div>
+        <div class="px-5 py-3 border-t flex justify-end gap-2">
+          <button type="button" onclick="BMSUI.closeModal('modalNew')" class="text-slate-500 px-3">取消</button>
+          <button type="button" id="btnNewSave" class="px-4 py-2 rounded-xl text-white" style="background:#0f766e">保存</button>
         </div>
       </div>
     </div>
@@ -242,6 +316,9 @@
   let cpFilter = "";
   let deptFilter = "";
   let prioFilter = "";
+  let statusFilter = "";
+  let canEdit = false;
+  let pageUser = null;
 
   function escapeHtml(s) {
     return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -297,9 +374,20 @@
     if (prioFilter) {
       hit = new Set(list.filter((p) => hit.has(p.id) && (p.priority || "P2") === prioFilter).map((p) => p.id));
     }
+    if (statusFilter) {
+      hit = new Set(
+        list
+          .filter((p) => {
+            if (!hit.has(p.id)) return false;
+            const st = BMS4.resolvePlanStatus ? BMS4.resolvePlanStatus(p) : p.status;
+            return st === statusFilter;
+          })
+          .map((p) => p.id)
+      );
+    }
     if (onlyProblem) hit = new Set(list.filter((p) => hit.has(p.id) && isProblemPlan(p)).map((p) => p.id));
     if (kw) hit = new Set(list.filter((p) => hit.has(p.id) && (p.name || "").includes(kw)).map((p) => p.id));
-    if (prioFilter || onlyProblem || kw) {
+    if (prioFilter || statusFilter || onlyProblem || kw) {
       [...hit].forEach((id) => {
         let cur = BMS4.planById(id);
         while (cur && cur.parentId) {
@@ -403,6 +491,7 @@
                     <div>
                       <span class="tag" style="background:#e8f0fe;color:#1a73e8;border-color:#c6dafc">年度</span>
                       <span class="ml-1 inline-flex items-center flex-wrap gap-0.5">${BMSUI.planNameLink(cp.name, { id: cp.id, kind: "company", className: "plan-name-link text-teal-800 hover:underline font-semibold leading-snug" })}${BMSUI.rowOpsHtml([
+                        ...(canEdit ? [{ label: "新建部门计划", attrs: `data-add-under-cp="${cp.id}"` }] : []),
                         { label: "编辑", attrs: `data-edit-cp="${cp.id}"` },
                         { label: "催办", attrs: `data-urge-cp="${cp.id}"` },
                       ])}</span>
@@ -448,8 +537,17 @@
                       kind: "dept",
                       className: "plan-name-link hover:underline font-medium " + (hot ? "text-rose-700" : "text-teal-800"),
                     })}${hot ? '<span class="ml-1 text-[10px] text-rose-500">问题</span>' : ""}${BMSUI.rowOpsHtml([
-                      { label: "编辑", attrs: `data-edit-plan="${p.id}"` },
-                      { label: "催办", attrs: `data-urge-plan="${p.id}"` },
+                      ...(canEdit
+                        ? [
+                            { label: "编辑", attrs: `data-edit-plan="${p.id}"` },
+                            { label: "新建同级", attrs: `data-add-sibling="${p.id}"` },
+                            { label: "新建子计划", attrs: `data-add-child="${p.id}"` },
+                            { label: "催办", attrs: `data-urge-plan="${p.id}"` },
+                          ]
+                        : [
+                            { label: "编辑", attrs: `data-edit-plan="${p.id}"` },
+                            { label: "催办", attrs: `data-urge-plan="${p.id}"` },
+                          ]),
                     ])}</span>
                     <div class="text-[11px] text-slate-400">${escapeHtml(p.dept)}</div>
                   </div>
@@ -500,6 +598,24 @@
         openEditPlan(btn.getAttribute("data-edit-plan"));
       };
     });
+    document.querySelectorAll("[data-add-under-cp]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        openNewPlan({ mode: "underCp", companyPlanId: btn.getAttribute("data-add-under-cp") });
+      };
+    });
+    document.querySelectorAll("[data-add-child]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        openNewPlan({ mode: "child", refId: btn.getAttribute("data-add-child") });
+      };
+    });
+    document.querySelectorAll("[data-add-sibling]").forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        openNewPlan({ mode: "sibling", refId: btn.getAttribute("data-add-sibling") });
+      };
+    });
     document.querySelectorAll("[data-urge-cp]").forEach((btn) => {
       btn.onclick = (e) => {
         e.stopPropagation();
@@ -521,6 +637,125 @@
       };
     });
     BMSUI.bindRowOps(document.getElementById("tbody"));
+  }
+
+  function fillNewOwnerOpts(selectedId) {
+    document.getElementById("nOwner").innerHTML = BMS4.USERS.filter((u) => u.role !== "总经理")
+      .map(
+        (u) =>
+          `<option value="${u.id}" ${u.id === selectedId ? "selected" : ""}>${escapeHtml(u.name)} · ${escapeHtml(u.dept)}</option>`
+      )
+      .join("");
+  }
+
+  function openNewPlan(opts) {
+    if (!canEdit) return BMSUI.toast("当前角色不可新建部门计划", false);
+    const mode = (opts && opts.mode) || "root";
+    const refId = (opts && opts.refId) || "";
+    const presetCp = (opts && opts.companyPlanId) || "";
+    const ref = refId ? BMS4.planById(refId) : null;
+    const hint = document.getElementById("newHint");
+    const rootFields = document.getElementById("nRootFields");
+    document.getElementById("nMode").value = mode;
+    document.getElementById("nName").value = "";
+    document.getElementById("nProg").value = "";
+    document.getElementById("nPrio").value = "P1";
+    document.getElementById("nStatus").value = "进行中";
+    document.getElementById("nStart").value = "";
+    document.getElementById("nEnd").value = "";
+    let defaultOwner = pageUser.id;
+
+    if (mode === "child" && ref) {
+      document.getElementById("nParentId").value = ref.id;
+      document.getElementById("newTitle").textContent = "新建子计划";
+      hint.classList.remove("hidden");
+      hint.textContent = "上级：" + (BMS4.planPathLabel ? BMS4.planPathLabel(ref.id) : ref.name);
+      rootFields.classList.add("hidden");
+      document.getElementById("nPrio").value = ref.priority || "P1";
+      document.getElementById("nStart").value = ref.startDate || "";
+      document.getElementById("nEnd").value = ref.endDate || "";
+      defaultOwner = ref.ownerId || pageUser.id;
+    } else if (mode === "sibling" && ref) {
+      document.getElementById("nParentId").value = ref.parentId || "";
+      document.getElementById("newTitle").textContent = "新建同级计划";
+      if (ref.parentId) {
+        const parent = BMS4.planById(ref.parentId);
+        hint.classList.remove("hidden");
+        hint.textContent = "与「" + ref.name + "」同级";
+        rootFields.classList.add("hidden");
+        document.getElementById("nStart").value = (parent && parent.startDate) || "";
+        document.getElementById("nEnd").value = (parent && parent.endDate) || "";
+        defaultOwner = (parent && parent.ownerId) || ref.ownerId || pageUser.id;
+      } else {
+        hint.classList.remove("hidden");
+        hint.textContent = "与「" + ref.name + "」同级（一级部门计划）";
+        rootFields.classList.remove("hidden");
+        document.getElementById("nDept").value = ref.dept || pageUser.dept;
+        if (ref.companyPlanId) document.getElementById("nCompany").value = ref.companyPlanId;
+        defaultOwner = ref.ownerId || pageUser.id;
+      }
+    } else {
+      document.getElementById("nParentId").value = "";
+      document.getElementById("newTitle").textContent = "新建部门计划";
+      rootFields.classList.remove("hidden");
+      document.getElementById("nDept").value = pageUser.dept;
+      if (presetCp) {
+        document.getElementById("nCompany").value = presetCp;
+        const cp = BMS4.COMPANY_PLANS.find((c) => c.id === presetCp);
+        hint.classList.remove("hidden");
+        hint.textContent = "归属公司目标：" + (cp ? cp.name : "");
+      } else {
+        hint.classList.add("hidden");
+      }
+      defaultOwner = pageUser.id;
+    }
+    fillNewOwnerOpts(defaultOwner);
+    if (!BMS4.canViewAllPlans(pageUser)) {
+      document.getElementById("nDept").value = pageUser.dept;
+      document.getElementById("nDept").disabled = true;
+    } else {
+      document.getElementById("nDept").disabled = false;
+    }
+    BMSUI.openModal("modalNew");
+  }
+
+  function saveNewPlan() {
+    if (!canEdit) return;
+    const name = document.getElementById("nName").value.trim();
+    if (!name) return BMSUI.toast("请填写计划名称", false);
+    const startDate = document.getElementById("nStart").value;
+    const endDate = document.getElementById("nEnd").value;
+    if (!startDate || !endDate) return BMSUI.toast("请填写开始与结束日期", false);
+    if (endDate < startDate) return BMSUI.toast("结束日期不能早于开始日期", false);
+    const ownerId = document.getElementById("nOwner").value;
+    if (!ownerId) return BMSUI.toast("请选择负责人", false);
+    const mode = document.getElementById("nMode").value || "root";
+    const parentId = document.getElementById("nParentId").value || null;
+    const payload = {
+      name,
+      status: document.getElementById("nStatus").value,
+      progress: document.getElementById("nProg").value.trim(),
+      priority: document.getElementById("nPrio").value,
+      ownerId,
+      helperIds: [],
+      startDate,
+      endDate,
+      progressPct: 0,
+      parentId,
+      creatorId: pageUser.id,
+      creatorDept: pageUser.dept,
+    };
+    if (!parentId) {
+      payload.dept = document.getElementById("nDept").value || pageUser.dept;
+      payload.companyPlanId = document.getElementById("nCompany").value || "";
+      if (!payload.companyPlanId) return BMSUI.toast("请选择所属公司计划", false);
+    }
+    const item = BMS4.addPlan(payload);
+    if (parentId) collapsed.delete(parentId);
+    if (payload.companyPlanId) collapsed.delete(cpKey(payload.companyPlanId));
+    BMSUI.closeModal("modalNew");
+    BMSUI.toast(item && item.status === "延期" ? "已创建（已过结束日，状态为延期）" : "已创建");
+    render();
   }
 
   function openUrge(opt) {
@@ -608,12 +843,24 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     const user = BMS4.getRoleUser();
+    pageUser = user;
+    canEdit = !!(BMS4.canEditPlans && BMS4.canEditPlans(user));
     const canAll = BMS4.canViewAllPlans(user);
+    const btnNew = document.getElementById("btnNewPlan");
+    if (btnNew) {
+      btnNew.classList.toggle("hidden", !canEdit);
+      btnNew.onclick = () => openNewPlan({ mode: "root" });
+    }
+    document.getElementById("nDept").innerHTML = BMS4.DEPTS.map((d) => `<option value="${d}">${d}</option>`).join("");
+    document.getElementById("nCompany").innerHTML = BMS4.COMPANY_PLANS.map(
+      (c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`
+    ).join("");
+    document.getElementById("btnNewSave").onclick = saveNewPlan;
     if (BMS4.isPlanAdmin(user)) {
       const tip = document.querySelector("#page-main p.text-xs");
       if (tip) {
         tip.innerHTML =
-          "计划管理员只读联查部门计划树。维护与导入请回「计划管理」。";
+          "计划管理员可在本页联查；完整维护与导入也可使用「计划管理」。";
       }
     }
     const params = new URLSearchParams(location.search);
@@ -653,6 +900,13 @@
     fPrio.value = prioFilter;
     fPrio.onchange = () => {
       prioFilter = fPrio.value || "";
+      render();
+    };
+
+    const fStatus = document.getElementById("fStatus");
+    fStatus.value = statusFilter;
+    fStatus.onchange = () => {
+      statusFilter = fStatus.value || "";
       render();
     };
 

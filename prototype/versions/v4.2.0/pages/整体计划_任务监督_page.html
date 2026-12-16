@@ -438,14 +438,18 @@ function render() {
         e.preventDefault();
         e.stopPropagation();
         BMSUI.openTaskDetail(el.getAttribute("data-task-detail"), {
-          onEdit: (tid) => openEditTask(tid),
+          canEdit: true,
+          onSaved: () => render(),
         });
       };
     });
     document.querySelectorAll("[data-edit-task]").forEach((btn) => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        openEditTask(btn.getAttribute("data-edit-task"));
+        BMSUI.openTaskDetail(btn.getAttribute("data-edit-task"), {
+          canEdit: true,
+          onSaved: () => render(),
+        });
       };
     });
     document.querySelectorAll("[data-urge-task]").forEach((btn) => {

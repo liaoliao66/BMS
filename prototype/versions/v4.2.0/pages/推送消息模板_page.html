@@ -16,9 +16,15 @@
 <body class="bg-slate-50" data-page="tpl" data-title="消息模板">
   <div id="app-root"></div>
   <div id="page-main" class="hidden w-full max-w-none space-y-4">
-    <p class="text-xs text-slate-500">
-      本期消息：<strong>M01、M02、M04–M11</strong>（不含 M03）。周报 / 月报 / 临期天数在「触发说明」列直接配置；与正文一并点「保存」。
-    </p>
+    <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 text-xs text-slate-600 leading-relaxed">
+      <p class="font-medium text-slate-800 mb-1.5">配置顺序（核心）</p>
+      <ol class="list-decimal list-inside space-y-1 text-slate-500">
+        <li><strong class="text-slate-700">先定推送类型</strong>：在「①是否推送」勾选本类消息要不要发（M01、M02、M04–M11，不含 M03）。</li>
+        <li><strong class="text-slate-700">再选推送渠道</strong>：仅对已勾选推送的类型，在「②推送渠道」勾选<strong>群消息</strong>或<strong>智能机器人</strong>（可单选；两通道彼此独立）。</li>
+        <li>渠道凭证在「通道配置」页填写；仅勾了智能机器人的类型才需要配智能机器人。</li>
+      </ol>
+      <p class="mt-2 text-slate-400">周报 / 月报 / 临期天数在「触发说明」列配置，与正文一并点「保存」。</p>
+    </div>
 
     <div class="bg-white rounded-2xl border border-slate-200 shadow-[0_4px_12px_rgba(0,0,0,0.04)] overflow-hidden w-full">
       <div class="overflow-x-auto w-full">
@@ -28,8 +34,8 @@
             <col style="width:8.5rem" />
             <col style="width:3.5rem" />
             <col style="width:16rem" />
-            <col style="width:3.5rem" />
-            <col style="width:7.5rem" />
+            <col style="width:5.5rem" />
+            <col style="width:8rem" />
             <col />
             <col style="width:6.5rem" />
           </colgroup>
@@ -39,8 +45,8 @@
               <th class="px-4 py-3 text-left font-medium whitespace-nowrap">名称</th>
               <th class="px-4 py-3 text-left font-medium whitespace-nowrap">优先级</th>
               <th class="px-4 py-3 text-left font-medium whitespace-nowrap">触发说明</th>
-              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">启用</th>
-              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">推送方式</th>
+              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">①是否推送</th>
+              <th class="px-4 py-3 text-left font-medium whitespace-nowrap">②推送渠道</th>
               <th class="px-4 py-3 text-left font-medium">消息内容</th>
               <th class="px-4 py-3 text-left font-medium whitespace-nowrap">操作</th>
             </tr>
@@ -167,17 +173,18 @@
             <td class="px-4 py-3">${triggerCellHtml(code, t, schedule)}</td>
             <td class="px-4 py-3 whitespace-nowrap">
               <label class="inline-flex items-center gap-1.5 text-xs text-slate-600">
-                <input type="checkbox" class="tpl-en rounded border-slate-300" data-code="${code}" ${t.enabled ? 'checked' : ''} />
+                <input type="checkbox" class="tpl-en rounded border-slate-300" data-code="${code}" ${t.enabled ? 'checked' : ''} />推送
               </label>
             </td>
             <td class="px-4 py-3">
-              <div class="flex flex-col gap-1.5 text-xs text-slate-700">
-                <label class="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <input type="checkbox" class="tpl-ch-group rounded border-slate-300" data-code="${code}" ${ch.group ? 'checked' : ''} />群消息
+              <div class="flex flex-col gap-1.5 text-xs text-slate-700 ${t.enabled ? '' : 'opacity-40'}">
+                <label class="inline-flex items-center gap-1.5 whitespace-nowrap ${t.enabled ? '' : 'pointer-events-none'}">
+                  <input type="checkbox" class="tpl-ch-group rounded border-slate-300" data-code="${code}" ${ch.group ? 'checked' : ''} ${t.enabled ? '' : 'disabled'} />群消息
                 </label>
-                <label class="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <input type="checkbox" class="tpl-ch-smart rounded border-slate-300" data-code="${code}" ${ch.smart ? 'checked' : ''} />智能机器人
+                <label class="inline-flex items-center gap-1.5 whitespace-nowrap ${t.enabled ? '' : 'pointer-events-none'}">
+                  <input type="checkbox" class="tpl-ch-smart rounded border-slate-300" data-code="${code}" ${ch.smart ? 'checked' : ''} ${t.enabled ? '' : 'disabled'} />智能机器人
                 </label>
+                ${t.enabled ? '' : '<span class="text-[10px] text-slate-400">先勾选推送</span>'}
               </div>
             </td>
             <td class="px-4 py-3">
@@ -192,6 +199,31 @@
             </td>
           </tr>`;
       }).join('');
+      document.querySelectorAll('input.tpl-en').forEach((en) => {
+        en.onchange = () => {
+          const code = en.getAttribute('data-code');
+          const on = !!en.checked;
+          const g = document.querySelector(`input.tpl-ch-group[data-code="${code}"]`);
+          const s = document.querySelector(`input.tpl-ch-smart[data-code="${code}"]`);
+          const cell = g && g.closest('td');
+          if (g) g.disabled = !on;
+          if (s) s.disabled = !on;
+          if (cell) {
+            const box = cell.querySelector('div');
+            if (box) box.classList.toggle('opacity-40', !on);
+            cell.querySelectorAll('label').forEach((lb) => lb.classList.toggle('pointer-events-none', !on));
+            let tip = cell.querySelector('.tpl-ch-tip');
+            if (!on) {
+              if (!tip) {
+                tip = document.createElement('span');
+                tip.className = 'tpl-ch-tip text-[10px] text-slate-400';
+                tip.textContent = '先勾选推送';
+                box && box.appendChild(tip);
+              }
+            } else if (tip) tip.remove();
+          }
+        };
+      });
     }
 
     function collectSchedulePatch(code) {

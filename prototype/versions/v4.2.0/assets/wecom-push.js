@@ -36,7 +36,7 @@
         trigger: "发起/再次催办时",
         triggerKind: "none",
         enabled: true,
-        channels: { group: true, smart: true },
+        channels: { group: false, smart: true },
         body:
           "【催办】{姓名}，您好：\n{发起人}向您发起催办「{标题}」。\n要求：{要求说明}\n期望回复日：{期望日}\n关联：{关联}\n请尽快在系统中回复未完成原因、纠偏措施与可兑现节点。\n{链接}\n—— 经营管理系统",
       },
@@ -47,7 +47,7 @@
         trigger: "催办回复提交后",
         triggerKind: "none",
         enabled: true,
-        channels: { group: true, smart: true },
+        channels: { group: false, smart: true },
         body:
           "【催办复检】{姓名}，您好：\n{对象姓名}已回复催办「{标题}」。\n请及时复检（通过/退回）。\n{链接}\n—— 经营管理系统",
       },
@@ -58,7 +58,7 @@
         trigger: "每周固定日提醒未提交周报",
         triggerKind: "week",
         enabled: true,
-        channels: { group: true, smart: true },
+        channels: { group: true, smart: false },
         body:
           "【周报提醒】{姓名}，您好：\n{周次}工作周报尚未提交，请尽快完成填报。\n部门：{部门}\n{链接}\n—— 经营管理系统",
       },
@@ -69,7 +69,7 @@
         trigger: "月末最后几天提醒未确认月报",
         triggerKind: "month",
         enabled: true,
-        channels: { group: true, smart: true },
+        channels: { group: true, smart: false },
         body:
           "【月报提醒】{姓名}，您好：\n{月份}工作月报待您确认，请在窗口期内完成。\n{链接}\n—— 经营管理系统",
       },
@@ -80,7 +80,7 @@
         trigger: "任务进入临期且未闭环",
         triggerKind: "near",
         enabled: true,
-        channels: { group: true, smart: true },
+        channels: { group: false, smart: true },
         body:
           "【任务临期】{姓名}，您好：\n任务「{标题}」将于 {截止日} 到期（剩余 {剩余天数} 天），当前未闭环，请及时推进。\n关联：{关联}\n{链接}\n—— 经营管理系统",
       },
@@ -91,7 +91,7 @@
         trigger: "任务已逾期且未闭环（超期后触发）",
         triggerKind: "overdue",
         enabled: true,
-        channels: { group: true, smart: true },
+        channels: { group: false, smart: true },
         body:
           "【任务逾期】{姓名}，您好：\n任务「{标题}」已逾期（截止日 {截止日}），请尽快处理并更新进展。\n关联：{关联}\n{链接}\n—— 经营管理系统",
       },
@@ -102,7 +102,7 @@
         trigger: "计划进入临期",
         triggerKind: "near",
         enabled: true,
-        channels: { group: true, smart: true },
+        channels: { group: false, smart: true },
         body:
           "【计划临期】{姓名}，您好：\n计划「{标题}」将于 {截止日} 结束（剩余 {剩余天数} 天），请关注推进。\n{链接}\n—— 经营管理系统",
       },
@@ -113,7 +113,7 @@
         trigger: "督办下达/临期",
         triggerKind: "near",
         enabled: true,
-        channels: { group: true, smart: true },
+        channels: { group: false, smart: true },
         body:
           "【督办】{姓名}，您好：\n您有督办事项「{标题}」，截止/期望日：{期望日}。\n请及时处理。\n{链接}\n—— 经营管理系统",
       },
@@ -124,7 +124,7 @@
         trigger: "期望回复日已过仍待回复",
         triggerKind: "overdue",
         enabled: true,
-        channels: { group: true, smart: true },
+        channels: { group: false, smart: true },
         body:
           "【催办超时】{姓名}，您好：\n催办「{标题}」已超过期望回复日 {期望日}，仍待回复，请尽快处理。\n{链接}\n—— 经营管理系统",
       },
@@ -135,7 +135,7 @@
         trigger: "任务转派成功",
         triggerKind: "none",
         enabled: true,
-        channels: { group: true, smart: true },
+        channels: { group: false, smart: true },
         body:
           "【任务转派】{姓名}，您好：\n任务「{标题}」已转派给您，请及时接手并推进。\n原责任人：{原责任人}\n{链接}\n—— 经营管理系统",
       },

@@ -79,7 +79,6 @@
       {
         group: "本部门",
         items: [
-          { id: "plans", name: "计划管理", href: "计划管理_page.html", icon: "fa-sitemap" },
           { id: "deptPlans", name: "部门计划表", href: "部门计划表_page.html", icon: "fa-diagram-project" },
           { id: "mine", name: "任务管理", href: "任务管理_page.html", icon: "fa-list-check" },
         ],
@@ -102,7 +101,6 @@
       {
         group: "执行",
         items: [
-          { id: "plans", name: "计划管理", href: "计划管理_page.html", icon: "fa-sitemap" },
           { id: "mine", name: "任务管理", href: "任务管理_page.html", icon: "fa-list-check" },
         ],
       },
@@ -906,16 +904,28 @@
     document.body.style.overflow = "";
   }
 
+  let _tdTimelineTab = "urge"; // urge | log
+  let _tdCtx = { id: "", opts: {}, editingField: null, followComposing: false };
+
+  const TD_TASK_TYPES = ["生产作业", "设备维保", "安全环保", "市场商务", "其他"];
+  const TD_SOURCES = ["下达", "自建"];
+  const TD_STATUSES = ["未开始", "进行中", "已完成", "已关闭", "延期"];
+  const TD_PRIOS = ["P0", "P1", "P2"];
+
   function ensureTaskDetailModal() {
+    ensureModalFsStyles();
     let root = document.getElementById("bms4-task-detail-modal");
+    if (root && !document.getElementById("bms4-td-timeline")) {
+      root.remove();
+      root = null;
+    }
     if (root) return root;
     root = document.createElement("div");
-    ensureModalFsStyles();
     root.id = "bms4-task-detail-modal";
     root.className = "fixed inset-0 z-[90] hidden items-center justify-center p-3 sm:p-6 bms4-modal-overlay";
     root.innerHTML = `
       <div class="absolute inset-0 bg-slate-900/45" data-task-detail-close></div>
-      <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 bms4-modal-panel">
+      <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 bms4-modal-panel">
         <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 shrink-0">
           <div class="min-w-0">
             <div class="text-[11px] text-slate-400" id="bms4-td-bread"></div>
@@ -932,19 +942,38 @@
           </div>
         </div>
         <div class="px-5 py-2 border-b border-slate-50 flex flex-wrap gap-2 shrink-0" id="bms4-td-actions"></div>
-        <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4" id="bms4-td-body"></div>
+        <div class="flex-1 min-h-0 overflow-y-auto">
+          <div class="flex flex-col lg:flex-row min-h-[280px]">
+            <div class="flex-1 px-5 py-4 space-y-4 min-w-0 border-b lg:border-b-0 lg:border-r border-slate-100" id="bms4-td-body"></div>
+            <aside class="w-full lg:w-[360px] shrink-0 bg-slate-50/70 flex flex-col min-h-[240px]" id="bms4-td-side">
+              <div class="px-4 py-3 border-b border-slate-200 shrink-0 flex flex-wrap items-center justify-between gap-2">
+                <div class="inline-flex gap-1.5" id="bms4-td-tabs">
+                  <button type="button" class="bms4-tab active" data-td-tab="urge">催办记录</button>
+                  <button type="button" class="bms4-tab" data-td-tab="log">操作日志</button>
+                </div>
+                <div class="text-[11px] text-slate-400" id="bms4-td-side-hint">默认催办来源</div>
+              </div>
+              <div class="flex-1 overflow-y-auto px-4 py-3" id="bms4-td-timeline"></div>
+            </aside>
+          </div>
+        </div>
         <div class="px-5 py-3 border-t border-slate-100 flex justify-end shrink-0 bg-slate-50/80">
           <button type="button" class="text-sm px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600" data-task-detail-close>关闭</button>
         </div>
       </div>`;
     document.body.appendChild(root);
-    wireModalFullscreen(root, root.querySelector(".bms4-modal-panel"));
+    const panel = root.querySelector(".bms4-modal-panel");
+    wireModalFullscreen(root, panel);
     root.addEventListener("click", (e) => {
       if (e.target.closest("[data-task-detail-close]")) closeTaskDetail();
+      const tab = e.target.closest("[data-td-tab]");
+      if (tab) {
+        _tdTimelineTab = tab.getAttribute("data-td-tab") || "urge";
+        renderTaskDetailSide();
+      }
     });
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || root.classList.contains("hidden")) return;
-      const panel = root.querySelector(".bms4-modal-panel");
       if (panel && panel.classList.contains("is-modal-fs")) {
         exitModalFullscreen(root);
         return;
@@ -959,50 +988,355 @@
     return `<div><div class="text-[11px] text-slate-400">${label}</div><div class="text-sm text-slate-800 mt-0.5">${body}</div></div>`;
   }
 
-  function renderTaskOpLogsLite(taskId) {
-    const logs =
-      BMS4.getTaskChangeLogs && typeof BMS4.getTaskChangeLogs === "function"
-        ? BMS4.getTaskChangeLogs(taskId)
-        : [];
-    const body = logs.length
-      ? logs
-          .map((l, i) => {
-            const isLast = i === logs.length - 1;
-            return `<div class="flex gap-3">
-              <div class="flex flex-col items-center shrink-0 w-3">
-                <span class="w-2.5 h-2.5 rounded-full bg-teal-600 mt-1.5 ring-2 ring-teal-100"></span>
-                ${isLast ? "" : '<span class="flex-1 w-px bg-slate-200 my-1"></span>'}
-              </div>
-              <div class="pb-4 min-w-0 flex-1">
-                <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                  <div class="text-sm text-slate-800">
-                    <span class="font-medium">${escapeHtmlLite(l.field || "变更")}</span>
-                    <span class="text-slate-400 mx-1">·</span>
-                    <span class="text-slate-500">${escapeHtmlLite(l.from || "—")}</span>
-                    <span class="text-slate-400 mx-1">→</span>
-                    <span class="text-slate-800 font-medium">${escapeHtmlLite(l.to || "—")}</span>
-                  </div>
-                  <div class="text-[11px] text-slate-400 whitespace-nowrap">${escapeHtmlLite(l.at || "")} · ${escapeHtmlLite(
-              l.operator || "—"
-            )}</div>
-                </div>
-                ${
-                  l.note
-                    ? `<div class="text-xs text-slate-500 mt-1 leading-relaxed">${escapeHtmlLite(l.note)}</div>`
-                    : ""
-                }
-              </div>
-            </div>`;
+  function listUrgesForTask(taskId) {
+    if (!taskId || !BMS4.urges) return [];
+    return (BMS4.urges || [])
+      .filter((u) => u.taskId === taskId)
+      .slice()
+      .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  }
+
+  function renderTaskChildList(kids) {
+    const sorted = (kids || []).slice().sort((a, b) => {
+      const la = BMS4.isTaskOverdue && BMS4.isTaskOverdue(a) ? 2 : BMS4.isTaskNearDue && BMS4.isTaskNearDue(a) ? 1 : 0;
+      const lb = BMS4.isTaskOverdue && BMS4.isTaskOverdue(b) ? 2 : BMS4.isTaskNearDue && BMS4.isTaskNearDue(b) ? 1 : 0;
+      return lb - la;
+    });
+    const rows = sorted.length
+      ? sorted
+          .map((c) => {
+            const u = BMS4.userById(c.ownerId);
+            const flag =
+              BMS4.isTaskOverdue && BMS4.isTaskOverdue(c)
+                ? "延期"
+                : BMS4.isTaskNearDue && BMS4.isTaskNearDue(c)
+                  ? "临期"
+                  : "";
+            const nameHtml = taskNameLink(c.name, { id: c.id });
+            return `<tr class="border-t border-slate-100">
+              <td class="px-3 py-2">${nameHtml}${
+                flag ? ` <span class="text-[11px] text-rose-600">[${flag}]</span>` : ""
+              }</td>
+              <td class="px-3 py-2 whitespace-nowrap">${u ? escapeHtmlLite(u.name) : "—"}</td>
+              <td class="px-3 py-2">${statusBadge(c.status)}</td>
+              <td class="px-3 py-2">${escapeHtmlLite(c.priority || "—")}</td>
+              <td class="px-3 py-2 whitespace-nowrap">${escapeHtmlLite(
+                (BMS4.taskEndDate && BMS4.taskEndDate(c)) || c.endDate || c.deadline || "—"
+              )}</td>
+            </tr>`;
           })
           .join("")
-      : `<div class="px-1 py-6 text-center text-sm text-slate-400">暂无操作记录</div>`;
+      : `<tr><td colspan="5" class="px-3 py-8 text-center text-slate-400">暂无关联子任务</td></tr>`;
     return `<div class="rounded-xl border border-slate-200 overflow-hidden">
-      <div class="px-3 py-2 bg-slate-50 text-sm font-medium text-slate-800 flex justify-between items-center gap-2">
-        <span>操作记录</span>
-        <span class="text-xs text-slate-400 font-normal">共 ${logs.length} 条 · 只读</span>
+      <div class="px-3 py-2 bg-slate-50 text-sm font-medium text-slate-800 flex justify-between">
+        <span>关联任务</span><span class="text-xs text-slate-400 font-normal">共 ${sorted.length} 条 · 点子任务名称下钻</span>
       </div>
-      <div class="px-4 pt-3 max-h-64 overflow-y-auto">${body}</div>
+      <div class="overflow-auto max-h-56">
+        <table class="w-full text-sm"><thead class="text-xs text-slate-500 bg-white sticky top-0">
+          <tr><th class="px-3 py-2 text-left">任务</th><th class="px-3 py-2 text-left">处理人</th>
+          <th class="px-3 py-2 text-left">状态</th><th class="px-3 py-2 text-left">优先级</th>
+          <th class="px-3 py-2 text-left">截止</th></tr></thead>
+          <tbody>${rows}</tbody></table>
+      </div>
     </div>`;
+  }
+
+  function renderTaskDetailSide() {
+    const box = document.getElementById("bms4-td-timeline");
+    const hint = document.getElementById("bms4-td-side-hint");
+    const tabs = document.getElementById("bms4-td-tabs");
+    if (!box) return;
+    if (tabs) {
+      tabs.querySelectorAll("[data-td-tab]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-td-tab") === _tdTimelineTab);
+      });
+    }
+    if (hint) {
+      hint.textContent = _tdTimelineTab === "urge" ? "默认催办来源 · 时间树" : "关键节点变更 · 时间树";
+    }
+    let nodes = [];
+    if (_tdTimelineTab === "log") {
+      const logs =
+        BMS4.getTaskChangeLogs && typeof BMS4.getTaskChangeLogs === "function"
+          ? BMS4.getTaskChangeLogs(_tdCtx.id)
+          : [];
+      nodes = (logs || []).map((l) => ({
+        at: l.at || "",
+        sortAt: l.at || "",
+        title: escapeHtmlLite(l.field || "变更"),
+        meta:
+          escapeHtmlLite(l.operator || "—") +
+          ` · <span class="text-slate-500">${escapeHtmlLite(l.from || "—")}</span> → <span class="font-medium text-slate-800">${escapeHtmlLite(
+            l.to || "—"
+          )}</span>`,
+        body: escapeHtmlLite(l.note || ""),
+        tone: "mute",
+      }));
+    } else {
+      nodes = buildUrgeTimelineNodes(listUrgesForTask(_tdCtx.id));
+    }
+    if (!nodes.length) {
+      box.innerHTML =
+        _tdTimelineTab === "urge"
+          ? `<div class="py-10 text-center text-sm text-slate-400 leading-relaxed">暂无催办记录<br/><span class="text-[11px] text-slate-300">从任务列表发起催办后在此查看</span></div>`
+          : `<div class="py-10 text-center text-sm text-slate-400">暂无操作日志</div>`;
+      return;
+    }
+    box.innerHTML = nodes
+      .map((n, i) =>
+        timelineItemHtml({
+          title: n.title,
+          at: n.at,
+          meta: n.meta,
+          body: n.body,
+          tone: n.tone,
+          isLast: i === nodes.length - 1,
+        })
+      )
+      .join("");
+  }
+
+  function tdCanEdit(opts) {
+    if (opts && opts.canEdit === false) return false;
+    return !!(BMS4 && typeof BMS4.updateTask === "function");
+  }
+
+  function tdOwnerOptions(t) {
+    const list = (BMS4.USERS || []).filter((u) => u.role !== "总经理");
+    const scoped = t.dept ? list.filter((u) => u.dept === t.dept || u.id === t.ownerId) : list;
+    return (scoped.length ? scoped : list).map((u) => ({
+      value: u.id,
+      label: u.name + (u.dept ? " · " + u.dept : ""),
+    }));
+  }
+
+  function tdFieldDisplay(t, field) {
+    const ou = BMS4.userById(t.ownerId);
+    if (field === "name") return escapeHtmlLite(t.name || "—");
+    if (field === "dept") return escapeHtmlLite(t.dept || "—");
+    if (field === "source") return escapeHtmlLite(t.source || "—");
+    if (field === "taskType") return escapeHtmlLite(t.taskType || "其他");
+    if (field === "priority") return escapeHtmlLite(t.priority || "—");
+    if (field === "status") return statusBadge(t.status);
+    if (field === "ownerId") return ou ? escapeHtmlLite(ou.name) : "—";
+    if (field === "startDate")
+      return escapeHtmlLite((BMS4.taskStartDate && BMS4.taskStartDate(t)) || t.startDate || "—");
+    if (field === "endDate")
+      return escapeHtmlLite((BMS4.taskEndDate && BMS4.taskEndDate(t)) || t.endDate || t.deadline || "—");
+    if (field === "completionNote") return escapeHtmlLite(t.completionNote || "—");
+    if (field === "remark") return escapeHtmlLite(t.remark || "—");
+    return "—";
+  }
+
+  function tdFieldEditorHtml(t, field) {
+    const cls =
+      "w-full border border-teal-200 rounded-lg px-2.5 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-100";
+    if (field === "name") {
+      return `<input type="text" class="${cls}" data-td-inline="${field}" value="${escapeAttr(t.name || "")}" />`;
+    }
+    if (field === "startDate" || field === "endDate") {
+      const val =
+        field === "startDate"
+          ? (BMS4.taskStartDate && BMS4.taskStartDate(t)) || t.startDate || ""
+          : (BMS4.taskEndDate && BMS4.taskEndDate(t)) || t.endDate || t.deadline || "";
+      return `<input type="date" class="${cls}" data-td-inline="${field}" value="${escapeAttr(val)}" />`;
+    }
+    if (field === "completionNote" || field === "remark") {
+      return `<textarea class="${cls} min-h-[88px] resize-y" data-td-inline="${field}">${escapeHtmlLite(
+        t[field] || ""
+      )}</textarea>`;
+    }
+    let opts = [];
+    let cur = t[field];
+    if (field === "dept") {
+      opts = (BMS4.DEPTS || []).map((d) => ({ value: d, label: d }));
+      cur = t.dept;
+    } else if (field === "source") {
+      opts = TD_SOURCES.map((x) => ({ value: x, label: x }));
+    } else if (field === "taskType") {
+      opts = TD_TASK_TYPES.map((x) => ({ value: x, label: x }));
+    } else if (field === "priority") {
+      opts = TD_PRIOS.map((x) => ({ value: x, label: x }));
+    } else if (field === "status") {
+      opts = TD_STATUSES.map((x) => ({ value: x, label: x }));
+    } else if (field === "ownerId") {
+      opts = tdOwnerOptions(t);
+      cur = t.ownerId;
+    }
+    return `<select class="${cls}" data-td-inline="${field}">${opts
+      .map(
+        (o) =>
+          `<option value="${escapeAttr(o.value)}" ${o.value === cur ? "selected" : ""}>${escapeHtmlLite(
+            o.label
+          )}</option>`
+      )
+      .join("")}</select>`;
+  }
+
+  function tdEditableMeta(label, t, field, canEdit) {
+    if (!canEdit) return taskMetaItem(label, tdFieldDisplay(t, field));
+    if (_tdCtx.editingField === field) {
+      return `<div><div class="text-[11px] text-slate-400">${label}</div><div class="mt-0.5">${tdFieldEditorHtml(
+        t,
+        field
+      )}</div></div>`;
+    }
+    return taskMetaItem(label, tdFieldDisplay(t, field), `data-td-field="${escapeAttr(field)}" title="点击编辑"`);
+  }
+
+  function tdEditableTextBlock(label, t, field, canEdit) {
+    if (_tdCtx.editingField === field && canEdit) {
+      return `<div>
+        <div class="text-[11px] text-slate-400">${label}</div>
+        <div class="mt-1">${tdFieldEditorHtml(t, field)}</div>
+      </div>`;
+    }
+    if (canEdit) {
+      return `<div>
+        <div class="text-[11px] text-slate-400">${label}</div>
+        <div class="text-sm text-slate-800 mt-1 whitespace-pre-wrap leading-relaxed detail-edit-hit" data-td-field="${escapeAttr(
+          field
+        )}" title="点击编辑">${tdFieldDisplay(t, field)}</div>
+      </div>`;
+    }
+    return `<div>
+      <div class="text-[11px] text-slate-400">${label}</div>
+      <div class="text-sm text-slate-800 mt-1 whitespace-pre-wrap leading-relaxed">${tdFieldDisplay(
+        t,
+        field
+      )}</div>
+    </div>`;
+  }
+
+  function saveTaskDetailField(taskId, field, rawVal) {
+    const patch = {};
+    if (field === "name") {
+      const name = String(rawVal || "").trim();
+      if (!name) {
+        toast("任务名称不能为空", false);
+        return false;
+      }
+      patch.name = name;
+    } else if (field === "endDate") {
+      patch.endDate = rawVal || "";
+      patch.deadline = rawVal || "";
+    } else if (field === "startDate" || field === "dept" || field === "source" || field === "taskType" || field === "priority" || field === "status" || field === "ownerId" || field === "completionNote" || field === "remark") {
+      patch[field] = rawVal;
+    } else {
+      return false;
+    }
+    const r = BMS4.updateTask(taskId, patch);
+    if (!r || !r.ok) {
+      toast((r && r.reason) || "保存失败", false);
+      return false;
+    }
+    toast("已保存");
+    if (typeof _tdCtx.opts.onSaved === "function") _tdCtx.opts.onSaved(taskId);
+    return true;
+  }
+
+  function bindTaskDetailInline(t, opts, canEdit) {
+    const root = document.getElementById("bms4-task-detail-modal");
+    if (!root) return;
+
+    const focusInline = () => {
+      const el = root.querySelector("[data-td-inline]");
+      if (!el) return;
+      el.focus();
+      if (el.select && el.tagName === "INPUT" && el.type === "text") el.select();
+      let done = false;
+      const finish = (save) => {
+        if (done) return;
+        done = true;
+        const field = el.getAttribute("data-td-inline");
+        const val = el.value;
+        _tdCtx.editingField = null;
+        if (save) saveTaskDetailField(t.id, field, val);
+        const latest = BMS4.taskItems.find((x) => x.id === t.id) || t;
+        fillTaskDetail(latest, opts);
+      };
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          finish(false);
+        }
+        if (e.key === "Enter" && el.tagName !== "TEXTAREA") {
+          e.preventDefault();
+          finish(true);
+        }
+      });
+      if (el.tagName === "SELECT") {
+        el.addEventListener("change", () => finish(true));
+        el.addEventListener("blur", () => setTimeout(() => finish(false), 120));
+      } else {
+        el.addEventListener("blur", () => setTimeout(() => finish(true), 120));
+      }
+    };
+
+    if (canEdit) {
+      root.querySelectorAll("[data-td-field]").forEach((el) => {
+        el.onclick = (e) => {
+          if (e.target.closest("a")) return;
+          e.preventDefault();
+          e.stopPropagation();
+          _tdCtx.editingField = el.getAttribute("data-td-field");
+          fillTaskDetail(t, opts);
+        };
+      });
+      const titleEl = document.getElementById("bms4-td-title");
+      if (titleEl) {
+        if (_tdCtx.editingField === "name") {
+          titleEl.innerHTML = tdFieldEditorHtml(t, "name");
+          titleEl.classList.remove("detail-edit-hit");
+          titleEl.onclick = null;
+        } else {
+          titleEl.classList.add("detail-edit-hit");
+          titleEl.title = "点击编辑名称";
+          titleEl.style.display = "inline-block";
+          titleEl.textContent = t.name;
+          titleEl.onclick = (e) => {
+            e.stopPropagation();
+            _tdCtx.editingField = "name";
+            fillTaskDetail(t, opts);
+          };
+        }
+      }
+      if (_tdCtx.editingField) setTimeout(focusInline, 0);
+    }
+
+    root.querySelectorAll("[data-td-open-task]").forEach((el) => {
+      el.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        _tdCtx.editingField = null;
+        openTaskDetail(el.getAttribute("data-td-open-task"), opts);
+      };
+    });
+    root.querySelectorAll("#bms4-td-body [data-task-detail]").forEach((el) => {
+      el.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        _tdCtx.editingField = null;
+        openTaskDetail(el.getAttribute("data-task-detail"), opts);
+      };
+    });
+
+    const delBtn = document.getElementById("bms4-td-del");
+    if (delBtn) {
+      delBtn.onclick = () => {
+        const name = t.name || "该任务";
+        if (!confirm("确认删除任务「" + name + "」？")) return;
+        if (typeof opts.onDelete === "function") {
+          opts.onDelete(t.id);
+          return;
+        }
+        const r = BMS4.removeTask ? BMS4.removeTask(t.id) : { ok: false, reason: "无删除能力" };
+        if (!r || !r.ok) return toast((r && r.reason) || "删除失败", false);
+        toast("已删除");
+        closeTaskDetail();
+        if (typeof opts.onSaved === "function") opts.onSaved(t.id);
+      };
+    }
   }
 
   function fillTaskDetail(t, opts) {
@@ -1015,9 +1349,22 @@
     const kids = BMS4.taskItems.filter((x) => x.parentId === t.id);
     const atts = Array.isArray(t.attachments) ? t.attachments : [];
     const hours = BMS4.taskWorkHours ? BMS4.taskWorkHours(t) : 0;
-    const canEdit = typeof opts.onEdit === "function";
-    const hit = canEdit ? 'data-td-edit="1"' : "";
-    document.getElementById("bms4-td-bread").textContent = isTemp ? "临时任务" : "关联计划任务";
+    const canEdit = tdCanEdit(opts);
+    const keepTab = _tdCtx.id === t.id ? _tdTimelineTab : "urge";
+    const keepEdit = _tdCtx.id === t.id ? _tdCtx.editingField : null;
+    const keepFollow = _tdCtx.id === t.id ? !!_tdCtx.followComposing : false;
+    _tdCtx = { id: t.id, opts: opts, editingField: keepEdit, followComposing: keepFollow };
+    _tdTimelineTab = keepTab;
+
+    document.getElementById("bms4-td-bread").innerHTML = isTemp
+      ? "临时任务"
+      : plan
+        ? planNameLink(plan.name, {
+            id: plan.id,
+            kind: "dept",
+            className: "text-teal-700 hover:underline",
+          }) + ' <span class="text-slate-300">/</span> 当前任务'
+        : "关联计划任务";
     document.getElementById("bms4-td-title").textContent = t.name;
     document.getElementById("bms4-td-sub").textContent =
       (t.dept || "") +
@@ -1025,120 +1372,187 @@
       (ou ? ou.name : "—") +
       " · " +
       (t.status || "—") +
-      (canEdit ? " · 点击字段可编辑" : "");
+      (canEdit ? " · 点击字段可原地编辑" : "");
 
     let actions = "";
-    if (typeof opts.onDelete === "function") {
+    if (canEdit || typeof opts.onDelete === "function") {
       actions += `<button type="button" class="text-sm px-3 py-1.5 rounded-xl border border-rose-100 bg-white text-rose-600" id="bms4-td-del"><i class="fa-regular fa-trash-can mr-1"></i>删除</button>`;
-    }
-    if (!canEdit) {
-      actions += `<a href="任务管理_page.html" class="text-sm px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-teal-700">去任务管理</a>`;
     }
     document.getElementById("bms4-td-actions").innerHTML = actions;
 
-    document.getElementById("bms4-td-body").innerHTML = `
-      <div class="rounded-xl border border-slate-200 p-4">
-        <div class="text-sm font-medium text-slate-800 mb-3">基本信息</div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-          ${taskMetaItem(
-            "类别",
-            isTemp
-              ? '<span class="inline-flex px-2 py-0.5 rounded text-xs border bg-slate-50 text-slate-600 border-slate-200">临时</span>'
-              : '<span class="inline-flex px-2 py-0.5 rounded text-xs border bg-slate-50 text-slate-600 border-slate-200">关联计划</span>'
-          )}
-          ${taskMetaItem(
-            "关联计划",
-            plan ? planNameLink(plan.name, { id: plan.id, kind: "dept" }) : "—",
-            hit
-          )}
-          ${taskMetaItem("上级任务", parent ? escapeHtmlLite(parent.name) : "—", hit)}
-          ${taskMetaItem("任务类型", escapeHtmlLite(t.taskType || "其他"), hit)}
-          ${taskMetaItem("优先级", escapeHtmlLite(t.priority || "—"), hit)}
-          ${taskMetaItem("状态", statusBadge(t.status), hit)}
-          ${taskMetaItem("处理人", ou ? escapeHtmlLite(ou.name) : "—", hit)}
-          ${taskMetaItem("来源", escapeHtmlLite(t.source || "—"), hit)}
-          ${taskMetaItem(
-            "开始日",
-            escapeHtmlLite((BMS4.taskStartDate && BMS4.taskStartDate(t)) || t.startDate || "—"),
-            hit
-          )}
-          ${taskMetaItem(
-            "结束日",
-            escapeHtmlLite((BMS4.taskEndDate && BMS4.taskEndDate(t)) || t.endDate || t.deadline || "—"),
-            hit
-          )}
-          ${taskMetaItem("耗费工时", hours ? hours + "h" : "—")}
-          ${taskMetaItem("创建时间", escapeHtmlLite(t.createdAt || "—"))}
-          ${taskMetaItem("子任务", kids.length + " 条")}
-          ${taskMetaItem("部门", escapeHtmlLite(t.dept || "—"), hit)}
-        </div>
+    const planBlock = `<div class="rounded-xl border border-slate-200 p-4">
+      <div class="text-sm font-medium text-slate-800 mb-3">关联计划</div>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+        ${taskMetaItem(
+          "类别",
+          isTemp
+            ? '<span class="inline-flex px-2 py-0.5 rounded text-xs border bg-slate-50 text-slate-600 border-slate-200">临时</span>'
+            : '<span class="inline-flex px-2 py-0.5 rounded text-xs border bg-slate-50 text-slate-600 border-slate-200">关联计划</span>'
+        )}
+        ${taskMetaItem(
+          "归属计划",
+          plan ? planNameLink(plan.name, { id: plan.id, kind: "dept" }) : "—（临时任务）"
+        )}
+        ${taskMetaItem(
+          "计划路径",
+          plan && BMS4.planPathLabel ? escapeHtmlLite(BMS4.planPathLabel(plan.id) || plan.name) : "—"
+        )}
+        ${taskMetaItem(
+          "上级任务",
+          parent
+            ? `<a href="javascript:void(0)" class="text-teal-700 hover:underline" data-td-open-task="${escapeAttr(
+                parent.id
+              )}">${escapeHtmlLite(parent.name)}</a>`
+            : "—"
+        )}
+        ${tdEditableMeta("部门", t, "dept", canEdit)}
+        ${tdEditableMeta("来源", t, "source", canEdit)}
       </div>
-      <div class="rounded-xl border border-slate-200 p-4">
-        <div class="text-sm font-medium text-slate-800 mb-2">完成情况说明</div>
-        <div class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed${
-          canEdit ? " detail-edit-hit" : ""
-        }" ${canEdit ? 'data-td-edit="1" title="点击编辑"' : ""}>${escapeHtmlLite(t.completionNote || "—")}</div>
-      </div>
-      <div class="rounded-xl border border-slate-200 p-4">
-        <div class="text-sm font-medium text-slate-800 mb-2">备注</div>
-        <div class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed${
-          canEdit ? " detail-edit-hit" : ""
-        }" ${canEdit ? 'data-td-edit="1" title="点击编辑"' : ""}>${escapeHtmlLite(t.remark || "—")}</div>
-      </div>
-      <div class="rounded-xl border border-slate-200 overflow-hidden">
-        <div class="px-3 py-2 bg-slate-50 text-sm font-medium text-slate-800 flex justify-between">
-          <span>附件</span><span class="text-xs text-slate-400 font-normal">共 ${atts.length} 个 · 仅文件名</span>
-        </div>
-        <div class="px-4 py-3">
-          ${
-            atts.length
-              ? `<ul class="space-y-2 text-sm text-slate-700">${atts
-                  .map(
-                    (a) =>
-                      `<li class="flex items-center gap-2"><i class="fa-regular fa-file text-slate-400"></i><span>${escapeHtmlLite(
-                        a.name || a
-                      )}</span></li>`
-                  )
-                  .join("")}</ul>`
-              : '<div class="text-sm text-slate-400 py-4 text-center">暂无附件</div>'
-          }
-        </div>
-      </div>
-      ${renderTaskOpLogsLite(t.id)}`;
+    </div>`;
 
-    const goEdit = () => {
-      closeTaskDetail();
-      if (typeof opts.onEdit === "function") opts.onEdit(t.id);
-      else requestEditTask(t.id);
-    };
-    const root = document.getElementById("bms4-task-detail-modal");
-    if (canEdit && root) {
-      const titleEl = document.getElementById("bms4-td-title");
-      if (titleEl) {
-        titleEl.classList.add("detail-edit-hit");
-        titleEl.title = "点击编辑";
-        titleEl.style.display = "inline-block";
-        titleEl.onclick = (e) => {
-          e.stopPropagation();
-          goEdit();
-        };
+    const basicBlock = `<div class="rounded-xl border border-slate-200 p-4">
+      <div class="text-sm font-medium text-slate-800 mb-3">任务基本信息</div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        ${tdEditableMeta("任务类型", t, "taskType", canEdit)}
+        ${tdEditableMeta("优先级", t, "priority", canEdit)}
+        ${tdEditableMeta("状态", t, "status", canEdit)}
+        ${tdEditableMeta("处理人", t, "ownerId", canEdit)}
+        ${tdEditableMeta("开始日", t, "startDate", canEdit)}
+        ${tdEditableMeta("结束日", t, "endDate", canEdit)}
+        ${taskMetaItem("耗费工时", hours ? hours + "h" : "—")}
+        ${taskMetaItem("创建时间", escapeHtmlLite(t.createdAt || "—"))}
+      </div>
+      ${
+        atts.length
+          ? `<div class="mt-4 pt-3 border-t border-slate-100">
+              <div class="text-[11px] text-slate-400 mb-2">附件 · ${atts.length} 个</div>
+              <ul class="space-y-1.5 text-sm text-slate-700">${atts
+                .map(
+                  (a) =>
+                    `<li class="flex items-center gap-2"><i class="fa-regular fa-file text-slate-400"></i><span>${escapeHtmlLite(
+                      a.name || a
+                    )}</span></li>`
+                )
+                .join("")}</ul>
+            </div>`
+          : ""
       }
-      root.querySelectorAll("[data-td-edit]").forEach((el) => {
-        el.onclick = (e) => {
-          if (e.target.closest("a")) return;
-          e.preventDefault();
-          e.stopPropagation();
-          goEdit();
-        };
-      });
+    </div>`;
+
+    document.getElementById("bms4-td-body").innerHTML =
+      planBlock + basicBlock + renderTaskChildList(kids) + `<div id="bms4-td-follow-wrap"></div>`;
+
+    renderTaskDetailSide();
+    bindTaskDetailInline(t, opts, canEdit);
+    renderTaskFollowSection(t.id, canEdit);
+  }
+
+  function renderTaskFollowSection(taskId, canEdit) {
+    const box = document.getElementById("bms4-td-follow-wrap");
+    if (!box) return;
+    const list =
+      BMS4.listTaskFollowUps && typeof BMS4.listTaskFollowUps === "function"
+        ? BMS4.listTaskFollowUps(taskId)
+        : [];
+    const composing = !!_tdCtx.followComposing && canEdit;
+
+    let head = "";
+    if (canEdit) {
+      head = composing
+        ? `<div class="rounded-xl border border-teal-200 bg-white p-3 mb-3">
+            <div class="text-xs font-medium text-slate-700 mb-2">新增跟进</div>
+            <textarea id="bms4-td-follow-text" class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white min-h-[100px] resize-y" placeholder="填写本次跟进内容…"></textarea>
+            <div class="flex gap-2 mt-2">
+              <button type="button" id="bms4-td-follow-save" class="flex-1 text-sm px-3 py-2 rounded-xl text-white" style="background:#0f766e">确认新增</button>
+              <button type="button" id="bms4-td-follow-cancel" class="text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600">取消</button>
+            </div>
+          </div>`
+        : `<button type="button" id="bms4-td-follow-add" class="w-full mb-3 text-sm px-3 py-2.5 rounded-xl border border-dashed border-teal-300 bg-teal-50/60 text-teal-800 hover:bg-teal-50 inline-flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-plus text-[11px]"></i>新增跟进
+          </button>`;
     }
-    const delBtn = document.getElementById("bms4-td-del");
-    if (delBtn && typeof opts.onDelete === "function") {
-      delBtn.onclick = () => opts.onDelete(t.id);
+
+    let tree = "";
+    if (list.length) {
+      tree = list
+        .map((fu, i) => {
+          const who = BMS4.userById(fu.createdBy);
+          return timelineItemHtml({
+            title: "跟进记录",
+            at: fu.createdAt || "",
+            meta: escapeHtmlLite((who && who.name) || "—"),
+            body: escapeHtmlLite(fu.followText || ""),
+            tone: "",
+            isLast: i === list.length - 1,
+          });
+        })
+        .join("");
+    } else {
+      tree = `<div class="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-8 text-center">
+        <div class="text-sm text-slate-400">暂无跟进记录</div>
+        ${
+          canEdit && !composing
+            ? `<button type="button" id="bms4-td-follow-add-empty" class="mt-3 text-sm text-teal-700 hover:underline">点击新增第一条</button>`
+            : ""
+        }
+      </div>`;
+    }
+
+    box.innerHTML = `<div class="rounded-xl border border-slate-200 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <div class="text-sm font-medium text-slate-800">跟进记录</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">事件树 · 每条带时间与作者 · 共 ${list.length} 条</div>
+        </div>
+      </div>
+      ${head}
+      <div class="px-1">${tree}</div>
+    </div>`;
+
+    const refresh = () => {
+      const latest = BMS4.taskItems.find((x) => x.id === taskId);
+      if (latest) fillTaskDetail(latest, _tdCtx.opts || {});
+      else renderTaskFollowSection(taskId, canEdit);
+    };
+    const btnAdd = document.getElementById("bms4-td-follow-add");
+    if (btnAdd) {
+      btnAdd.onclick = () => {
+        _tdCtx.followComposing = true;
+        renderTaskFollowSection(taskId, canEdit);
+      };
+    }
+    const btnEmpty = document.getElementById("bms4-td-follow-add-empty");
+    if (btnEmpty) {
+      btnEmpty.onclick = () => {
+        _tdCtx.followComposing = true;
+        renderTaskFollowSection(taskId, canEdit);
+      };
+    }
+    const btnCancel = document.getElementById("bms4-td-follow-cancel");
+    if (btnCancel) {
+      btnCancel.onclick = () => {
+        _tdCtx.followComposing = false;
+        renderTaskFollowSection(taskId, canEdit);
+      };
+    }
+    const btnSave = document.getElementById("bms4-td-follow-save");
+    if (btnSave) {
+      btnSave.onclick = () => {
+        const ta = document.getElementById("bms4-td-follow-text");
+        const text = ta ? ta.value.trim() : "";
+        if (!text) return toast("请填写跟进内容", false);
+        if (!BMS4.addTaskFollowUp) return toast("跟进能力未就绪", false);
+        const u = BMS4.getRoleUser && BMS4.getRoleUser();
+        BMS4.addTaskFollowUp(taskId, text, u && u.id);
+        _tdCtx.followComposing = false;
+        toast("已新增跟进");
+        if (typeof _tdCtx.opts.onSaved === "function") _tdCtx.opts.onSaved(taskId);
+        refresh();
+      };
     }
   }
 
-  /** 任务详情大弹窗；opts: { onEdit?, onDelete? } */
+  /** 任务详情大弹窗；opts: { canEdit?, onDelete?, onSaved? } — 查看/编辑同页，不跳编辑弹窗 */
   function openTaskDetail(id, opts) {
     if (!id || typeof BMS4 === "undefined") return;
     const t = BMS4.taskItems.find((x) => x.id === id);
@@ -1147,7 +1561,12 @@
       return;
     }
     const root = ensureTaskDetailModal();
-    fillTaskDetail(t, opts || {});
+    const nextOpts = opts || _tdCtx.opts || {};
+    if (_tdCtx.id !== id) {
+      _tdCtx.editingField = null;
+      _tdCtx.followComposing = false;
+    }
+    fillTaskDetail(t, nextOpts);
     exitModalFullscreen(root);
     root.classList.remove("hidden");
     root.classList.add("flex");
