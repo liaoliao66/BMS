@@ -80,6 +80,7 @@
         group: "本部门",
         items: [
           { id: "plans", name: "计划管理", href: "计划管理_page.html", icon: "fa-sitemap" },
+          { id: "deptPlans", name: "部门计划表", href: "部门计划表_page.html", icon: "fa-diagram-project" },
           { id: "mine", name: "任务管理", href: "任务管理_page.html", icon: "fa-list-check" },
         ],
       },
@@ -200,56 +201,175 @@
     );
   }
 
+  let _pdTimelineTab = "urge"; // urge | log
+  let _pdCtx = { kind: "", id: "", roots: [] };
+
+  function ensureModalFsStyles() {
+    if (document.getElementById("bms4-modal-fs-style")) return;
+    const st = document.createElement("style");
+    st.id = "bms4-modal-fs-style";
+    st.textContent = `
+      .bms4-modal-panel.is-modal-fs {
+        position: fixed !important; inset: 0 !important; width: 100% !important; max-width: none !important;
+        height: 100% !important; max-height: none !important; border-radius: 0 !important; margin: 0 !important;
+      }
+      .bms4-modal-overlay.is-modal-fs-host { padding: 0 !important; align-items: stretch !important; }
+      .bms4-tl-dot { width: 10px; height: 10px; border-radius: 999px; background: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,0.15); margin-top: 4px; flex-shrink: 0; }
+      .bms4-tl-dot.warn { background: #e37400; box-shadow: 0 0 0 3px rgba(227,116,0,0.15); }
+      .bms4-tl-dot.mute { background: #94a3b8; box-shadow: 0 0 0 3px rgba(148,163,184,0.18); }
+      .bms4-tl-line { width: 1px; flex: 1; background: #e2e8f0; margin: 4px 0; min-height: 12px; }
+      .bms4-tab { font-size: 12px; padding: 6px 10px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; color: #64748b; }
+      .bms4-tab.active { background: #0f766e; border-color: #0f766e; color: #fff; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function wireModalFullscreen(overlay, panel) {
+    ensureModalFsStyles();
+    if (!overlay || !panel || panel.dataset.fsWired === "1") return;
+    panel.dataset.fsWired = "1";
+    panel.classList.add("bms4-modal-panel");
+    overlay.classList.add("bms4-modal-overlay");
+    let btn = panel.querySelector("[data-bms4-modal-fs]");
+    if (!btn) {
+      const headerBtns = panel.querySelector(".border-b.flex, .border-b.flex.items-start, .border-b.flex.items-center, [class*='border-b']");
+      const closeBtn =
+        panel.querySelector("[data-plan-detail-close], [data-task-detail-close], button .fa-xmark, button[onclick*='closeModal']") &&
+        (panel.querySelector("button[data-plan-detail-close]") ||
+          panel.querySelector("button[data-task-detail-close]") ||
+          Array.from(panel.querySelectorAll("button")).find((b) => b.querySelector(".fa-xmark")));
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("data-bms4-modal-fs", "1");
+      btn.className = "w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600 shrink-0";
+      btn.title = "全屏展示";
+      btn.innerHTML = '<i class="fa-solid fa-expand"></i>';
+      if (closeBtn && closeBtn.parentElement) {
+        closeBtn.parentElement.insertBefore(btn, closeBtn);
+      } else if (headerBtns) {
+        headerBtns.appendChild(btn);
+      } else {
+        panel.style.position = panel.style.position || "relative";
+        btn.style.position = "absolute";
+        btn.style.top = "12px";
+        btn.style.right = "48px";
+        btn.style.zIndex = "5";
+        panel.appendChild(btn);
+      }
+    }
+    const sync = () => {
+      const on = panel.classList.contains("is-modal-fs");
+      overlay.classList.toggle("is-modal-fs-host", on);
+      const icon = btn.querySelector("i");
+      if (icon) icon.className = on ? "fa-solid fa-compress" : "fa-solid fa-expand";
+      btn.title = on ? "退出全屏（Esc）" : "全屏展示";
+    };
+    btn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      panel.classList.toggle("is-modal-fs");
+      sync();
+    };
+    sync();
+  }
+
+  function exitModalFullscreen(overlay) {
+    if (!overlay) return;
+    const panel = overlay.querySelector(".bms4-modal-panel, :scope > .relative");
+    if (panel) panel.classList.remove("is-modal-fs");
+    overlay.classList.remove("is-modal-fs-host");
+    const btn = overlay.querySelector("[data-bms4-modal-fs]");
+    if (btn) {
+      const icon = btn.querySelector("i");
+      if (icon) icon.className = "fa-solid fa-expand";
+      btn.title = "全屏展示";
+    }
+  }
+
   function ensurePlanDetailModal() {
+    ensureModalFsStyles();
     let root = document.getElementById("bms4-plan-detail-modal");
-    if (root && !document.getElementById("bms4-pd-follow")) {
+    if (root && !document.getElementById("bms4-pd-timeline")) {
       root.remove();
       root = null;
     }
     if (root) return root;
     root = document.createElement("div");
     root.id = "bms4-plan-detail-modal";
-    root.className = "fixed inset-0 z-[90] hidden items-center justify-center p-3 sm:p-6";
+    root.className = "fixed inset-0 z-[90] hidden items-center justify-center p-3 sm:p-6 bms4-modal-overlay";
     root.innerHTML = `
       <div class="absolute inset-0 bg-slate-900/45" data-plan-detail-close></div>
-      <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 bms4-modal-panel">
         <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 shrink-0">
           <div class="min-w-0">
             <div class="text-[11px] text-slate-400" id="bms4-pd-bread"></div>
             <h3 class="text-lg font-semibold text-slate-900 leading-snug mt-0.5" id="bms4-pd-title">计划详情</h3>
             <p class="text-xs text-slate-500 mt-1" id="bms4-pd-sub"></p>
           </div>
-          <button type="button" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600 shrink-0" data-plan-detail-close title="关闭">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600" data-bms4-modal-fs title="全屏展示">
+              <i class="fa-solid fa-expand"></i>
+            </button>
+            <button type="button" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600" data-plan-detail-close title="关闭">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
         </div>
         <div class="px-5 py-2 border-b border-slate-50 flex flex-wrap gap-2 shrink-0" id="bms4-pd-actions"></div>
-        <div class="flex-1 min-h-0 flex flex-col md:flex-row">
-          <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4 min-w-0" id="bms4-pd-body"></div>
-          <aside class="w-full md:w-[320px] shrink-0 border-t md:border-t-0 md:border-l border-slate-200 bg-slate-50/60 flex flex-col min-h-0" id="bms4-pd-follow-aside">
-            <div class="px-4 py-3 border-b border-slate-200 shrink-0">
-              <div class="text-sm font-semibold text-slate-800">跟进记录</div>
-              <div class="text-[11px] text-slate-400 mt-0.5" id="bms4-pd-follow-hint">按自然周手工填写</div>
+        <div class="flex-1 min-h-0 overflow-y-auto">
+          <div class="flex flex-col lg:flex-row min-h-[280px]">
+            <div class="flex-1 px-5 py-4 space-y-4 min-w-0 border-b lg:border-b-0 lg:border-r border-slate-100" id="bms4-pd-body"></div>
+            <aside class="w-full lg:w-[360px] shrink-0 bg-slate-50/70 flex flex-col min-h-[240px]" id="bms4-pd-side">
+              <div class="px-4 py-3 border-b border-slate-200 shrink-0 flex flex-wrap items-center justify-between gap-2">
+                <div class="inline-flex gap-1.5" id="bms4-pd-tabs">
+                  <button type="button" class="bms4-tab active" data-pd-tab="urge">催办来往</button>
+                  <button type="button" class="bms4-tab" data-pd-tab="log">操作日志</button>
+                </div>
+                <div class="text-[11px] text-slate-400" id="bms4-pd-side-hint">默认催办来源</div>
+              </div>
+              <div class="flex-1 overflow-y-auto px-4 py-3" id="bms4-pd-timeline"></div>
+            </aside>
+          </div>
+          <div class="border-t border-slate-200 px-5 py-4 bg-white" id="bms4-pd-follow-wrap">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <div class="text-sm font-semibold text-slate-800">跟进记录</div>
+                <div class="text-[11px] text-slate-400 mt-0.5" id="bms4-pd-follow-hint">手工追加 · 每条带时间</div>
+              </div>
             </div>
-            <div class="flex-1 overflow-y-auto px-4 py-3" id="bms4-pd-follow"></div>
-          </aside>
+            <div id="bms4-pd-follow"></div>
+          </div>
         </div>
         <div class="px-5 py-3 border-t border-slate-100 flex justify-end shrink-0 bg-slate-50/80">
           <button type="button" class="text-sm px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-600" data-plan-detail-close>关闭</button>
         </div>
       </div>`;
     document.body.appendChild(root);
+    const panel = root.querySelector(".bms4-modal-panel");
+    wireModalFullscreen(root, panel);
     root.addEventListener("click", (e) => {
       if (e.target.closest("[data-plan-detail-close]")) closePlanDetail();
+      const tab = e.target.closest("[data-pd-tab]");
+      if (tab) {
+        _pdTimelineTab = tab.getAttribute("data-pd-tab") || "urge";
+        renderPlanDetailSide();
+      }
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !root.classList.contains("hidden")) closePlanDetail();
+      if (e.key !== "Escape" || root.classList.contains("hidden")) return;
+      if (panel && panel.classList.contains("is-modal-fs")) {
+        exitModalFullscreen(root);
+        e.stopPropagation();
+        return;
+      }
+      closePlanDetail();
     });
     return root;
   }
 
-  function metaItem(label, val) {
-    return `<div><div class="text-[11px] text-slate-400">${label}</div><div class="text-sm text-slate-800 mt-0.5">${val}</div></div>`;
+  function metaItem(label, val, editAttrs) {
+    const body = editAttrs ? wrapDetailEditHit(val, editAttrs) : val;
+    return `<div><div class="text-[11px] text-slate-400">${label}</div><div class="text-sm text-slate-800 mt-0.5">${body}</div></div>`;
   }
 
   function renderPlanDetailTasks(tasks) {
@@ -322,50 +442,152 @@
     </div>`;
   }
 
-  function renderPlanChangeLogs(refId) {
+  function timelineItemHtml(opts) {
+    const o = opts || {};
+    const isLast = !!o.isLast;
+    const dot = o.tone === "warn" ? "warn" : o.tone === "mute" ? "mute" : "";
+    return `<div class="flex gap-3">
+      <div class="flex flex-col items-center shrink-0">
+        <span class="bms4-tl-dot ${dot}"></span>
+        ${isLast ? "" : '<span class="bms4-tl-line"></span>'}
+      </div>
+      <div class="pb-4 min-w-0 flex-1 ${isLast ? "pb-1" : ""}">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <div class="text-sm font-medium text-slate-800">${o.title || ""}</div>
+          <div class="text-[11px] text-slate-400 whitespace-nowrap">${escapeHtmlLite(o.at || "")}</div>
+        </div>
+        ${o.meta ? `<div class="text-[11px] text-slate-500 mt-0.5">${o.meta}</div>` : ""}
+        ${o.body ? `<div class="text-xs text-slate-600 mt-1.5 leading-relaxed whitespace-pre-wrap">${o.body}</div>` : ""}
+      </div>
+    </div>`;
+  }
+
+  function buildUrgeTimelineNodes(urgeList) {
+    const nodes = [];
+    (urgeList || []).forEach((u) => {
+      const creator = BMS4.userById(u.createdBy);
+      const target = BMS4.userById(u.targetUserId);
+      nodes.push({
+        at: u.createdAt || "",
+        sortAt: u.createdAt || "",
+        title: escapeHtmlLite(u.title || "发起催办"),
+        meta:
+          statusBadge(u.status || "—") +
+          ` <span class="text-slate-400">·</span> 发起 ${escapeHtmlLite((creator && creator.name) || "—")}` +
+          ` · 对象 ${escapeHtmlLite((target && target.name) || "—")}` +
+          (u.expectReplyDate ? ` · 期望回复 ${escapeHtmlLite(u.expectReplyDate)}` : ""),
+        body: escapeHtmlLite(u.note || ""),
+        tone: u.status === "待回复" ? "warn" : "",
+      });
+      (u.noteHistory || []).forEach((h) => {
+        const by = BMS4.userById(h.by);
+        nodes.push({
+          at: h.at || "",
+          sortAt: h.at || "",
+          title: "再次催办 / 补充说明",
+          meta: escapeHtmlLite((by && by.name) || "—"),
+          body: escapeHtmlLite(h.text || ""),
+          tone: "warn",
+        });
+      });
+      if (u.repliedAt) {
+        nodes.push({
+          at: u.repliedAt,
+          sortAt: u.repliedAt,
+          title: "催办回复",
+          meta: escapeHtmlLite((target && target.name) || "—") + (u.replyPromiseDate ? ` · 承诺日 ${escapeHtmlLite(u.replyPromiseDate)}` : ""),
+          body: escapeHtmlLite(
+            ["原因：" + (u.replyReason || "—"), "措施：" + (u.replyRemedy || "—")].join("\n")
+          ),
+          tone: "",
+        });
+      }
+      if (u.rejectNote) {
+        nodes.push({
+          at: u.repliedAt || u.createdAt || "",
+          sortAt: (u.repliedAt || u.createdAt || "") + "_z",
+          title: "退回重办",
+          meta: "",
+          body: escapeHtmlLite(u.rejectNote),
+          tone: "warn",
+        });
+      }
+      if (u.status === "已闭环") {
+        nodes.push({
+          at: u.closedAt || u.repliedAt || "",
+          sortAt: (u.closedAt || u.repliedAt || "") + "_zz",
+          title: "催办闭环",
+          meta: "",
+          body: "",
+          tone: "mute",
+        });
+      }
+    });
+    nodes.sort((a, b) => String(b.sortAt || "").localeCompare(String(a.sortAt || "")));
+    return nodes;
+  }
+
+  function buildLogTimelineNodes(refId) {
     const logs =
       BMS4.getPlanChangeLogs && typeof BMS4.getPlanChangeLogs === "function"
         ? BMS4.getPlanChangeLogs(refId)
         : [];
-    const body = logs.length
-      ? logs
-          .map((l, i) => {
-            const isLast = i === logs.length - 1;
-            return `<div class="flex gap-3">
-              <div class="flex flex-col items-center shrink-0 w-3">
-                <span class="w-2.5 h-2.5 rounded-full bg-teal-600 mt-1.5 ring-2 ring-teal-100"></span>
-                ${isLast ? "" : '<span class="flex-1 w-px bg-slate-200 my-1"></span>'}
-              </div>
-              <div class="pb-4 min-w-0 flex-1 ${isLast ? "" : ""}">
-                <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                  <div class="text-sm text-slate-800">
-                    <span class="font-medium">${escapeHtmlLite(l.field || "变更")}</span>
-                    <span class="text-slate-400 mx-1">·</span>
-                    <span class="text-slate-500">${escapeHtmlLite(l.from || "—")}</span>
-                    <span class="text-slate-400 mx-1">→</span>
-                    <span class="text-slate-800 font-medium">${escapeHtmlLite(l.to || "—")}</span>
-                  </div>
-                  <div class="text-[11px] text-slate-400 whitespace-nowrap">${escapeHtmlLite(l.at || "")} · ${escapeHtmlLite(
-              l.operator || "—"
-            )}</div>
-                </div>
-                ${
-                  l.note
-                    ? `<div class="text-xs text-slate-500 mt-1 leading-relaxed">${escapeHtmlLite(l.note)}</div>`
-                    : ""
-                }
-              </div>
-            </div>`;
-          })
-          .join("")
-      : `<div class="px-1 py-6 text-center text-sm text-slate-400">暂无关键节点变更记录</div>`;
-    return `<div class="rounded-xl border border-slate-200 overflow-hidden">
-      <div class="px-3 py-2 bg-slate-50 text-sm font-medium text-slate-800 flex justify-between items-center gap-2">
-        <span>关键节点变更记录</span>
-        <span class="text-xs text-slate-400 font-normal">共 ${logs.length} 条 · 只读</span>
-      </div>
-      <div class="px-4 pt-3 max-h-64 overflow-y-auto">${body}</div>
-    </div>`;
+    return (logs || []).map((l) => ({
+      at: l.at || "",
+      sortAt: l.at || "",
+      title: escapeHtmlLite(l.field || "变更"),
+      meta:
+        escapeHtmlLite(l.operator || "—") +
+        ` · <span class="text-slate-500">${escapeHtmlLite(l.from || "—")}</span> → <span class="font-medium text-slate-800">${escapeHtmlLite(
+          l.to || "—"
+        )}</span>`,
+      body: escapeHtmlLite(l.note || ""),
+      tone: "mute",
+    }));
+  }
+
+  function renderPlanDetailSide() {
+    const box = document.getElementById("bms4-pd-timeline");
+    const hint = document.getElementById("bms4-pd-side-hint");
+    const tabs = document.getElementById("bms4-pd-tabs");
+    if (!box) return;
+    if (tabs) {
+      tabs.querySelectorAll("[data-pd-tab]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-pd-tab") === _pdTimelineTab);
+      });
+    }
+    if (hint) {
+      hint.textContent = _pdTimelineTab === "urge" ? "默认催办来源 · 时间树" : "关键节点变更 · 时间树";
+    }
+    let nodes = [];
+    if (_pdTimelineTab === "log") {
+      nodes = buildLogTimelineNodes(_pdCtx.id);
+    } else {
+      const list =
+        BMS4.listUrgesForPlanRef && typeof BMS4.listUrgesForPlanRef === "function"
+          ? BMS4.listUrgesForPlanRef(_pdCtx.id, _pdCtx.kind)
+          : [];
+      nodes = buildUrgeTimelineNodes(list);
+    }
+    if (!nodes.length) {
+      box.innerHTML =
+        _pdTimelineTab === "urge"
+          ? `<div class="py-10 text-center text-sm text-slate-400 leading-relaxed">暂无催办来往<br/><span class="text-[11px] text-slate-300">可从部门计划表发起催办后在此查看</span></div>`
+          : `<div class="py-10 text-center text-sm text-slate-400">暂无操作日志</div>`;
+      return;
+    }
+    box.innerHTML = nodes
+      .map((n, i) =>
+        timelineItemHtml({
+          title: n.title,
+          at: n.at,
+          meta: n.meta,
+          body: n.body,
+          tone: n.tone,
+          isLast: i === nodes.length - 1,
+        })
+      )
+      .join("");
   }
 
   let _pdFollowCtx = { kind: "", id: "", composing: false };
@@ -502,46 +724,78 @@
     }
   }
 
+  function bindPlanDetailEditHits(kind, id) {
+    const root = document.getElementById("bms4-plan-detail-modal");
+    if (!root) return;
+    const goEdit = () => {
+      closePlanDetail();
+      requestEditPlan(id, kind);
+    };
+    root.querySelectorAll("[data-pd-edit]").forEach((el) => {
+      el.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        goEdit();
+      };
+    });
+    const titleEl = document.getElementById("bms4-pd-title");
+    if (titleEl) {
+      titleEl.classList.add("detail-edit-hit");
+      titleEl.title = "点击编辑";
+      titleEl.style.display = "inline-block";
+      titleEl.onclick = (e) => {
+        e.stopPropagation();
+        goEdit();
+      };
+    }
+  }
+
   function fillCompanyPlanDetail(cp) {
+    ensureRowOpsStyles();
     const plans = BMS4.PLAN_ITEMS.filter((p) => p.companyPlanId === cp.id);
     const roots = plans.filter((p) => !p.parentId);
     const planIds = new Set(plans.map((p) => p.id));
     const tasks = BMS4.taskItems.filter((t) => planIds.has(t.annualId));
     const done = tasks.filter((t) => t.status === "已完成" || t.status === "已关闭").length;
     const pct = BMS4.clampPct(cp.progressPct);
+    const hit = 'data-pd-edit="1"';
     document.getElementById("bms4-pd-bread").textContent = "公司计划";
     document.getElementById("bms4-pd-title").textContent = cp.name;
     document.getElementById("bms4-pd-sub").textContent =
-      "手填整体进度 " + pct + "% · 关联任务完成 " + done + "/" + tasks.length;
+      "手填整体进度 " + pct + "% · 关联任务完成 " + done + "/" + tasks.length + " · 点击字段可编辑";
     document.getElementById("bms4-pd-actions").innerHTML = "";
     document.getElementById("bms4-pd-body").innerHTML = `
       <div class="rounded-xl border border-slate-200 p-4">
         <div class="text-sm font-medium text-slate-800 mb-3">基本信息</div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
           ${metaItem("类型", '<span class="inline-flex px-2 py-0.5 rounded text-xs border bg-sky-50 text-sky-700 border-sky-100">年度</span>')}
-          ${metaItem("优先级", escapeHtmlLite(cp.priority || "—"))}
-          ${metaItem("状态", statusBadge(cp.status || "—"))}
-          ${metaItem("责任人", escapeHtmlLite(cp.owner || "—"))}
-          ${metaItem("开始日", escapeHtmlLite(cp.startDate || "—"))}
-          ${metaItem("结束日", escapeHtmlLite(cp.endDate || "—"))}
-          ${metaItem("整体进度", `<span class="font-semibold tabular-nums">${pct}%</span>`)}
+          ${metaItem("优先级", escapeHtmlLite(cp.priority || "—"), hit)}
+          ${metaItem("状态", statusBadge(cp.status || "—"), hit)}
+          ${metaItem("责任人", escapeHtmlLite(cp.owner || "—"), hit)}
+          ${metaItem("开始日", escapeHtmlLite(cp.startDate || "—"), hit)}
+          ${metaItem("结束日", escapeHtmlLite(cp.endDate || "—"), hit)}
+          ${metaItem("整体进度", `<span class="font-semibold tabular-nums">${pct}%</span>`, hit)}
           ${metaItem("承接部门计划", roots.length + " 条一级 / 共 " + plans.length + " 条")}
         </div>
         <div class="mt-4 pt-3 border-t border-slate-100">
           <div class="text-[11px] text-slate-400">进展说明</div>
-          <div class="text-sm text-slate-800 mt-1 whitespace-pre-wrap leading-relaxed">${escapeHtmlLite(
+          <div class="text-sm text-slate-800 mt-1 whitespace-pre-wrap leading-relaxed detail-edit-hit" data-pd-edit="1" title="点击编辑">${escapeHtmlLite(
             cp.progress || "—"
           )}</div>
         </div>
       </div>
       ${renderPlanDetailChildren("部门计划（一级）", roots)}
-      ${renderPlanDetailTasks(tasks)}
-      ${renderPlanChangeLogs(cp.id)}`;
+      ${renderPlanDetailTasks(tasks)}`;
+    _pdCtx = { kind: "company", id: cp.id, roots: roots };
+    _pdTimelineTab = "urge";
     _pdFollowCtx.composing = false;
+    renderPlanDetailSide();
     renderFollowAside({ kind: "company", id: cp.id, roots: roots });
+    bindPlanDetailEditHits("company", cp.id);
   }
 
   function fillDeptPlanDetail(p) {
+    ensureRowOpsStyles();
     const cp = BMS4.COMPANY_PLANS.find((c) => c.id === p.companyPlanId);
     const parent = p.parentId ? BMS4.planById(p.parentId) : null;
     const kids = BMS4.planChildren(p.id);
@@ -559,6 +813,7 @@
     const st = BMS4.resolvePlanStatus(p);
     const pct = BMS4.clampPct(p.progressPct);
     const path = BMS4.planPathLabel(p.id) || p.name;
+    const hit = 'data-pd-edit="1"';
     document.getElementById("bms4-pd-bread").innerHTML =
       (cp
         ? planNameLink(cp.name, {
@@ -578,7 +833,7 @@
       ' <span class="text-slate-300">/</span> 当前';
     document.getElementById("bms4-pd-title").textContent = p.name;
     document.getElementById("bms4-pd-sub").textContent =
-      (p.dept || "") + " · 路径 " + path + " · 任务完成 " + done + "/" + tasks.length;
+      (p.dept || "") + " · 路径 " + path + " · 任务完成 " + done + "/" + tasks.length + " · 点击字段可编辑";
     document.getElementById("bms4-pd-actions").innerHTML = "";
     document.getElementById("bms4-pd-body").innerHTML = `
       <div class="rounded-xl border border-slate-200 p-4">
@@ -587,28 +842,31 @@
           ${metaItem("类型", '<span class="inline-flex px-2 py-0.5 rounded text-xs border bg-slate-50 text-slate-600 border-slate-200">部门计划</span>')}
           ${metaItem("归属公司计划", cp ? planNameLink(cp.name, { id: cp.id, kind: "company" }) : "—")}
           ${metaItem("上级计划", parent ? planNameLink(parent.name, { id: parent.id, kind: "dept" }) : "（一级）")}
-          ${metaItem("部门", escapeHtmlLite(p.dept || "—"))}
-          ${metaItem("优先级", escapeHtmlLite(p.priority || "—"))}
-          ${metaItem("状态", statusBadge(st))}
-          ${metaItem("责任人", owner ? escapeHtmlLite(owner.name) : "—")}
-          ${metaItem("配合人", helpers.length ? escapeHtmlLite(helpers.join("、")) : "—")}
-          ${metaItem("开始日", escapeHtmlLite(p.startDate || "—"))}
-          ${metaItem("结束日", escapeHtmlLite(p.endDate || "—"))}
-          ${metaItem("进度", `<span class="font-semibold tabular-nums">${pct}%</span>`)}
+          ${metaItem("部门", escapeHtmlLite(p.dept || "—"), hit)}
+          ${metaItem("优先级", escapeHtmlLite(p.priority || "—"), hit)}
+          ${metaItem("状态", statusBadge(st), hit)}
+          ${metaItem("责任人", owner ? escapeHtmlLite(owner.name) : "—", hit)}
+          ${metaItem("配合人", helpers.length ? escapeHtmlLite(helpers.join("、")) : "—", hit)}
+          ${metaItem("开始日", escapeHtmlLite(p.startDate || "—"), hit)}
+          ${metaItem("结束日", escapeHtmlLite(p.endDate || "—"), hit)}
+          ${metaItem("进度", `<span class="font-semibold tabular-nums">${pct}%</span>`, hit)}
           ${metaItem("直属任务", directTasks.length + " 条（含下级共 " + tasks.length + "）")}
         </div>
         <div class="mt-4 pt-3 border-t border-slate-100">
           <div class="text-[11px] text-slate-400">进展说明</div>
-          <div class="text-sm text-slate-800 mt-1 whitespace-pre-wrap leading-relaxed">${escapeHtmlLite(
+          <div class="text-sm text-slate-800 mt-1 whitespace-pre-wrap leading-relaxed detail-edit-hit" data-pd-edit="1" title="点击编辑">${escapeHtmlLite(
             p.progress || "—"
           )}</div>
         </div>
       </div>
       ${renderPlanDetailChildren("下级计划", kids)}
-      ${renderPlanDetailTasks(tasks)}
-      ${renderPlanChangeLogs(p.id)}`;
+      ${renderPlanDetailTasks(tasks)}`;
+    _pdCtx = { kind: "dept", id: p.id, roots: [] };
+    _pdTimelineTab = "urge";
     _pdFollowCtx.composing = false;
+    renderPlanDetailSide();
     renderFollowAside({ kind: "dept", id: p.id });
+    bindPlanDetailEditHits("dept", p.id);
   }
 
   function openPlanDetail(id, kind) {
@@ -633,6 +891,7 @@
         }
       } else fillDeptPlanDetail(p);
     }
+    exitModalFullscreen(root);
     root.classList.remove("hidden");
     root.classList.add("flex");
     document.body.style.overflow = "hidden";
@@ -641,6 +900,7 @@
   function closePlanDetail() {
     const root = document.getElementById("bms4-plan-detail-modal");
     if (!root) return;
+    exitModalFullscreen(root);
     root.classList.add("hidden");
     root.classList.remove("flex");
     document.body.style.overflow = "";
@@ -650,20 +910,26 @@
     let root = document.getElementById("bms4-task-detail-modal");
     if (root) return root;
     root = document.createElement("div");
+    ensureModalFsStyles();
     root.id = "bms4-task-detail-modal";
-    root.className = "fixed inset-0 z-[90] hidden items-center justify-center p-3 sm:p-6";
+    root.className = "fixed inset-0 z-[90] hidden items-center justify-center p-3 sm:p-6 bms4-modal-overlay";
     root.innerHTML = `
       <div class="absolute inset-0 bg-slate-900/45" data-task-detail-close></div>
-      <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 bms4-modal-panel">
         <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3 shrink-0">
           <div class="min-w-0">
             <div class="text-[11px] text-slate-400" id="bms4-td-bread"></div>
             <h3 class="text-lg font-semibold text-slate-900 leading-snug mt-0.5" id="bms4-td-title">任务详情</h3>
             <p class="text-xs text-slate-500 mt-1" id="bms4-td-sub"></p>
           </div>
-          <button type="button" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600 shrink-0" data-task-detail-close title="关闭">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600" data-bms4-modal-fs title="全屏展示">
+              <i class="fa-solid fa-expand"></i>
+            </button>
+            <button type="button" class="w-9 h-9 rounded-xl border border-slate-200 text-slate-400 hover:text-slate-600" data-task-detail-close title="关闭">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
         </div>
         <div class="px-5 py-2 border-b border-slate-50 flex flex-wrap gap-2 shrink-0" id="bms4-td-actions"></div>
         <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4" id="bms4-td-body"></div>
@@ -672,17 +938,25 @@
         </div>
       </div>`;
     document.body.appendChild(root);
+    wireModalFullscreen(root, root.querySelector(".bms4-modal-panel"));
     root.addEventListener("click", (e) => {
       if (e.target.closest("[data-task-detail-close]")) closeTaskDetail();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !root.classList.contains("hidden")) closeTaskDetail();
+      if (e.key !== "Escape" || root.classList.contains("hidden")) return;
+      const panel = root.querySelector(".bms4-modal-panel");
+      if (panel && panel.classList.contains("is-modal-fs")) {
+        exitModalFullscreen(root);
+        return;
+      }
+      closeTaskDetail();
     });
     return root;
   }
 
-  function taskMetaItem(label, val) {
-    return `<div><div class="text-[11px] text-slate-400">${label}</div><div class="text-sm text-slate-800 mt-0.5">${val}</div></div>`;
+  function taskMetaItem(label, val, editAttrs) {
+    const body = editAttrs ? wrapDetailEditHit(val, editAttrs) : val;
+    return `<div><div class="text-[11px] text-slate-400">${label}</div><div class="text-sm text-slate-800 mt-0.5">${body}</div></div>`;
   }
 
   function renderTaskOpLogsLite(taskId) {
@@ -733,6 +1007,7 @@
 
   function fillTaskDetail(t, opts) {
     opts = opts || {};
+    ensureRowOpsStyles();
     const isTemp = BMS4.isTempTask ? BMS4.isTempTask(t) : !t.annualId;
     const ou = BMS4.userById(t.ownerId);
     const plan = !isTemp && t.annualId ? BMS4.planById(t.annualId) : null;
@@ -740,19 +1015,24 @@
     const kids = BMS4.taskItems.filter((x) => x.parentId === t.id);
     const atts = Array.isArray(t.attachments) ? t.attachments : [];
     const hours = BMS4.taskWorkHours ? BMS4.taskWorkHours(t) : 0;
+    const canEdit = typeof opts.onEdit === "function";
+    const hit = canEdit ? 'data-td-edit="1"' : "";
     document.getElementById("bms4-td-bread").textContent = isTemp ? "临时任务" : "关联计划任务";
     document.getElementById("bms4-td-title").textContent = t.name;
     document.getElementById("bms4-td-sub").textContent =
-      (t.dept || "") + " · " + (ou ? ou.name : "—") + " · " + (t.status || "—");
+      (t.dept || "") +
+      " · " +
+      (ou ? ou.name : "—") +
+      " · " +
+      (t.status || "—") +
+      (canEdit ? " · 点击字段可编辑" : "");
 
     let actions = "";
-    if (typeof opts.onEdit === "function") {
-      actions += `<button type="button" class="text-sm px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-teal-700" id="bms4-td-edit"><i class="fa-solid fa-pen mr-1"></i>编辑</button>`;
-    } else {
-      actions += `<a href="任务管理_page.html" class="text-sm px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-teal-700">去任务管理</a>`;
-    }
     if (typeof opts.onDelete === "function") {
       actions += `<button type="button" class="text-sm px-3 py-1.5 rounded-xl border border-rose-100 bg-white text-rose-600" id="bms4-td-del"><i class="fa-regular fa-trash-can mr-1"></i>删除</button>`;
+    }
+    if (!canEdit) {
+      actions += `<a href="任务管理_page.html" class="text-sm px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-teal-700">去任务管理</a>`;
     }
     document.getElementById("bms4-td-actions").innerHTML = actions;
 
@@ -768,29 +1048,42 @@
           )}
           ${taskMetaItem(
             "关联计划",
-            plan ? planNameLink(plan.name, { id: plan.id, kind: "dept" }) : "—"
+            plan ? planNameLink(plan.name, { id: plan.id, kind: "dept" }) : "—",
+            hit
           )}
-          ${taskMetaItem("上级任务", parent ? escapeHtmlLite(parent.name) : "—")}
-          ${taskMetaItem("任务类型", escapeHtmlLite(t.taskType || "其他"))}
-          ${taskMetaItem("优先级", escapeHtmlLite(t.priority || "—"))}
-          ${taskMetaItem("状态", statusBadge(t.status))}
-          ${taskMetaItem("处理人", ou ? escapeHtmlLite(ou.name) : "—")}
-          ${taskMetaItem("来源", escapeHtmlLite(t.source || "—"))}
-          ${taskMetaItem("开始日", escapeHtmlLite((BMS4.taskStartDate && BMS4.taskStartDate(t)) || t.startDate || "—"))}
-          ${taskMetaItem("结束日", escapeHtmlLite((BMS4.taskEndDate && BMS4.taskEndDate(t)) || t.endDate || t.deadline || "—"))}
+          ${taskMetaItem("上级任务", parent ? escapeHtmlLite(parent.name) : "—", hit)}
+          ${taskMetaItem("任务类型", escapeHtmlLite(t.taskType || "其他"), hit)}
+          ${taskMetaItem("优先级", escapeHtmlLite(t.priority || "—"), hit)}
+          ${taskMetaItem("状态", statusBadge(t.status), hit)}
+          ${taskMetaItem("处理人", ou ? escapeHtmlLite(ou.name) : "—", hit)}
+          ${taskMetaItem("来源", escapeHtmlLite(t.source || "—"), hit)}
+          ${taskMetaItem(
+            "开始日",
+            escapeHtmlLite((BMS4.taskStartDate && BMS4.taskStartDate(t)) || t.startDate || "—"),
+            hit
+          )}
+          ${taskMetaItem(
+            "结束日",
+            escapeHtmlLite((BMS4.taskEndDate && BMS4.taskEndDate(t)) || t.endDate || t.deadline || "—"),
+            hit
+          )}
           ${taskMetaItem("耗费工时", hours ? hours + "h" : "—")}
           ${taskMetaItem("创建时间", escapeHtmlLite(t.createdAt || "—"))}
           ${taskMetaItem("子任务", kids.length + " 条")}
-          ${taskMetaItem("部门", escapeHtmlLite(t.dept || "—"))}
+          ${taskMetaItem("部门", escapeHtmlLite(t.dept || "—"), hit)}
         </div>
       </div>
       <div class="rounded-xl border border-slate-200 p-4">
         <div class="text-sm font-medium text-slate-800 mb-2">完成情况说明</div>
-        <div class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtmlLite(t.completionNote || "—")}</div>
+        <div class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed${
+          canEdit ? " detail-edit-hit" : ""
+        }" ${canEdit ? 'data-td-edit="1" title="点击编辑"' : ""}>${escapeHtmlLite(t.completionNote || "—")}</div>
       </div>
       <div class="rounded-xl border border-slate-200 p-4">
         <div class="text-sm font-medium text-slate-800 mb-2">备注</div>
-        <div class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtmlLite(t.remark || "—")}</div>
+        <div class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed${
+          canEdit ? " detail-edit-hit" : ""
+        }" ${canEdit ? 'data-td-edit="1" title="点击编辑"' : ""}>${escapeHtmlLite(t.remark || "—")}</div>
       </div>
       <div class="rounded-xl border border-slate-200 overflow-hidden">
         <div class="px-3 py-2 bg-slate-50 text-sm font-medium text-slate-800 flex justify-between">
@@ -813,12 +1106,31 @@
       </div>
       ${renderTaskOpLogsLite(t.id)}`;
 
-    const editBtn = document.getElementById("bms4-td-edit");
-    if (editBtn && typeof opts.onEdit === "function") {
-      editBtn.onclick = () => {
-        closeTaskDetail();
-        opts.onEdit(t.id);
-      };
+    const goEdit = () => {
+      closeTaskDetail();
+      if (typeof opts.onEdit === "function") opts.onEdit(t.id);
+      else requestEditTask(t.id);
+    };
+    const root = document.getElementById("bms4-task-detail-modal");
+    if (canEdit && root) {
+      const titleEl = document.getElementById("bms4-td-title");
+      if (titleEl) {
+        titleEl.classList.add("detail-edit-hit");
+        titleEl.title = "点击编辑";
+        titleEl.style.display = "inline-block";
+        titleEl.onclick = (e) => {
+          e.stopPropagation();
+          goEdit();
+        };
+      }
+      root.querySelectorAll("[data-td-edit]").forEach((el) => {
+        el.onclick = (e) => {
+          if (e.target.closest("a")) return;
+          e.preventDefault();
+          e.stopPropagation();
+          goEdit();
+        };
+      });
     }
     const delBtn = document.getElementById("bms4-td-del");
     if (delBtn && typeof opts.onDelete === "function") {
@@ -836,6 +1148,7 @@
     }
     const root = ensureTaskDetailModal();
     fillTaskDetail(t, opts || {});
+    exitModalFullscreen(root);
     root.classList.remove("hidden");
     root.classList.add("flex");
     document.body.style.overflow = "hidden";
@@ -844,6 +1157,7 @@
   function closeTaskDetail() {
     const root = document.getElementById("bms4-task-detail-modal");
     if (!root) return;
+    exitModalFullscreen(root);
     root.classList.add("hidden");
     root.classList.remove("flex");
     document.body.style.overflow = "";
@@ -883,15 +1197,33 @@
   function openModal(id) {
     const m = document.getElementById(id);
     if (!m) return;
+    const panel =
+      m.querySelector(":scope > .relative") ||
+      m.querySelector(".relative.bg-white") ||
+      m.querySelector(".bg-white.rounded-2xl");
+    if (panel) wireModalFullscreen(m, panel);
+    exitModalFullscreen(m);
     m.classList.remove("hidden");
     m.classList.add("flex");
   }
   function closeModal(id) {
     const m = document.getElementById(id);
     if (!m) return;
+    exitModalFullscreen(m);
     m.classList.add("hidden");
     m.classList.remove("flex");
   }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const openFs = document.querySelector(".bms4-modal-panel.is-modal-fs");
+    if (!openFs) return;
+    const host = openFs.closest(".bms4-modal-overlay, .fixed.inset-0");
+    if (host && !host.classList.contains("hidden")) {
+      exitModalFullscreen(host);
+      e.stopPropagation();
+    }
+  });
 
   /** 优先打开本版本目录内自包含 prd.html（与 docs 同步）；pages 下用 ../prd.html */
   function prdDocHref() {
@@ -975,24 +1307,44 @@
     }
   }
 
-  /** 表尾行操作样式（注入一次） */
+  /** 表尾行操作样式（注入一次）：右侧三点菜单 */
   function ensureRowOpsStyles() {
     if (document.getElementById("bms4-row-ops-style")) return;
     const style = document.createElement("style");
     style.id = "bms4-row-ops-style";
     style.textContent = `
-      .row-ops { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 0; white-space: nowrap; position: relative; }
-      .row-op { border: none; background: transparent; padding: 0 2px; font-size: 13px; color: #0f766e; cursor: pointer; line-height: 1.4; }
-      .row-op:hover { text-decoration: underline; }
-      .row-op.is-danger { color: #c5221f; }
-      .row-op-sep { color: #cbd5e1; margin: 0 4px; user-select: none; font-size: 12px; }
+      .row-ops { display: inline-flex; align-items: center; white-space: nowrap; position: relative; vertical-align: middle; margin-left: 2px; }
       .row-ops-more { position: relative; display: inline-flex; align-items: center; }
-      .row-ops-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 40; min-width: 132px; background: #fff; border: 1px solid #e8eaed; border-radius: 10px; box-shadow: 0 8px 24px rgba(15,23,42,0.12); padding: 6px; display: none; }
+      .row-ops-toggle {
+        width: 22px; height: 22px; border: none; border-radius: 6px; background: transparent;
+        color: #94a3b8; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+        font-size: 13px; line-height: 1; padding: 0; vertical-align: middle;
+      }
+      .row-ops-toggle:hover { background: #f1f5f9; color: #0f766e; }
+      .row-ops-more.is-open .row-ops-toggle { background: #ecfdf5; color: #0f766e; }
+      .row-ops-menu {
+        position: absolute; left: 0; top: calc(100% + 4px); z-index: 50; min-width: 140px;
+        background: #fff; border: 1px solid #e8eaed; border-radius: 10px;
+        box-shadow: 0 8px 24px rgba(15,23,42,0.12); padding: 6px; display: none;
+      }
       .row-ops-more.is-open .row-ops-menu { display: block; }
-      .row-ops-menu-item { width: 100%; text-align: left; border: none; background: transparent; border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #334155; cursor: pointer; display: block; }
+      .row-ops-menu-item {
+        width: 100%; text-align: left; border: none; background: transparent; border-radius: 8px;
+        padding: 8px 10px; font-size: 13px; color: #334155; cursor: pointer; display: block;
+      }
       .row-ops-menu-item:hover { background: #f1f5f9; }
       .row-ops-menu-item.is-danger { color: #c5221f; }
       .row-ops-menu-item.is-danger:hover { background: #fef2f2; }
+      .detail-edit-hit {
+        cursor: pointer; border-radius: 6px; padding: 2px 4px; margin: -2px -4px;
+        transition: background 0.12s ease;
+      }
+      .detail-edit-hit:hover { background: #f0fdfa; box-shadow: inset 0 0 0 1px #99f6e4; }
+      .detail-edit-hit::after {
+        content: "\\f303"; font-family: "Font Awesome 6 Free"; font-weight: 900;
+        font-size: 10px; color: #94a3b8; margin-left: 6px; opacity: 0;
+      }
+      .detail-edit-hit:hover::after { opacity: 1; color: #0f766e; }
     `;
     document.head.appendChild(style);
     if (!window.__bms4RowOpsDocBound) {
@@ -1004,30 +1356,27 @@
   }
 
   /**
-   * 表尾行操作：≤3 平铺；>3 前 2 平铺 +「更多」收纳其余
+   * 表尾行操作：右侧三点 ⋯，点击展开菜单（不含「查看」）
    * items: [{ label, attrs?, danger? }]
    */
   function rowOpsHtml(items) {
     ensureRowOpsStyles();
-    const list = (items || []).filter(Boolean);
-    if (!list.length) return '<span class="text-slate-300">—</span>';
-    const link = (it, cls) => {
-      const danger = it.danger ? " is-danger" : "";
-      return `<button type="button" class="${cls}${danger}" ${it.attrs || ""}>${escapeHtmlLite(it.label)}</button>`;
-    };
-    if (list.length <= 3) {
-      return `<div class="row-ops">${list
-        .map((it, i) => (i ? '<span class="row-op-sep">|</span>' : "") + link(it, "row-op"))
-        .join("")}</div>`;
-    }
-    const head = list.slice(0, 2);
-    const rest = list.slice(2);
-    return `<div class="row-ops">${head
-      .map((it, i) => (i ? '<span class="row-op-sep">|</span>' : "") + link(it, "row-op"))
-      .join("")}<span class="row-op-sep">|</span><span class="row-ops-more" data-ops-more>
-        <button type="button" class="row-op" data-ops-toggle>更多</button>
-        <div class="row-ops-menu">${rest.map((it) => link(it, "row-ops-menu-item")).join("")}</div>
-      </span></div>`;
+    const list = (items || []).filter((it) => it && it.label && String(it.label).trim() !== "查看");
+    if (!list.length) return "";
+    const menuItems = list
+      .map((it) => {
+        const danger = it.danger ? " is-danger" : "";
+        return `<button type="button" class="row-ops-menu-item${danger}" ${it.attrs || ""}>${escapeHtmlLite(
+          it.label
+        )}</button>`;
+      })
+      .join("");
+    return `<div class="row-ops"><span class="row-ops-more" data-ops-more>
+      <button type="button" class="row-ops-toggle" data-ops-toggle title="更多操作" aria-label="更多操作">
+        <i class="fa-solid fa-ellipsis"></i>
+      </button>
+      <div class="row-ops-menu">${menuItems}</div>
+    </span></div>`;
   }
 
   function bindRowOps(root) {
@@ -1043,6 +1392,29 @@
         if (!open) wrap.classList.add("is-open");
       };
     });
+    // 菜单项点击后收起
+    scope.querySelectorAll(".row-ops-menu-item").forEach((btn) => {
+      const prev = btn.onclick;
+      btn.addEventListener("click", () => {
+        const wrap = btn.closest("[data-ops-more]");
+        if (wrap) wrap.classList.remove("is-open");
+      });
+    });
+  }
+
+  function requestEditPlan(id, kind) {
+    window.dispatchEvent(
+      new CustomEvent("bms4:request-edit-plan", { detail: { id: id, kind: kind || "dept" } })
+    );
+  }
+
+  function requestEditTask(id) {
+    window.dispatchEvent(new CustomEvent("bms4:request-edit-task", { detail: { id: id } }));
+  }
+
+  function wrapDetailEditHit(html, attrs) {
+    ensureRowOpsStyles();
+    return `<span class="detail-edit-hit" ${attrs || ""} title="点击编辑">${html}</span>`;
   }
 
   window.BMSUI = {
@@ -1061,6 +1433,9 @@
     closeTaskDetail,
     rowOpsHtml,
     bindRowOps,
+    requestEditPlan,
+    requestEditTask,
+    wrapDetailEditHit,
     escapeAttr,
     escapeHtml: escapeHtmlLite,
   };

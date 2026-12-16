@@ -131,6 +131,7 @@
     { id: "fu_p2_1", planId: "a_p2", followText: "新招调度到岗培训中；铁运岗位待启动。", createdBy: "u_prod_h", createdAt: "2026-08-18 11:05" },
     { id: "fu_m1_1", planId: "a_m1", followText: "祥云催款；核心客户运量风险持续跟踪。", createdBy: "u_mkt_h", createdAt: "2026-08-19 10:12" },
     { id: "fu_e1_1", planId: "a_e1", followText: "装船机皮带更换窗口待祥云回复。", createdBy: "u_eq_h", createdAt: "2026-08-19 16:40" },
+    { id: "fu_s2_1", planId: "a_s2", followText: "周检隐患整改推进；整改率目标盯控中。", createdBy: "u_safe_h", createdAt: "2026-08-19 15:20" },
   ];
 
   /** 任务周报/月报：按 用户 × 一级部门计划 × 周期 填写（保留 companyPlanId 冗余） */
@@ -235,6 +236,56 @@
       doneText: "上月改造清单已收；皮带更换待祥云回复。",
       planText: "1、装船机皮带更换窗口确认\n2、零星改造询价与上会",
       progressPct: 52,
+    },
+    {
+      userId: "u_eq_h",
+      periodType: "week",
+      periodKey: "2026-W34",
+      companyPlanId: "cp2",
+      deptPlanId: "a_e1",
+      doneText: "上周装船机问题清单已更新；皮带窗口待确认。",
+      planText: "1、锁定装船机皮带更换窗口\n2、零星改造询价上会",
+      progressPct: 50,
+    },
+    {
+      userId: "u_safe_h",
+      periodType: "week",
+      periodKey: "2026-W33",
+      companyPlanId: "cp2",
+      deptPlanId: "a_s2",
+      doneText: "W33 周检隐患闭环一批。",
+      planText: "1、完成现场安全周检\n2、跟进省厅整改项",
+      progressPct: 55,
+    },
+    {
+      userId: "u_safe_h",
+      periodType: "week",
+      periodKey: "2026-W34",
+      companyPlanId: "cp2",
+      deptPlanId: "a_s1",
+      doneText: "备案材料已补齐一批。",
+      planText: "1、地方监管对接与备案续办\n2、排污许可台账复核",
+      progressPct: 72,
+    },
+    {
+      userId: "u_safe_h",
+      periodType: "week",
+      periodKey: "2026-W34",
+      companyPlanId: "cp2",
+      deptPlanId: "a_s2",
+      doneText: "上周周检整改率达标；省厅项推进中。",
+      planText: "1、现场安全环保周检\n2、省厅整改与环保监测对接",
+      progressPct: 64,
+    },
+    {
+      userId: "u_safe_h",
+      periodType: "month",
+      periodKey: "2026-08",
+      companyPlanId: "cp2",
+      deptPlanId: "a_s2",
+      doneText: "上月周检与隐患整改持续。",
+      planText: "1、巩固周检整改率≥97%\n2、制度发文与台账完善",
+      progressPct: 60,
     },
   ];
 
@@ -741,6 +792,48 @@
       noteHistory: [],
       rejectNote: "",
     },
+    {
+      id: "ug4",
+      targetUserId: "u_prod_h",
+      title: "催办：吞吐目标分解进度对齐",
+      note: "年累进度偏慢，请说明缺口与本周保供措施。",
+      expectReplyDate: "2026-08-20",
+      taskId: "t1",
+      planId: "a_p1",
+      companyPlanId: "cp1",
+      dept: "生产操作部",
+      exceptionType: "进度滞后",
+      status: "已回复",
+      createdAt: "2026-08-17",
+      createdBy: "u_gm",
+      replyReason: "民本/祥云船期集中，昼夜计划已加开班次。",
+      replyRemedy: "本周盯控装卸完成率，日清吞吐缺口。",
+      replyPromiseDate: "2026-08-23",
+      repliedAt: "2026-08-18 09:40",
+      noteHistory: [{ at: "2026-08-17 16:20", by: "u_gm", text: "补充：请同步市场部催票节点。" }],
+      rejectNote: "",
+    },
+    {
+      id: "ug5",
+      targetUserId: "u_safe_h",
+      title: "催办：现场安全周检整改闭环",
+      note: "请于期望日前反馈未闭环隐患与责任人。",
+      expectReplyDate: "2026-08-21",
+      taskId: "",
+      planId: "a_s2",
+      companyPlanId: "cp2",
+      dept: "安全监督部",
+      exceptionType: "计划卡点",
+      status: "待回复",
+      createdAt: "2026-08-18",
+      createdBy: "u_plan_admin",
+      replyReason: "",
+      replyRemedy: "",
+      replyPromiseDate: "",
+      repliedAt: "",
+      noteHistory: [],
+      rejectNote: "",
+    },
   ];
 
   function userById(id) {
@@ -1188,7 +1281,7 @@
   }
 
   /** 演示数据持久化：切换角色/刷新后保留编辑结果 */
-  const DATA_KEY = "bms_v4_demo_data";
+  const DATA_KEY = "bms_v4_demo_data_v420b";
   const DATA_VER = 8;
 
   function deepClone(v) {
@@ -1962,6 +2055,29 @@
     BASIC_CONFIG_DEFAULTS,
     get urges() {
       return urges;
+    },
+    /** 计划详情：催办来往（挂 planId / 下属任务 / 公司计划） */
+    listUrgesForPlanRef(refId, kind) {
+      if (!refId) return [];
+      if (kind === "company") {
+        return urges
+          .filter((u) => u.companyPlanId === refId)
+          .slice()
+          .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+      }
+      const under = typeof planDescendantIds === "function" ? planDescendantIds(refId) : [];
+      const planIds = new Set([refId].concat(under || []));
+      const taskIds = new Set(
+        taskItems.filter((t) => planIds.has(t.annualId)).map((t) => t.id)
+      );
+      return urges
+        .filter(
+          (u) =>
+            (u.planId && planIds.has(u.planId)) ||
+            (u.taskId && taskIds.has(u.taskId))
+        )
+        .slice()
+        .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     },
     isTaskOverdue,
     isTaskNearDue,

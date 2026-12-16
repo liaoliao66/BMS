@@ -8,10 +8,23 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
-    .grid-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    .grid-table th, .grid-table td { border: 1px solid #e8eaed; padding: 8px 10px; vertical-align: middle; }
-    .grid-table thead th { background: #f5f6f8; color: #5f6368; font-weight: 500; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
-    .grid-table tbody tr:hover { background: #fafbfc; }
+    .table-shell {
+      background: #fff; border: 1px solid #e8eaed; border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(60,64,67,0.06); overflow: auto;
+      max-height: calc(100vh - 220px); -webkit-overflow-scrolling: touch;
+    }
+    .grid-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 13px; }
+    .grid-table th, .grid-table td {
+      border-bottom: 1px solid #eef2f7; border-right: 1px solid #f1f5f9;
+      padding: 10px 12px; vertical-align: middle; background: #fff;
+    }
+    .grid-table th:last-child, .grid-table td:last-child { border-right: none; }
+    .grid-table thead th {
+      background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px;
+      white-space: nowrap; position: sticky; top: 0; z-index: 5;
+      border-bottom: 1px solid #e2e8f0; box-shadow: 0 1px 0 #e2e8f0;
+    }
+    .grid-table tbody tr:hover td { background: #f8fafc; }
     .col-head { display: inline-flex; align-items: center; gap: 4px; }
     .tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 20px; border: 1px solid #e8eaed; background: #f1f3f4; color: #5f6368; white-space: nowrap; }
     .tag-p0 { background:#fce8e6;color:#c5221f;border-color:#f5c6c4; }
@@ -49,8 +62,8 @@
           <input type="search" id="kw" placeholder="搜索事项/责任人" class="border border-slate-200 rounded-xl px-3 py-1.5 w-52" />
         </div>
       </div>
-      <div class="bg-white overflow-auto border border-[#e8eaed] rounded-lg shadow-[0_1px_2px_rgba(60,64,67,0.08)]">
-        <table class="grid-table min-w-[1180px]">
+      <div class="table-shell">
+        <table class="grid-table">
           <thead>
             <tr>
               <th><span class="col-head">序号</span></th>
@@ -63,7 +76,6 @@
               <th><span class="col-head">结束时间</span></th>
               <th><span class="col-head">下达人</span></th>
               <th><span class="col-head">状态</span></th>
-              <th><span class="col-head">操作</span></th>
             </tr>
           </thead>
           <tbody id="tbody"></tbody>
@@ -245,8 +257,8 @@
       return `<input class="inline-input" style="min-width:14rem" data-inline="title" data-id="${m.id}" data-inline-focus value="${escapeAttr(m.title)}" />`;
     }
     return `<div>
-      <div class="name-wrap">
-        <span class="font-medium text-slate-800">${escapeHtml(m.title)}</span>
+      <div class="name-wrap inline-flex items-center flex-wrap gap-0.5">
+        <span class="name-link font-medium" data-view="${m.id}" title="查看详情">${escapeHtml(m.title)}</span>${cellOpsSupervise(m)}
       </div>
       <div class="mt-0.5"><span class="tag tag-out">计划外</span>${
         m.note ? `<span class="text-[11px] text-slate-400 ml-2">${escapeHtml(m.note)}</span>` : ""
@@ -255,7 +267,7 @@
   }
 
   function cellOpsSupervise(m) {
-    const items = [{ label: "查看", attrs: `data-view="${m.id}"` }];
+    const items = [];
     if (canEdit) {
       items.push({ label: "编辑", attrs: `data-edit="${m.id}"` });
       if (m.status !== "已完成") {
@@ -350,7 +362,6 @@
       <td>${cellDate(m, "endDate")}</td>
       <td class="whitespace-nowrap text-slate-600">${cu ? escapeHtml(cu.name) : "—"}</td>
       <td>${cellSelect(m, "status", statusTag(m.status), ["待办", "进行中", "已完成", "延期"])}</td>
-      <td class="whitespace-nowrap">${cellOpsSupervise(m)}</td>
     </tr>`;
   }
 
@@ -441,7 +452,7 @@
     const list = filteredList();
     document.getElementById("tbody").innerHTML = list.length
       ? list.map((m, i) => renderRow(m, i + 1)).join("")
-      : `<tr><td colspan="11" class="text-center text-slate-400 py-10">暂无督办事项</td></tr>`;
+      : `<tr><td colspan="10" class="text-center text-slate-400 py-10">暂无督办事项</td></tr>`;
 
     document.querySelectorAll("[data-start-edit]").forEach((el) => {
       el.onclick = (e) => {
@@ -510,27 +521,31 @@
       .map((hid) => userLabel(hid))
       .filter((n) => n !== "—")
       .join("、");
+    const hit = canEdit ? 'class="detail-edit-hit mt-0.5" data-view-edit="1" title="点击编辑"' : 'class="mt-0.5"';
     document.getElementById("viewBody").innerHTML = `
-      <div><div class="text-xs text-slate-400">事项名称</div><div class="font-medium text-slate-800 mt-0.5">${escapeHtml(m.title)}</div></div>
+      <div><div class="text-xs text-slate-400">事项名称</div><div ${hit} style="${canEdit ? "display:inline-block" : ""}"><span class="font-medium text-slate-800">${escapeHtml(m.title)}</span></div></div>
       <div class="grid grid-cols-2 gap-3">
-        <div><div class="text-xs text-slate-400">周次</div><div class="mt-0.5">${escapeHtml(
+        <div><div class="text-xs text-slate-400">周次</div><div ${hit}>${escapeHtml(
           m.week && BMS4.formatWeekRange ? BMS4.formatWeekRange(m.week) : m.week || "—"
         )}</div></div>
-        <div><div class="text-xs text-slate-400">优先级</div><div class="mt-0.5">${prioTag(m.priority)}</div></div>
-        <div><div class="text-xs text-slate-400">责任人</div><div class="mt-0.5">${ou ? escapeHtml(ou.name + " · " + ou.dept) : "—"}</div></div>
-        <div><div class="text-xs text-slate-400">状态</div><div class="mt-0.5">${statusTag(m.status)}</div></div>
-        <div><div class="text-xs text-slate-400">开始</div><div class="mt-0.5">${escapeHtml(m.startDate || "—")}</div></div>
-        <div><div class="text-xs text-slate-400">结束</div><div class="mt-0.5">${escapeHtml(m.endDate || "—")}</div></div>
+        <div><div class="text-xs text-slate-400">优先级</div><div ${hit}>${prioTag(m.priority)}</div></div>
+        <div><div class="text-xs text-slate-400">责任人</div><div ${hit}>${ou ? escapeHtml(ou.name + " · " + ou.dept) : "—"}</div></div>
+        <div><div class="text-xs text-slate-400">状态</div><div ${hit}>${statusTag(m.status)}</div></div>
+        <div><div class="text-xs text-slate-400">开始</div><div ${hit}>${escapeHtml(m.startDate || "—")}</div></div>
+        <div><div class="text-xs text-slate-400">结束</div><div ${hit}>${escapeHtml(m.endDate || "—")}</div></div>
       </div>
-      <div><div class="text-xs text-slate-400">配合人员</div><div class="mt-0.5">${escapeHtml(helpers || "—")}</div></div>
+      <div><div class="text-xs text-slate-400">配合人员</div><div ${hit}>${escapeHtml(helpers || "—")}</div></div>
       <div><div class="text-xs text-slate-400">下达人</div><div class="mt-0.5">${cu ? escapeHtml(cu.name) : "—"}</div></div>
-      <div><div class="text-xs text-slate-400">备注</div><div class="mt-0.5 text-slate-600">${escapeHtml(m.note || "—")}</div></div>`;
+      <div><div class="text-xs text-slate-400">备注</div><div ${hit} style="color:#475569">${escapeHtml(m.note || "—")}</div></div>`;
     const btnEdit = document.getElementById("btnViewEdit");
-    btnEdit.classList.toggle("hidden", !canEdit);
-    btnEdit.onclick = () => {
+    btnEdit.classList.add("hidden");
+    const goEdit = () => {
       BMSUI.closeModal("modalView");
       openEdit(id);
     };
+    document.querySelectorAll("#viewBody [data-view-edit]").forEach((el) => {
+      el.onclick = goEdit;
+    });
     BMSUI.openModal("modalView");
   }
 

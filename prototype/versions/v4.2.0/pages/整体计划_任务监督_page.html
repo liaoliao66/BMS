@@ -63,13 +63,17 @@
       <input type="search" id="kw" placeholder="搜索任务/部门/责任人" class="border rounded-xl px-3 py-1.5 text-sm w-52" />
     </div>
     <div class="mb-4" id="kpi"></div>
-    <div class="bg-white rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.05)] overflow-hidden">
-      <table class="w-full text-sm"><thead class="bg-slate-50 text-slate-500"><tr>
-        <th class="px-4 py-3 text-left">任务项</th><th class="px-4 py-3 text-left">部门</th>
-        <th class="px-4 py-3 text-left">责任人</th><th class="px-4 py-3 text-left" id="colPath">计划路径</th>
-        <th class="px-4 py-3 text-left">优先级</th>
-        <th class="px-4 py-3 text-left">状态</th><th class="px-4 py-3 text-left">截止</th>
-        <th class="px-4 py-3 text-left">起止</th><th class="px-4 py-3 text-left" id="colHours">耗费工时</th><th class="px-4 py-3 text-left">操作</th>
+    <div class="table-shell bg-white rounded-xl border border-[#e8eaed] shadow-[0_1px_2px_rgba(60,64,67,0.06)] overflow-auto" style="max-height:calc(100vh - 260px)">
+      <table class="w-full text-sm min-w-[1100px]"><thead class="bg-slate-50 text-slate-500"><tr>
+        <th class="px-4 py-3 text-left sticky top-0 z-[5] bg-slate-50 shadow-[0_1px_0_#e2e8f0]">任务项</th>
+        <th class="px-4 py-3 text-left sticky top-0 z-[5] bg-slate-50 shadow-[0_1px_0_#e2e8f0]">部门</th>
+        <th class="px-4 py-3 text-left sticky top-0 z-[5] bg-slate-50 shadow-[0_1px_0_#e2e8f0]">责任人</th>
+        <th class="px-4 py-3 text-left sticky top-0 z-[5] bg-slate-50 shadow-[0_1px_0_#e2e8f0]" id="colPath">计划路径</th>
+        <th class="px-4 py-3 text-left sticky top-0 z-[5] bg-slate-50 shadow-[0_1px_0_#e2e8f0]">优先级</th>
+        <th class="px-4 py-3 text-left sticky top-0 z-[5] bg-slate-50 shadow-[0_1px_0_#e2e8f0]">状态</th>
+        <th class="px-4 py-3 text-left sticky top-0 z-[5] bg-slate-50 shadow-[0_1px_0_#e2e8f0]">截止</th>
+        <th class="px-4 py-3 text-left sticky top-0 z-[5] bg-slate-50 shadow-[0_1px_0_#e2e8f0]">起止</th>
+        <th class="px-4 py-3 text-left sticky top-0 z-[5] bg-slate-50 shadow-[0_1px_0_#e2e8f0]" id="colHours">耗费工时</th>
       </tr></thead><tbody id="tbody"></tbody></table>
     </div>
 
@@ -240,19 +244,25 @@ function openViewSup(id) {
   const m = (BMS4.superviseItems || []).find((x) => x.id === id);
   if (!m) return;
   const u = BMS4.userById(m.ownerId);
+  const hit = 'class="detail-edit-hit" data-view-edit="1" title="点击编辑"';
   document.getElementById("viewSupBody").innerHTML = `
-    <div><span class="text-slate-400 text-xs">事项</span><div class="font-medium">${escapeHtml(m.title)}</div></div>
+    <div><span class="text-slate-400 text-xs">事项</span><div ${hit}><span class="font-medium">${escapeHtml(m.title)}</span></div></div>
     <div class="grid grid-cols-2 gap-2">
-      <div><span class="text-slate-400 text-xs">责任人</span><div>${u ? escapeHtml(u.name) : "—"}</div></div>
-      <div><span class="text-slate-400 text-xs">状态</span><div>${BMSUI.statusBadge(m.status)}</div></div>
-      <div><span class="text-slate-400 text-xs">优先级</span><div>${prioTag(m.priority)}</div></div>
-      <div><span class="text-slate-400 text-xs">起止</span><div>${escapeHtml(m.startDate || "—")} ~ ${escapeHtml(m.endDate || "—")}</div></div>
+      <div><span class="text-slate-400 text-xs">责任人</span><div ${hit}>${u ? escapeHtml(u.name) : "—"}</div></div>
+      <div><span class="text-slate-400 text-xs">状态</span><div ${hit}>${BMSUI.statusBadge(m.status)}</div></div>
+      <div><span class="text-slate-400 text-xs">优先级</span><div ${hit}>${prioTag(m.priority)}</div></div>
+      <div><span class="text-slate-400 text-xs">起止</span><div ${hit}>${escapeHtml(m.startDate || "—")} ~ ${escapeHtml(m.endDate || "—")}</div></div>
     </div>
-    <div><span class="text-slate-400 text-xs">备注</span><div>${escapeHtml(m.note || "—")}</div></div>`;
-  document.getElementById("btnViewSupEdit").onclick = () => {
+    <div><span class="text-slate-400 text-xs">备注</span><div ${hit}>${escapeHtml(m.note || "—")}</div></div>`;
+  const btn = document.getElementById("btnViewSupEdit");
+  if (btn) btn.classList.add("hidden");
+  const goEdit = () => {
     BMSUI.closeModal("modalViewSup");
     openEditSup(id);
   };
+  document.querySelectorAll("#viewSupBody [data-view-edit]").forEach((el) => {
+    el.onclick = goEdit;
+  });
   BMSUI.openModal("modalViewSup");
 }
 window.saveEdit = function () {
@@ -391,9 +401,19 @@ function render() {
           .map((t) => {
             const u = BMS4.userById(t.ownerId);
             const flag = BMS4.isTaskOverdue(t) ? "延期" : BMS4.isTaskNearDue(t) ? "临期" : "";
-            return `<tr class="border-t row-hover"><td class="px-4 py-3">${BMSUI.taskNameLink(t.name, {
+            return `<tr class="border-t row-hover"><td class="px-4 py-3"><span class="inline-flex items-center flex-wrap gap-0.5">${BMSUI.taskNameLink(t.name, {
               id: t.id,
-            })}${flag ? ` <span class="text-[11px] text-rose-600">[${flag}]</span>` : ""}</td><td class="px-4 py-3">${escapeHtml(
+            })}${flag ? ` <span class="text-[11px] text-rose-600">[${flag}]</span>` : ""}${BMSUI.rowOpsHtml([
+              { label: "编辑", attrs: `data-edit-task="${t.id}"` },
+              t.status !== "已完成" && t.status !== "已关闭"
+                ? {
+                    label: "催办",
+                    attrs: `data-urge-task="${t.id}" data-urge-owner="${BMSUI.escapeAttr(
+                      t.ownerId
+                    )}" data-urge-name="${BMSUI.escapeAttr(t.name)}"`,
+                  }
+                : null,
+            ])}</span></td><td class="px-4 py-3">${escapeHtml(
               t.dept || "—"
             )}</td>
       <td class="px-4 py-3">${u ? escapeHtml(u.name) : ""}</td>
@@ -409,25 +429,17 @@ function render() {
               BMS4.taskEndDate(t) || "—"
             )}</td>
       <td class="px-4 py-3 tabular-nums">${BMS4.taskWorkHours(t) || 0}h</td>
-      <td class="px-4 py-3 whitespace-nowrap">${BMSUI.rowOpsHtml([
-              { label: "查看", attrs: `data-view-task="${t.id}"` },
-              { label: "编辑", attrs: `data-edit-task="${t.id}"` },
-              t.status !== "已完成" && t.status !== "已关闭"
-                ? {
-                    label: "催办",
-                    attrs: `data-urge-task="${t.id}" data-urge-owner="${BMSUI.escapeAttr(
-                      t.ownerId
-                    )}" data-urge-name="${BMSUI.escapeAttr(t.name)}"`,
-                  }
-                : null,
-            ])}</td></tr>`;
+      </tr>`;
           })
           .join("")
-      : `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">无计划内任务</td></tr>`;
-    document.querySelectorAll("[data-view-task]").forEach((btn) => {
-      btn.onclick = (e) => {
+      : `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">无计划内任务</td></tr>`;
+    document.querySelectorAll("#tbody [data-task-detail]").forEach((el) => {
+      el.onclick = (e) => {
+        e.preventDefault();
         e.stopPropagation();
-        BMSUI.openTaskDetail(btn.getAttribute("data-view-task"));
+        BMSUI.openTaskDetail(el.getAttribute("data-task-detail"), {
+          onEdit: (tid) => openEditTask(tid),
+        });
       };
     });
     document.querySelectorAll("[data-edit-task]").forEach((btn) => {
@@ -479,19 +491,9 @@ function render() {
           const flag = isSuperviseOverdue(m) ? "逾期" : "";
           const canUrge = m.status !== "已完成" && m.ownerId;
           return `<tr class="border-t row-hover">
-      <td class="px-4 py-3">${escapeHtml(m.title)}${
+      <td class="px-4 py-3"><span class="inline-flex items-center flex-wrap gap-0.5"><span class="text-teal-700 hover:underline cursor-pointer font-medium" data-view-sup="${m.id}" title="查看详情">${escapeHtml(m.title)}</span>${
             flag ? ` <span class="text-[11px] text-rose-600">[${flag}]</span>` : ""
-          }</td>
-      <td class="px-4 py-3">${u ? escapeHtml(u.dept) : "—"}</td>
-      <td class="px-4 py-3">${u ? escapeHtml(u.name) : "—"}</td>
-      <td class="px-4 py-3"><span class="chip">计划外 · 督办</span></td>
-      <td class="px-4 py-3">${prioTag(m.priority)}</td>
-      <td class="px-4 py-3">${BMSUI.statusBadge(m.status)}</td>
-      <td class="px-4 py-3">${escapeHtml(m.endDate || "—")}</td>
-      <td class="px-4 py-3 text-xs whitespace-nowrap">${escapeHtml(m.startDate || "—")} ~ ${escapeHtml(m.endDate || "—")}</td>
-      <td class="px-4 py-3 text-slate-600">${escapeHtml(m.helper || "—")}</td>
-      <td class="px-4 py-3 whitespace-nowrap">${BMSUI.rowOpsHtml([
-            { label: "查看", attrs: `data-view-sup="${m.id}"` },
+          }${BMSUI.rowOpsHtml([
             { label: "编辑", attrs: `data-edit-sup="${m.id}"` },
             canUrge
               ? {
@@ -501,11 +503,19 @@ function render() {
                   )}" data-urge-name="${BMSUI.escapeAttr(m.title)}"`,
                 }
               : null,
-          ])}</td>
+          ])}</span></td>
+      <td class="px-4 py-3">${u ? escapeHtml(u.dept) : "—"}</td>
+      <td class="px-4 py-3">${u ? escapeHtml(u.name) : "—"}</td>
+      <td class="px-4 py-3"><span class="chip">计划外 · 督办</span></td>
+      <td class="px-4 py-3">${prioTag(m.priority)}</td>
+      <td class="px-4 py-3">${BMSUI.statusBadge(m.status)}</td>
+      <td class="px-4 py-3">${escapeHtml(m.endDate || "—")}</td>
+      <td class="px-4 py-3 text-xs whitespace-nowrap">${escapeHtml(m.startDate || "—")} ~ ${escapeHtml(m.endDate || "—")}</td>
+      <td class="px-4 py-3 text-slate-600">${escapeHtml(m.helper || "—")}</td>
     </tr>`;
         })
         .join("")
-    : `<tr><td colspan="10" class="px-4 py-10 text-center text-slate-400">暂无例外任务（督办）</td></tr>`;
+    : `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">暂无例外任务（督办）</td></tr>`;
 
   document.querySelectorAll("[data-view-sup]").forEach((btn) => {
     btn.onclick = (e) => {

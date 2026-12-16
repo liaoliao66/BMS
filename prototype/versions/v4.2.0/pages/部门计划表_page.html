@@ -7,17 +7,65 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
-    .grid-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    .grid-table th, .grid-table td { border: 1px solid #e8eaed; padding: 8px 10px; vertical-align: middle; }
-    .grid-table thead th { background: #f5f6f8; color: #5f6368; font-weight: 500; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
-    .grid-table tbody tr:hover { background: #fafbfc; }
-    .tag { display: inline-flex; padding: 1px 8px; border-radius: 4px; font-size: 12px; border: 1px solid #e8eaed; background: #f1f3f4; color: #5f6368; }
+    .table-shell {
+      background: #fff;
+      border: 1px solid #e8eaed;
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(60,64,67,0.06);
+      overflow: auto;
+      max-height: calc(100vh - 280px);
+      -webkit-overflow-scrolling: touch;
+    }
+    .grid-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 13px; }
+    .grid-table th, .grid-table td {
+      border-bottom: 1px solid #eef2f7;
+      border-right: 1px solid #f1f5f9;
+      padding: 10px 12px;
+      vertical-align: middle;
+      background: #fff;
+    }
+    .grid-table th:last-child, .grid-table td:last-child { border-right: none; }
+    .grid-table thead th {
+      background: #f8fafc;
+      color: #64748b;
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      border-bottom: 1px solid #e2e8f0;
+      box-shadow: 0 1px 0 #e2e8f0;
+    }
+    .grid-table tbody tr:hover td { background: #f8fafc; }
+    .grid-table tbody tr:hover td.col-sticky-l,
+    .grid-table tbody tr:hover td.col-sticky-r { background: #f8fafc; }
+    .tag { display: inline-flex; padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid #e8eaed; background: #f1f3f4; color: #5f6368; }
     .caret-btn { color: #0f766e; width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; border: none; background: transparent; padding: 0; cursor: pointer; }
     .row-hot td { background: #fff8f7; }
-    .col-name { min-width: 22rem; max-width: 30rem; position: sticky; left: 0; z-index: 2; background: #fff; box-shadow: 4px 0 8px -4px rgba(15,23,42,0.1); }
-    thead .col-name { background: #f5f6f8; z-index: 3; }
-    .row-hot .col-name { background: #fff8f7; }
-    tr[data-cp-row] .col-name { background: #f8fafc; }
+    .row-hot td.col-sticky-l, .row-hot td.col-sticky-r { background: #fff8f7; }
+    .col-idx { width: 52px; min-width: 52px; position: sticky; left: 0; z-index: 3; }
+    .col-name {
+      min-width: 18rem; max-width: 26rem;
+      position: sticky; left: 52px; z-index: 3;
+      box-shadow: 6px 0 10px -8px rgba(15,23,42,0.18);
+    }
+    thead .col-idx, thead .col-name { z-index: 8; background: #f8fafc; }
+    tbody .col-idx, tbody .col-name { background: #fff; }
+    tr[data-cp-row] td { background: #f8fafc; }
+    tr[data-cp-row] .col-idx, tr[data-cp-row] .col-name { background: #f8fafc; }
+    .col-ops {
+      width: 52px; min-width: 52px; max-width: 52px;
+      position: sticky; right: 0; z-index: 4;
+      box-shadow: -6px 0 10px -8px rgba(15,23,42,0.16);
+      background: #fff; text-align: center;
+    }
+    thead .col-ops { z-index: 9; background: #f8fafc; }
+    .row-hot .col-ops { background: #fff8f7; }
+    tr[data-cp-row] .col-ops { background: #f8fafc; }
+    .date-stack { line-height: 1.35; white-space: nowrap; }
+    .date-stack .date-end { color: #94a3b8; margin-top: 2px; font-size: 12px; }
+    .follow-cell { min-width: 11rem; max-width: 14rem; }
     .sum-panel { background:#fff; border:1px solid #e8eaed; border-radius:12px; overflow:hidden; box-shadow:0 1px 2px rgba(60,64,67,0.06); }
     .sum-cols { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); }
     .sum-cell { position:relative; padding:18px 12px; text-align:center; border-right:1px solid #f1f5f9; min-height:92px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:6px; }
@@ -48,6 +96,7 @@
       .sum-cell { border-right:1px solid #f1f5f9; border-bottom:1px solid #f1f5f9; min-height:84px; }
       .sum-cell:nth-child(3n) { border-right:none; }
       .sum-cell:nth-last-child(-n+3) { border-bottom:none; }
+      .table-shell { max-height: calc(100vh - 320px); }
     }
   </style>
 </head>
@@ -74,22 +123,20 @@
 
     <div class="mb-4" id="kpi"></div>
 
-    <div class="bg-white overflow-auto border border-[#e8eaed] rounded-lg shadow-[0_1px_2px_rgba(60,64,67,0.08)]">
-      <table class="grid-table min-w-[1100px]">
+    <div class="table-shell">
+      <table class="grid-table">
         <thead>
           <tr>
-            <th>序号</th>
-            <th class="col-name">年度 / 计划名称</th>
+            <th class="col-idx col-sticky-l">序号</th>
+            <th class="col-name col-sticky-l">年度 / 计划名称</th>
             <th>优先级</th>
             <th>负责人</th>
             <th>配合人员</th>
             <th>完成进度</th>
             <th>状态</th>
             <th>关联任务</th>
-            <th>开始时间</th>
-            <th>结束时间</th>
-            <th style="min-width:180px">跟进记录</th>
-            <th>操作</th>
+            <th>起止时间</th>
+            <th>跟进记录</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -238,6 +285,10 @@
 
   function visiblePool() {
     let list = BMS4.PLAN_ITEMS.slice();
+    const user = BMS4.getRoleUser();
+    if (!BMS4.canViewAllPlans(user) && user && user.dept) {
+      list = list.filter((p) => p.dept === user.dept);
+    }
     if (cpFilter) list = list.filter((p) => p.companyPlanId === cpFilter);
     if (deptFilter) list = list.filter((p) => p.dept === deptFilter);
     const onlyProblem = document.getElementById("onlyProblem").checked;
@@ -344,31 +395,28 @@
               const caret = row.hasKids
                 ? `<button type="button" class="caret-btn" data-toggle="${cpKey(cp.id)}"><i class="fa-solid fa-caret-${row.isCol ? "right" : "down"}"></i></button>`
                 : `<span style="display:inline-block;width:16px"></span>`;
-              return `<tr data-cp-row class="bg-slate-50/80">
-                <td class="text-slate-400 text-xs">${row.path}</td>
-                <td class="col-name">
+              return `<tr data-cp-row>
+                <td class="col-idx col-sticky-l text-slate-400 text-xs">${row.path}</td>
+                <td class="col-name col-sticky-l">
                   <div class="flex items-center gap-1">
                     ${caret}
                     <div>
                       <span class="tag" style="background:#e8f0fe;color:#1a73e8;border-color:#c6dafc">年度</span>
-                      <span class="ml-1">${BMSUI.planNameLink(cp.name, { id: cp.id, kind: "company", className: "plan-name-link text-teal-800 hover:underline font-semibold leading-snug" })}</span>
+                      <span class="ml-1 inline-flex items-center flex-wrap gap-0.5">${BMSUI.planNameLink(cp.name, { id: cp.id, kind: "company", className: "plan-name-link text-teal-800 hover:underline font-semibold leading-snug" })}${BMSUI.rowOpsHtml([
+                        { label: "编辑", attrs: `data-edit-cp="${cp.id}"` },
+                        { label: "催办", attrs: `data-urge-cp="${cp.id}"` },
+                      ])}</span>
                     </div>
                   </div>
                 </td>
                 <td>${prioTag(cp.priority)}</td>
-                <td>${escapeHtml(cp.owner || "—")}</td>
+                <td class="whitespace-nowrap">${escapeHtml(cp.owner || "—")}</td>
                 <td class="text-slate-400">—</td>
-                <td class="text-slate-400">${BMS4.clampPct ? BMS4.clampPct(cp.progressPct) : 0}%</td>
+                <td class="text-slate-500 tabular-nums">${BMS4.clampPct ? BMS4.clampPct(cp.progressPct) : 0}%</td>
                 <td>${statusTag(cp.status)}</td>
                 <td class="text-slate-400">—</td>
-                <td class="text-slate-400">${escapeHtml(cp.startDate || "—")}</td>
-                <td class="text-slate-400">${escapeHtml(cp.endDate || "—")}</td>
-                <td class="text-slate-300 text-xs">—</td>
-                <td class="whitespace-nowrap">${BMSUI.rowOpsHtml([
-                  { label: "查看", attrs: `data-view-cp="${cp.id}"` },
-                  { label: "编辑", attrs: `data-edit-cp="${cp.id}"` },
-                  { label: "催办", attrs: `data-urge-cp="${cp.id}"` },
-                ])}</td>
+                <td><div class="date-stack"><div>${escapeHtml(cp.startDate || "—")}</div><div class="date-end">${escapeHtml(cp.endDate || "—")}</div></div></td>
+                <td class="follow-cell text-slate-300 text-xs">—</td>
               </tr>`;
             }
             const { p, depth, path, hasKids, isCol } = row;
@@ -390,16 +438,19 @@
               ? `<button type="button" class="caret-btn" data-toggle="${p.id}"><i class="fa-solid fa-caret-${isCol ? "right" : "down"}"></i></button>`
               : `<span style="display:inline-block;width:16px"></span>`;
             return `<tr class="${hot ? "row-hot" : ""}">
-              <td class="text-slate-400 text-xs">${path}</td>
-              <td class="col-name">
+              <td class="col-idx col-sticky-l text-slate-400 text-xs">${path}</td>
+              <td class="col-name col-sticky-l">
                 <div style="padding-left:${pad}px" class="flex items-center gap-1">
                   ${caret}
                   <div>
-                    <span class="leading-snug">${BMSUI.planNameLink(p.name, {
+                    <span class="leading-snug inline-flex items-center flex-wrap gap-0.5">${BMSUI.planNameLink(p.name, {
                       id: p.id,
                       kind: "dept",
                       className: "plan-name-link hover:underline font-medium " + (hot ? "text-rose-700" : "text-teal-800"),
-                    })}${hot ? '<span class="ml-1 text-[10px] text-rose-500">问题</span>' : ""}</span>
+                    })}${hot ? '<span class="ml-1 text-[10px] text-rose-500">问题</span>' : ""}${BMSUI.rowOpsHtml([
+                      { label: "编辑", attrs: `data-edit-plan="${p.id}"` },
+                      { label: "催办", attrs: `data-urge-plan="${p.id}"` },
+                    ])}</span>
                     <div class="text-[11px] text-slate-400">${escapeHtml(p.dept)}</div>
                   </div>
                 </div>
@@ -407,21 +458,15 @@
               <td>${prioTag(p.priority)}</td>
               <td class="whitespace-nowrap">${owner ? escapeHtml(owner.name) : "—"}</td>
               <td class="max-w-[7rem] truncate" title="${escapeHtml(helpers.join("、"))}">${helpers.length ? escapeHtml(helpers.slice(0, 2).join("、") + (helpers.length > 2 ? "…" : "")) : "—"}</td>
-              <td><span class="font-medium">${pct}%</span></td>
+              <td><span class="font-medium tabular-nums">${pct}%</span></td>
               <td>${statusTag(st)}</td>
-              <td>${done}/${tasks.length}</td>
-              <td class="text-xs text-slate-600 whitespace-nowrap">${escapeHtml(p.startDate || "—")}</td>
-              <td class="text-xs text-slate-600 whitespace-nowrap">${escapeHtml(p.endDate || "—")}</td>
-              <td class="text-xs text-slate-600 max-w-[14rem]">${followLatestHtml(p.id)}</td>
-              <td class="whitespace-nowrap">${BMSUI.rowOpsHtml([
-                { label: "查看", attrs: `data-view-plan="${p.id}"` },
-                { label: "编辑", attrs: `data-edit-plan="${p.id}"` },
-                { label: "催办", attrs: `data-urge-plan="${p.id}"` },
-              ])}</td>
+              <td class="tabular-nums text-slate-600">${done}/${tasks.length}</td>
+              <td><div class="date-stack"><div>${escapeHtml(p.startDate || "—")}</div><div class="date-end">${escapeHtml(p.endDate || "—")}</div></div></td>
+              <td class="follow-cell text-xs text-slate-600">${followLatestHtml(p.id)}</td>
             </tr>`;
           })
           .join("")
-      : `<tr><td colspan="12" class="text-center text-slate-400 py-10">无匹配的部门计划</td></tr>`;
+      : `<tr><td colspan="10" class="text-center text-slate-400 py-10">无匹配的部门计划</td></tr>`;
 
     document.querySelectorAll("[data-toggle]").forEach((btn) => {
       btn.onclick = () => {
@@ -562,12 +607,9 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    if (!BMS4.canViewAllPlans(BMS4.getRoleUser())) {
-      document.getElementById("page-main").innerHTML =
-        '<div class="bg-white rounded-2xl border p-8 text-slate-500">本页为总经理 / 计划管理员只读主表。部门长请使用「计划管理」维护本部门计划树。</div>';
-      return;
-    }
-    if (BMS4.isPlanAdmin(BMS4.getRoleUser())) {
+    const user = BMS4.getRoleUser();
+    const canAll = BMS4.canViewAllPlans(user);
+    if (BMS4.isPlanAdmin(user)) {
       const tip = document.querySelector("#page-main p.text-xs");
       if (tip) {
         tip.innerHTML =
@@ -589,13 +631,23 @@
     };
 
     const fDept = document.getElementById("fDept");
-    fDept.innerHTML =
-      '<option value="">全部部门</option>' + BMS4.DEPTS.map((d) => `<option value="${d}">${d}</option>`).join("");
-    fDept.value = deptFilter;
-    fDept.onchange = () => {
-      deptFilter = fDept.value;
-      render();
-    };
+    if (canAll) {
+      fDept.innerHTML =
+        '<option value="">全部部门</option>' + BMS4.DEPTS.map((d) => `<option value="${d}">${d}</option>`).join("");
+      fDept.value = deptFilter;
+      fDept.disabled = false;
+      fDept.onchange = () => {
+        deptFilter = fDept.value;
+        render();
+      };
+    } else {
+      deptFilter = (user && user.dept) || "";
+      fDept.innerHTML = deptFilter
+        ? `<option value="${escapeHtml(deptFilter)}">${escapeHtml(deptFilter)}</option>`
+        : '<option value="">本部门</option>';
+      fDept.value = deptFilter;
+      fDept.disabled = true;
+    }
 
     const fPrio = document.getElementById("fPrio");
     fPrio.value = prioFilter;
@@ -629,6 +681,12 @@
       BMSUI.toast("已催办，对象可在待办查看要求说明");
     };
     document.getElementById("btnEditSave").onclick = saveEdit;
+
+    window.addEventListener("bms4:request-edit-plan", (e) => {
+      const d = (e && e.detail) || {};
+      if (d.kind === "company") openEditCp(d.id);
+      else openEditPlan(d.id);
+    });
 
     collapseToLevel1();
     render();

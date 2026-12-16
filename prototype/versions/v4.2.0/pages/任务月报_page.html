@@ -8,10 +8,16 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
-    .grid-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    .grid-table th, .grid-table td { border: 1px solid #e8eaed; padding: 10px 12px; vertical-align: top; }
-    .grid-table thead th { background: #f5f6f8; color: #5f6368; font-weight: 500; white-space: nowrap; position: sticky; top: 0; z-index: 1; vertical-align: middle; }
-    .grid-table tbody tr:hover { background: #fafbfc; }
+    .grid-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 13px; }
+    .grid-table th, .grid-table td { border-bottom: 1px solid #eef2f7; border-right: 1px solid #f1f5f9; padding: 10px 12px; vertical-align: top; background: #fff; }
+    .grid-table th:last-child, .grid-table td:last-child { border-right: none; }
+    .grid-table thead th {
+      background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px;
+      white-space: nowrap; position: sticky; top: 0; z-index: 5; vertical-align: middle;
+      border-bottom: 1px solid #e2e8f0; box-shadow: 0 1px 0 #e2e8f0;
+    }
+    .grid-table tbody tr:hover td { background: #fafbfc; }
+    #viewTable, #viewCards { max-height: calc(100vh - 200px); }
     .col-head { display: inline-flex; align-items: center; gap: 4px; }
     .col-head i { font-size: 10px; color: #9aa0a6; }
     .tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 20px; border: 1px solid #e8eaed; white-space: nowrap; }
@@ -92,6 +98,9 @@
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" id="btnReset" class="text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600">
           <i class="fa-solid fa-rotate-right mr-1"></i>重置
+        </button>
+        <button type="button" id="btnAiSummary" class="hidden text-sm px-3 py-2 rounded-xl border border-teal-200 bg-teal-50 text-teal-800 inline-flex items-center gap-1.5" title="根据计划进展与上期内容生成草稿">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>AI 总结
         </button>
         <div id="periodToggle" class="inline-flex rounded-xl overflow-hidden border border-slate-200 text-sm hidden">
           <button type="button" id="btnWeek" class="mode-on px-3 py-1.5">周报</button>
@@ -520,6 +529,8 @@
     document.getElementById("colPlan").innerHTML =
       (periodType === "week" ? "本周计划" : "本月计划") + (canEdit ? ' <i class="fa-solid fa-pen"></i>' : "");
     document.getElementById("btnReset").classList.toggle("hidden", !canEdit);
+    const btnAi = document.getElementById("btnAiSummary");
+    if (btnAi) btnAi.classList.toggle("hidden", !canEdit || viewMode === "cards");
     const vs = document.getElementById("viewSwitch");
     if (canViewAll) {
       vs.classList.remove("hidden");
@@ -824,6 +835,80 @@
     return true;
   }
 
+  function aiDraftForPlan(pl) {
+    const prevL = periodType === "week" ? "上周" : "上月";
+    const currL = periodType === "week" ? "本周" : "本月";
+    const prevTxt = (prevPlanText(pl.id) || "").trim();
+    const follow =
+      BMS4.listPlanFollowUps && typeof BMS4.listPlanFollowUps === "function"
+        ? BMS4.listPlanFollowUps(pl.id)
+        : [];
+    const latestFu = follow[0] && follow[0].followText ? String(follow[0].followText).trim() : "";
+    const progress = (pl.progress || "").trim();
+    const st = BMS4.resolvePlanStatus ? BMS4.resolvePlanStatus(pl) : pl.status || "进行中";
+    const pct = BMS4.clampPct ? BMS4.clampPct(pl.progressPct) : pl.progressPct || 0;
+
+    const doneBits = [];
+    doneBits.push("围绕「" + (pl.name || "本计划") + "」完成" + prevL + "推进（当前状态：" + st + "，进度约 " + pct + "%）。");
+    if (prevTxt) doneBits.push("对照" + prevL + "计划：" + prevTxt.replace(/\n+/g, "；") + "，已落实主要动作。");
+    if (latestFu) doneBits.push("近期跟进：" + latestFu);
+    else if (progress) doneBits.push("进展要点：" + progress);
+    else doneBits.push("关键节点按计划推进，异常项已纳入盯控。");
+
+    const planBits = [];
+    planBits.push("1、延续「" + (pl.name || "本计划") + "」关键路径，盯控缺口与风险");
+    if (latestFu) planBits.push("2、跟进：" + (latestFu.length > 36 ? latestFu.slice(0, 36) + "…" : latestFu));
+    else if (progress) planBits.push("2、对照进展说明推进下一批可兑现动作");
+    else planBits.push("2、明确责任人与完成节点，日清异常");
+    planBits.push("3、" + currL + "末复盘完成情况并更新计划进度");
+
+    return {
+      doneText: doneBits.join("\n"),
+      planText: planBits.join("\n"),
+    };
+  }
+
+  function runAiSummary() {
+    if (!canEdit) return;
+    const roots = visibleRootPlans();
+    if (!roots.length) return BMSUI.toast("暂无一级部门计划可填充", false);
+
+    let occupied = 0;
+    roots.forEach((pl) => {
+      const d = draft[pl.id] || { planText: "", doneText: "" };
+      if ((d.planText || "").trim() || (d.doneText || "").trim()) occupied += 1;
+    });
+
+    const prevL = periodType === "week" ? "上周完成情况" : "上月完成情况";
+    const currL = periodType === "week" ? "本周计划" : "本月计划";
+    const tip =
+      occupied > 0
+        ? "将对当前 " +
+          roots.length +
+          " 条一级部门计划生成 AI 草稿，并覆盖已有「" +
+          prevL +
+          " / " +
+          currL +
+          "」（其中 " +
+          occupied +
+          " 条已有内容）。是否继续？"
+        : "将对当前 " + roots.length + " 条一级部门计划自动填充「" + prevL + "」与「" + currL + "」。是否继续？";
+    if (!confirm(tip)) return;
+
+    let n = 0;
+    roots.forEach((pl) => {
+      const gen = aiDraftForPlan(pl);
+      if (!draft[pl.id]) draft[pl.id] = { planText: "", doneText: "", attachments: [] };
+      draft[pl.id].doneText = gen.doneText;
+      draft[pl.id].planText = gen.planText;
+      if (!draft[pl.id].attachments) draft[pl.id].attachments = [];
+      saveOne(pl.id, true);
+      n += 1;
+    });
+    render();
+    BMSUI.toast("已 AI 填充 " + n + " 条，请核对后继续编辑");
+  }
+
   function switchPeriod(type) {
     periodType = type;
     loadDraft();
@@ -890,6 +975,8 @@
       render();
       BMSUI.toast("已重置为已保存内容");
     };
+    const btnAi = document.getElementById("btnAiSummary");
+    if (btnAi) btnAi.onclick = runAiSummary;
     document.getElementById("kw").addEventListener("input", render);
     const btnFs = document.getElementById("btnSheetFs");
     if (btnFs) btnFs.onclick = toggleSheetFs;

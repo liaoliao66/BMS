@@ -8,14 +8,27 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
-    .grid-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    .grid-table th, .grid-table td { border: 1px solid #e8eaed; padding: 10px 12px; vertical-align: middle; }
-    .grid-table thead th { background: #f5f6f8; color: #5f6368; font-weight: 500; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
-    .grid-table tbody tr:hover { background: #fafbfc; }
+    .table-shell {
+      background: #fff; border: 1px solid #e8eaed; border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(60,64,67,0.06); overflow: auto;
+      max-height: calc(100vh - 260px); -webkit-overflow-scrolling: touch;
+    }
+    .grid-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 13px; }
+    .grid-table th, .grid-table td {
+      border-bottom: 1px solid #eef2f7; border-right: 1px solid #f1f5f9;
+      padding: 10px 12px; vertical-align: middle; background: #fff;
+    }
+    .grid-table th:last-child, .grid-table td:last-child { border-right: none; }
+    .grid-table thead th {
+      background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px;
+      white-space: nowrap; position: sticky; top: 0; z-index: 5;
+      border-bottom: 1px solid #e2e8f0; box-shadow: 0 1px 0 #e2e8f0;
+    }
+    .grid-table tbody tr:hover td { background: #fafbfc; }
     .row-risk td { background: #fffbfa; }
     .row-risk:hover td { background: #fff7f6; }
-    .col-name { min-width: 18rem; max-width: 26rem; position: sticky; left: 0; z-index: 2; background: #fff; box-shadow: 4px 0 8px -4px rgba(15,23,42,0.1); }
-    thead .col-name { background: #f5f6f8; z-index: 3; }
+    .col-name { min-width: 18rem; max-width: 26rem; position: sticky; left: 0; z-index: 3; background: #fff; box-shadow: 6px 0 10px -8px rgba(15,23,42,0.18); }
+    thead .col-name { background: #f8fafc; z-index: 8; }
     .row-risk .col-name { background: #fffbfa; }
     .row-risk:hover .col-name { background: #fff7f6; }
     tbody tr:hover .col-name { background: #fafbfc; }
@@ -113,8 +126,8 @@
       <button id="btnNew" class="btn-cta text-white text-sm px-4 py-2 rounded-xl"><i class="fa-solid fa-plus mr-1"></i>下达公司计划</button>
     </div>
     <div class="mb-4" id="kpi"></div>
-    <div class="bg-white overflow-auto border border-[#e8eaed] rounded-lg shadow-[0_1px_2px_rgba(60,64,67,0.08)]">
-      <table class="grid-table min-w-[1480px]">
+    <div class="table-shell">
+      <table class="grid-table">
         <thead>
           <tr>
             <th class="col-name">计划名称</th>
@@ -127,7 +140,6 @@
             <th class="col-prog">进展说明</th>
             <th>开始时间</th>
             <th>结束时间</th>
-            <th>操作</th>
           </tr>
         </thead>
         <tbody id="cpBody"></tbody>
@@ -346,8 +358,8 @@
     if (editNameId === cp.id) {
       return `<input class="inline-input name-input" data-name-input="${cp.id}" value="${escapeAttr(cp.name)}" />`;
     }
-    return `<div class="name-wrap">
-      ${BMSUI.planNameLink(cp.name, { id: cp.id, kind: "company" })}
+    return `<div class="name-wrap inline-flex items-center flex-wrap gap-0.5">
+      ${BMSUI.planNameLink(cp.name, { id: cp.id, kind: "company" })}${cellOpsCompany(cp)}
     </div>`;
   }
 
@@ -364,10 +376,7 @@
   }
 
   function cellOpsCompany(cp) {
-    const items = [
-      { label: "查看", attrs: `data-view-cp="${cp.id}"` },
-      { label: "催办", attrs: `data-urge-cp="${cp.id}"` },
-    ];
+    const items = [{ label: "催办", attrs: `data-urge-cp="${cp.id}"` }];
     if (!window.__cpReadOnly) {
       items.push({ label: "编辑", attrs: `data-edit-cp="${cp.id}"` });
       items.push({ label: "删除", attrs: `data-del-cp="${cp.id}"`, danger: true });
@@ -880,10 +889,9 @@
           <td class="col-prog">${cellProgressNote(cp)}</td>
           <td class="whitespace-nowrap text-slate-600">${escapeHtml(cp.startDate || "—")}</td>
           <td class="whitespace-nowrap text-slate-600">${escapeHtml(cp.endDate || "—")}</td>
-          <td class="whitespace-nowrap">${cellOpsCompany(cp)}</td>
         </tr>`;
       }).join("")
-      : `<tr><td colspan="11" class="text-center text-slate-400 py-12">无匹配的公司计划</td></tr>`;
+      : `<tr><td colspan="10" class="text-center text-slate-400 py-12">无匹配的公司计划</td></tr>`;
 
     const filteredCps = rows.map((r) => r.companyPlan);
     const cpStatusOrder = PLAN_STATUS_ORDER.slice();
@@ -1149,6 +1157,11 @@
       });
     }
     window.__cpReadOnly = false;
+    window.addEventListener("bms4:request-edit-plan", (e) => {
+      const d = (e && e.detail) || {};
+      if (d.kind === "company" && d.id) openEditCp(d.id);
+      else if (d.kind === "dept") BMSUI.toast("部门计划请在计划管理中编辑", false);
+    });
     render();
   });
 })();

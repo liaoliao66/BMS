@@ -13,11 +13,24 @@
     .view-on { background:#0f766e; color:#fff; }
     .mode-on { background:#0f766e; color:#fff; }
     .mode-off { background:#fff; color:#64748b; }
-    .grid-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    .grid-table th, .grid-table td { border: 1px solid #e8eaed; padding: 8px 10px; vertical-align: middle; }
-    .grid-table thead th { background: #f5f6f8; color: #5f6368; font-weight: 500; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
-    .grid-table tbody tr:hover { background: #fafbfc; }
-    .grid-table tbody tr.plan-row { background: #fafbfc; }
+    .table-shell {
+      background: #fff; border: 1px solid #e8eaed; border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(60,64,67,0.06); overflow: auto;
+      max-height: calc(100vh - 240px); -webkit-overflow-scrolling: touch;
+    }
+    .grid-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 13px; }
+    .grid-table th, .grid-table td {
+      border-bottom: 1px solid #eef2f7; border-right: 1px solid #f1f5f9;
+      padding: 10px 12px; vertical-align: middle; background: #fff;
+    }
+    .grid-table th:last-child, .grid-table td:last-child { border-right: none; }
+    .grid-table thead th {
+      background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px;
+      white-space: nowrap; position: sticky; top: 0; z-index: 5;
+      border-bottom: 1px solid #e2e8f0; box-shadow: 0 1px 0 #e2e8f0;
+    }
+    .grid-table tbody tr:hover td { background: #f8fafc; }
+    .grid-table tbody tr.plan-row td { background: #f8fafc; }
     .col-head { display: inline-flex; align-items: center; gap: 4px; }
     .col-head i { font-size: 10px; color: #9aa0a6; }
     .tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 20px; border: 1px solid transparent; white-space: nowrap; }
@@ -105,8 +118,8 @@
       </div>
     </div>
 
-    <div class="bg-white overflow-auto border border-[#e8eaed] rounded-lg shadow-[0_1px_2px_rgba(60,64,67,0.08)]">
-      <table class="grid-table min-w-[1100px]">
+    <div class="table-shell">
+      <table class="grid-table">
         <thead id="thead"></thead>
         <tbody id="tbody"></tbody>
       </table>
@@ -528,8 +541,7 @@
       <th><span class="col-head">开始时间 <i class="fa-solid fa-pen"></i></span></th>
       <th><span class="col-head">结束时间 <i class="fa-solid fa-pen"></i></span></th>
       <th><span class="col-head">耗费工时</span></th>
-      <th><span class="col-head">创建时间 <i class="fa-solid fa-sort"></i></span></th>
-      <th><span class="col-head">操作</span></th>`;
+      <th><span class="col-head">创建时间 <i class="fa-solid fa-sort"></i></span></th>`;
     document.getElementById("thead").innerHTML =
       viewMode === "flat"
         ? `<tr>
@@ -579,7 +591,7 @@
 
     const pool = filteredTasks();
     const rows = viewMode === "tree" ? buildTreeRows(pool) : buildFlatRows(pool);
-    const colSpan = viewMode === "flat" ? 12 : 11; // 计划/序号 + 名称…创建时间 + 操作
+    const colSpan = viewMode === "flat" ? 11 : 10; // 计划/序号 + 名称…创建时间
 
     document.getElementById("tbody").innerHTML = rows.length
       ? rows.map((row) => (row.kind === "plan" ? renderPlanRow(row) : renderTaskRow(row))).join("")
@@ -699,22 +711,20 @@
       <td>${cellDateField(t, "endDate")}</td>
       <td class="text-right text-slate-700 tabular-nums whitespace-nowrap" title="按起止日期×每天8小时自动计算">${hoursLabel(t)}</td>
       <td class="text-slate-500 whitespace-nowrap">${t.createdAt || "—"}</td>
-      <td class="whitespace-nowrap">${cellOpsTask(t)}</td>
     </tr>`;
-  }
-
-  function cellName(t) {
-    return `<div class="name-wrap">
-      <span class="name-link" data-task-detail="${t.id}" title="查看详情">${escapeHtml(t.name)}</span>
-    </div>`;
   }
 
   function cellOpsTask(t) {
     return BMSUI.rowOpsHtml([
-      { label: "查看", attrs: `data-task-detail="${t.id}"` },
       { label: "编辑", attrs: `data-task-edit="${t.id}"` },
       { label: "删除", attrs: `data-task-del="${t.id}"`, danger: true },
     ]);
+  }
+
+  function cellName(t) {
+    return `<div class="name-wrap inline-flex items-center flex-wrap gap-0.5">
+      <span class="name-link" data-task-detail="${t.id}" title="查看详情">${escapeHtml(t.name)}</span>${cellOpsTask(t)}
+    </div>`;
   }
 
   function renderAttachList() {
@@ -789,90 +799,21 @@
   }
 
   function closeTaskDetail() {
+    if (BMSUI.closeTaskDetail) BMSUI.closeTaskDetail();
     const root = document.getElementById("modalTaskDetail");
-    if (!root) return;
-    root.classList.add("hidden");
-    root.classList.remove("flex");
+    if (root) {
+      root.classList.add("hidden");
+      root.classList.remove("flex");
+    }
     detailTaskId = null;
   }
 
   function openTaskDetail(id) {
-    const t = BMS4.taskItems.find((x) => x.id === id);
-    if (!t) return BMSUI.toast("未找到该任务", false);
     detailTaskId = id;
-    const ou = BMS4.userById(t.ownerId);
-    const plan = !isTemp(t) && t.annualId ? BMS4.annualById(t.annualId) : null;
-    const parent = t.parentId ? BMS4.taskItems.find((x) => x.id === t.parentId) : null;
-    const kids = BMS4.taskItems.filter((x) => x.parentId === t.id);
-    const atts = Array.isArray(t.attachments) ? t.attachments : [];
-    document.getElementById("tdBread").textContent = isTemp(t) ? "临时任务" : "关联计划任务";
-    document.getElementById("tdTitle").textContent = t.name;
-    document.getElementById("tdSub").textContent =
-      (t.dept || "") + " · " + (ou ? ou.name : "—") + " · " + (t.status || "—");
-    document.getElementById("tdActions").innerHTML = `
-      <button type="button" class="text-sm px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-teal-700" id="tdBtnEdit"><i class="fa-solid fa-pen mr-1"></i>编辑</button>
-      <button type="button" class="text-sm px-3 py-1.5 rounded-xl border border-rose-100 bg-white text-rose-600" id="tdBtnDel"><i class="fa-regular fa-trash-can mr-1"></i>删除</button>`;
-    document.getElementById("tdBody").innerHTML = `
-      <div class="rounded-xl border border-slate-200 p-4">
-        <div class="text-sm font-medium text-slate-800 mb-3">基本信息</div>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-          ${metaItem("类别", isTemp(t) ? '<span class="tag tag-muted">临时</span>' : '<span class="tag tag-muted">关联计划</span>')}
-          ${metaItem(
-            "关联计划",
-            plan
-              ? BMSUI.planNameLink(plan.name, { id: plan.id, kind: "dept" })
-              : "—"
-          )}
-          ${metaItem("上级任务", parent ? escapeHtml(parent.name) : "—")}
-          ${metaItem("任务类型", escapeHtml(t.taskType || "其他"))}
-          ${metaItem("优先级", prioTag(t.priority))}
-          ${metaItem("状态", statusTag(t.status))}
-          ${metaItem("处理人", ou ? escapeHtml(ou.name) : "—")}
-          ${metaItem("来源", escapeHtml(t.source || "—"))}
-          ${metaItem("开始日", escapeHtml(BMS4.taskStartDate(t) || "—"))}
-          ${metaItem("结束日", escapeHtml(BMS4.taskEndDate(t) || "—"))}
-          ${metaItem("耗费工时", hoursLabel(t))}
-          ${metaItem("创建时间", escapeHtml(t.createdAt || "—"))}
-          ${metaItem("子任务", kids.length + " 条")}
-          ${metaItem("部门", escapeHtml(t.dept || "—"))}
-        </div>
-      </div>
-      <div class="rounded-xl border border-slate-200 p-4">
-        <div class="text-sm font-medium text-slate-800 mb-2">完成情况说明</div>
-        <div class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(t.completionNote || "—")}</div>
-      </div>
-      <div class="rounded-xl border border-slate-200 p-4">
-        <div class="text-sm font-medium text-slate-800 mb-2">备注</div>
-        <div class="text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(t.remark || "—")}</div>
-      </div>
-      <div class="rounded-xl border border-slate-200 overflow-hidden">
-        <div class="px-3 py-2 bg-slate-50 text-sm font-medium text-slate-800 flex justify-between">
-          <span>附件</span><span class="text-xs text-slate-400 font-normal">共 ${atts.length} 个 · 仅文件名</span>
-        </div>
-        <div class="px-4 py-3">
-          ${
-            atts.length
-              ? `<ul class="space-y-2 text-sm text-slate-700">${atts
-                  .map(
-                    (a) =>
-                      `<li class="flex items-center gap-2"><i class="fa-regular fa-file text-slate-400"></i><span>${escapeHtml(
-                        a.name || a
-                      )}</span></li>`
-                  )
-                  .join("")}</ul>`
-              : '<div class="text-sm text-slate-400 py-4 text-center">暂无附件</div>'
-          }
-        </div>
-      </div>
-      ${renderTaskOpLogs(id)}`;
-    document.getElementById("tdBtnEdit").onclick = () => {
-      closeTaskDetail();
-      openEdit(id);
-    };
-    document.getElementById("tdBtnDel").onclick = () => deleteTask(id);
-    const root = document.getElementById("modalTaskDetail");
-    root.classList.remove("hidden");
-    root.classList.add("flex");
+    BMSUI.openTaskDetail(id, {
+      onEdit: (tid) => openEdit(tid),
+      onDelete: (tid) => deleteTask(tid),
+    });
   }
 
   function deleteTask(id) {
@@ -1332,14 +1273,9 @@
       e.target.value = "";
       renderAttachList();
     });
-    document.getElementById("modalTaskDetail").addEventListener("click", (e) => {
-      if (e.target.closest("[data-task-detail-close]")) closeTaskDetail();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        const root = document.getElementById("modalTaskDetail");
-        if (root && !root.classList.contains("hidden")) closeTaskDetail();
-      }
+    window.addEventListener("bms4:request-edit-task", (e) => {
+      const id = e && e.detail && e.detail.id;
+      if (id) openEdit(id);
     });
     document.getElementById("btnModeSelf").onclick = () => setCreateMode("self");
     document.getElementById("btnModeAssign").onclick = () => setCreateMode("assign");

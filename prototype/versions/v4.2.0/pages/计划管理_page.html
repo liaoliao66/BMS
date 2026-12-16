@@ -8,10 +8,42 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     .btn-cta { background:#0f766e; } .btn-cta:hover { background:#0d9488; }
-    .grid-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-    .grid-table th, .grid-table td { border: 1px solid #e8eaed; padding: 8px 10px; vertical-align: middle; }
-    .grid-table thead th { background: #f5f6f8; color: #5f6368; font-weight: 500; white-space: nowrap; position: sticky; top: 0; z-index: 1; }
-    .grid-table tbody tr:hover { background: #fafbfc; }
+    .table-shell {
+      background: #fff; border: 1px solid #e8eaed; border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(60,64,67,0.06); overflow: auto;
+      max-height: calc(100vh - 220px); -webkit-overflow-scrolling: touch;
+    }
+    .grid-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 13px; }
+    .grid-table th, .grid-table td {
+      border-bottom: 1px solid #eef2f7; border-right: 1px solid #f1f5f9;
+      padding: 10px 12px; vertical-align: middle; background: #fff;
+    }
+    .grid-table th:last-child, .grid-table td:last-child { border-right: none; }
+    .grid-table thead th {
+      background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px;
+      white-space: nowrap; position: sticky; top: 0; z-index: 5;
+      border-bottom: 1px solid #e2e8f0; box-shadow: 0 1px 0 #e2e8f0;
+    }
+    .grid-table tbody tr:hover td { background: #f8fafc; }
+    .col-idx { width: 52px; min-width: 52px; position: sticky; left: 0; z-index: 3; background: #fff; }
+    .col-name {
+      min-width: 18rem; max-width: 26rem; position: sticky; left: 52px; z-index: 3;
+      background: #fff; box-shadow: 6px 0 10px -8px rgba(15,23,42,0.18);
+    }
+    .col-ops {
+      width: 52px; min-width: 52px; max-width: 52px;
+      position: sticky; right: 0; z-index: 4; background: #fff;
+      box-shadow: -6px 0 10px -8px rgba(15,23,42,0.16); text-align: center;
+    }
+    thead .col-idx, thead .col-name, thead .col-ops { background: #f8fafc; z-index: 8; }
+    thead .col-ops { z-index: 9; }
+    .grid-table tbody tr:hover .col-idx,
+    .grid-table tbody tr:hover .col-name,
+    .grid-table tbody tr:hover .col-ops { background: #f8fafc; }
+    tr.bg-slate-50\/80 td, tr[class*="bg-slate"] td { background: #f8fafc; }
+    .date-stack { line-height: 1.35; white-space: nowrap; }
+    .date-stack .date-end { color: #94a3b8; margin-top: 2px; font-size: 12px; }
+    .follow-cell { min-width: 11rem; max-width: 14rem; }
     .col-head { display: inline-flex; align-items: center; gap: 4px; }
     .tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 4px; font-size: 12px; line-height: 20px; border: 1px solid #e8eaed; background: #f1f3f4; color: #5f6368; white-space: nowrap; }
     .tag-p0 { background:#fce8e6;color:#c5221f;border-color:#f5c6c4; }
@@ -59,22 +91,20 @@
       </div>
     </div>
 
-    <div class="bg-white overflow-auto border border-[#e8eaed] rounded-lg shadow-[0_1px_2px_rgba(60,64,67,0.08)]">
-      <table class="grid-table min-w-[1280px]">
+    <div class="table-shell">
+      <table class="grid-table">
         <thead>
           <tr>
-            <th><span class="col-head">序号</span></th>
-            <th><span class="col-head">年度 / 计划名称</span></th>
+            <th class="col-idx"><span class="col-head">序号</span></th>
+            <th class="col-name"><span class="col-head">年度 / 计划名称</span></th>
             <th><span class="col-head">优先级</span></th>
             <th><span class="col-head">负责人</span></th>
             <th><span class="col-head">配合人员</span></th>
             <th><span class="col-head">完成进度</span></th>
             <th><span class="col-head">状态</span></th>
             <th><span class="col-head">关联任务</span></th>
-            <th><span class="col-head">开始时间</span></th>
-            <th><span class="col-head">结束时间</span></th>
-            <th style="min-width:180px"><span class="col-head">跟进记录</span></th>
-            <th><span class="col-head">操作</span></th>
+            <th><span class="col-head">起止时间</span></th>
+            <th><span class="col-head">跟进记录</span></th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -373,9 +403,9 @@
             className: "plan-name-link text-teal-800 hover:underline font-semibold",
           });
     return `<div class="name-wrap">
-      <span class="inline-flex items-center gap-2">
+      <span class="inline-flex items-center gap-2 flex-wrap">
         <span class="tag" style="background:#e8f0fe;color:#1a73e8;border-color:#c6dafc">年度</span>
-        ${nameHtml}
+        <span class="inline-flex items-center gap-0.5">${nameHtml}${cellOpsCompany(cpId)}</span>
       </span>
     </div>`;
   }
@@ -392,22 +422,22 @@
       return `<input class="inline-input" style="min-width:14rem" data-inline="name" data-id="${p.id}" data-inline-focus value="${escapeAttr(p.name)}" />`;
     }
     return `<div>
-      <div class="name-wrap">${nameLink}${
+      <div class="name-wrap inline-flex items-center flex-wrap gap-0.5">${nameLink}${
       hot ? '<span class="ml-1 text-[10px] text-rose-500">问题</span>' : ""
-    }</div>
+    }${cellOpsPlan(p)}</div>
       ${meta}
     </div>`;
   }
 
   function cellOpsCompany(cpId) {
     if (cpId === "__none__") return BMSUI.rowOpsHtml([]);
-    const items = [{ label: "查看", attrs: `data-view-cp="${cpId}"` }];
+    const items = [];
     if (canEdit) items.push({ label: "新建部门计划", attrs: `data-add-under-cp="${cpId}"` });
     return BMSUI.rowOpsHtml(items);
   }
 
   function cellOpsPlan(p) {
-    const items = [{ label: "查看", attrs: `data-view-plan="${p.id}"` }];
+    const items = [];
     if (canEdit) {
       items.push({ label: "编辑", attrs: `data-edit-plan="${p.id}"` });
       items.push({ label: "新建同级", attrs: `data-add-sibling="${p.id}"` });
@@ -504,8 +534,8 @@
     const cp = row.company;
     const key = cpKey(row.cpId);
     return `<tr class="bg-slate-50/80">
-      <td class="text-slate-500 whitespace-nowrap">${row.idx}</td>
-      <td>
+      <td class="col-idx text-slate-500 whitespace-nowrap">${row.idx}</td>
+      <td class="col-name">
         <div class="flex items-start gap-1">
           ${caret(key, row.childCount > 0)}
           <div class="min-w-0">
@@ -519,11 +549,9 @@
       <td class="text-slate-400">—</td>
       <td class="text-slate-400">—</td>
       <td>${cp.status && cp.status !== "—" ? statusTag(cp.status) : "—"}</td>
-      <td class="text-right text-slate-600">${row.taskCnt}</td>
-      <td class="text-slate-400 text-xs whitespace-nowrap">${escapeHtml(cp.startDate || "—")}</td>
-      <td class="text-slate-400 text-xs whitespace-nowrap">${escapeHtml(cp.endDate || "—")}</td>
-      <td class="text-slate-300 text-xs">—</td>
-      <td class="whitespace-nowrap">${cellOpsCompany(row.cpId)}</td>
+      <td class="text-right text-slate-600 tabular-nums">${row.taskCnt}</td>
+      <td><div class="date-stack"><div>${escapeHtml(cp.startDate || "—")}</div><div class="date-end">${escapeHtml(cp.endDate || "—")}</div></div></td>
+      <td class="follow-cell text-slate-300 text-xs">—</td>
     </tr>`;
   }
 
@@ -545,8 +573,8 @@
     if (row.kind === "company") return renderCompanyRow(row);
     const p = row.plan;
     return `<tr>
-      <td class="text-slate-500 whitespace-nowrap">${row.idx}</td>
-      <td>
+      <td class="col-idx text-slate-500 whitespace-nowrap">${row.idx}</td>
+      <td class="col-name">
         <div class="flex items-start gap-1" style="padding-left:${row.depth * 18}px">
           ${caret(p.id, row.childCount > 0)}
           <div class="min-w-0">
@@ -560,11 +588,9 @@
       <td class="max-w-[8rem]">${helpersLabel(p)}</td>
       <td class="whitespace-nowrap">${cellPct(p)}</td>
       <td>${cellStatus(p)}</td>
-      <td class="text-right text-slate-600">${row.taskCnt}</td>
-      <td>${cellDate(p, "startDate")}</td>
-      <td>${cellDate(p, "endDate")}</td>
-      <td>${cellFollowLatest(p)}</td>
-      <td class="whitespace-nowrap">${cellOpsPlan(p)}</td>
+      <td class="text-right text-slate-600 tabular-nums">${row.taskCnt}</td>
+      <td><div class="date-stack space-y-1">${cellDate(p, "startDate")}${cellDate(p, "endDate")}</div></td>
+      <td class="follow-cell">${cellFollowLatest(p)}</td>
     </tr>`;
   }
 
@@ -972,6 +998,11 @@
       render();
     };
     document.getElementById("kw").addEventListener("input", render);
+    window.addEventListener("bms4:request-edit-plan", (e) => {
+      const d = (e && e.detail) || {};
+      if (d.kind === "dept" && d.id) openEditPlan(d.id);
+      else if (d.kind === "company") BMSUI.toast("公司计划请在经营总台账中编辑", false);
+    });
     render();
   });
 })();
