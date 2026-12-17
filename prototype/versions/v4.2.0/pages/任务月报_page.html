@@ -126,6 +126,7 @@
         <button type="button" class="period-btn" id="btnNext"><i class="fa-solid fa-chevron-right text-xs"></i></button>
       </div>
       <div class="flex items-center gap-2">
+        <select id="fDept" class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm max-w-[10rem] bg-white text-slate-700" title="按部门筛选"></select>
         <input type="search" id="kw" placeholder="请输入" class="border border-slate-200 rounded-xl px-3 py-1.5 text-sm w-44" />
         <button type="button" id="btnSheetFs" class="text-sm px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 inline-flex items-center gap-1.5" title="全屏表视图">
           <i class="fa-solid fa-expand" id="btnSheetFsIcon"></i><span id="btnSheetFsLabel">全屏</span>
@@ -204,6 +205,8 @@
   let viewMode = "table";
   /** 按人列表：展开的人员 id；默认全部折叠 */
   let peopleExpanded = new Set();
+  let deptFilter = "";
+  let canFilterDept = false;
   const reportNoun = () => (periodType === "week" ? "任务周报" : "任务月报");
 
   function periodKey() {
@@ -255,8 +258,17 @@
   }
 
   function visibleRootPlans() {
-    if (canEdit) return BMS4.rootDeptPlansForUser(user);
-    return BMS4.rootDeptPlans();
+    let list = canEdit ? BMS4.rootDeptPlansForUser(user) : BMS4.rootDeptPlans();
+    if (deptFilter) list = list.filter((p) => p.dept === deptFilter);
+    return list;
+  }
+
+  function reportMatchesDept(r) {
+    if (!deptFilter) return true;
+    const pl = BMS4.planById(r.deptPlanId || r.companyPlanId);
+    if (pl && pl.dept === deptFilter) return true;
+    const u = BMS4.userById(r.userId);
+    return !!(u && u.dept === deptFilter);
   }
 
   function loadDraft() {
@@ -656,6 +668,7 @@
 
     const reps = BMS4.periodReports
       .filter((r) => r.periodType === periodType && r.periodKey === periodKey())
+      .filter(reportMatchesDept)
       .filter((r) => {
         if (!kw) return true;
         const u = BMS4.userById(r.userId);
@@ -1078,10 +1091,18 @@
     document.getElementById("btnPeopleExpand").onclick = () => {
       BMS4.periodReports
         .filter((r) => r.periodType === periodType && r.periodKey === periodKey())
+        .filter(reportMatchesDept)
         .forEach((r) => peopleExpanded.add(r.userId));
       if (viewMode === "cards") renderPeopleList();
     };
     document.getElementById("btnReset").onclick = () => {
+      if (canFilterDept) {
+        deptFilter = "";
+        const fDept = document.getElementById("fDept");
+        if (fDept) fDept.value = "";
+      }
+      const kwEl = document.getElementById("kw");
+      if (kwEl) kwEl.value = "";
       loadDraft();
       render();
       BMSUI.toast("已重置为已保存内容");
@@ -1098,6 +1119,31 @@
         setSheetFs(false);
       }
     });
+
+    canFilterDept = user.role === "总经理" || user.role === "计划管理员";
+    deptFilter = params.get("dept") || "";
+    const fDept = document.getElementById("fDept");
+    if (fDept) {
+      if (canFilterDept) {
+        fDept.innerHTML =
+          '<option value="">全部部门</option>' +
+          BMS4.DEPTS.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("");
+        fDept.value = deptFilter;
+        fDept.disabled = false;
+        fDept.onchange = () => {
+          deptFilter = fDept.value;
+          render();
+        };
+      } else {
+        deptFilter = (user && user.dept) || "";
+        fDept.innerHTML = deptFilter
+          ? `<option value="${escapeHtml(deptFilter)}">${escapeHtml(deptFilter)}</option>`
+          : '<option value="">本部门</option>';
+        fDept.value = deptFilter;
+        fDept.disabled = true;
+      }
+    }
+
     loadDraft();
     render();
   });
