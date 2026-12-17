@@ -59,6 +59,7 @@
     .person-row:hover { background: #f1f5f9; }
     .person-row td { vertical-align: middle; }
     .child-row td:first-child { color: #94a3b8; }
+    .nest-l1 { padding-left: 1.5rem; }
     .chip { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; font-size: 11px; background: #eef2f7; color: #64748b; border: 1px solid #e2e8f0; white-space: nowrap; }
     .date-stack { line-height: 1.35; }
     .date-stack .date-end { color: #94a3b8; margin-top: 2px; }
@@ -152,12 +153,11 @@
       </table>
     </div>
     <div id="viewCards" class="hidden bg-white overflow-auto border border-[#e8eaed] rounded-lg shadow-[0_1px_2px_rgba(60,64,67,0.08)]">
-      <table class="grid-table min-w-[1340px]">
+      <table class="grid-table min-w-[1200px]">
         <thead>
           <tr>
             <th style="width:56px"><span class="col-head">序号</span></th>
-            <th style="min-width:180px"><span class="col-head">公司计划</span></th>
-            <th style="min-width:220px"><span class="col-head">填写人 / 一级部门计划</span></th>
+            <th style="min-width:280px"><span class="col-head">人员 / 部门计划</span></th>
             <th style="min-width:160px"><span class="col-head" id="colPrevPlanPeople">上周计划</span></th>
             <th style="min-width:160px"><span class="col-head" id="colDonePeople">上周完成情况</span></th>
             <th style="min-width:160px"><span class="col-head" id="colPlanPeople">本周计划</span></th>
@@ -705,16 +705,10 @@
 
     if (!groups.length) {
       document.getElementById("tbodyPeople").innerHTML =
-        `<tr><td colspan="7" class="text-center text-slate-400 py-10">${
+        `<tr><td colspan="6" class="text-center text-slate-400 py-10">${
           hideEmpty ? "暂无已填报内容（可关闭「隐藏空填报行」查看全部）" : "该周期暂无部门长提交的" + reportNoun()
         }</td></tr>`;
       return;
-    }
-
-    const cpOrder = new Map(BMS4.COMPANY_PLANS.map((c, i) => [c.id, i]));
-    function cpIdOfReport(r) {
-      const pl = BMS4.planById(r.deptPlanId || r.companyPlanId);
-      return r.companyPlanId || (pl && pl.companyPlanId) || "";
     }
 
     let html = "";
@@ -722,12 +716,16 @@
       const expanded = peopleExpanded.has(g.userId);
       const filled = g.items.filter((r) => (r.planText || "").trim() || (r.doneText || "").trim()).length;
       const attCnt = g.items.reduce((n, r) => n + ((r.attachments && r.attachments.length) || 0), 0);
+      const items = g.items.slice().sort((a, b) => {
+        const pa = BMS4.planById(a.deptPlanId || a.companyPlanId);
+        const pb = BMS4.planById(b.deptPlanId || b.companyPlanId);
+        return ((pa && pa.name) || "").localeCompare((pb && pb.name) || "", "zh");
+      });
       const caret = `<button type="button" class="caret-btn" data-toggle-person="${g.userId}" aria-label="${
         expanded ? "收起" : "展开"
       }"><i class="fa-solid fa-caret-${expanded ? "down" : "right"}"></i></button>`;
       html += `<tr class="person-row" data-person-row="${g.userId}">
         <td class="text-slate-500 whitespace-nowrap">${gi + 1}</td>
-        <td class="text-slate-400 text-xs">—</td>
         <td>
           <div class="flex items-center gap-2">
             ${caret}
@@ -736,58 +734,42 @@
                 <span class="text-slate-400 font-normal"> · ${escapeHtml(g.user ? g.user.dept : "—")}</span>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                <span class="chip">${g.items.length} 条一级部门计划</span>
-                <span class="chip">已填 ${filled}/${g.items.length}</span>
+                <span class="chip">${items.length} 条部门计划</span>
+                <span class="chip">已填 ${filled}/${items.length}</span>
                 ${attCnt ? `<span class="chip">附件 ${attCnt}</span>` : ""}
               </div>
             </div>
           </div>
         </td>
         <td colspan="3" class="text-slate-500 text-xs">
-          ${expanded ? "已展开明细，点击行或三角收起" : "点击展开查看各一级部门计划填写内容"}
+          ${expanded ? "已展开：人员 → 部门计划" : "点击展开查看部门计划填报"}
         </td>
         <td class="text-slate-500 text-xs whitespace-nowrap">${attCnt ? attCnt + " 个附件" : "—"}</td>
       </tr>`;
 
       if (!expanded) return;
-      const items = g.items
-        .filter((r) => !!cpIdOfReport(r) && companyPlanById(cpIdOfReport(r)))
-        .slice()
-        .sort((a, b) => {
-          const ca = cpIdOfReport(a);
-          const cb = cpIdOfReport(b);
-          const ia = cpOrder.has(ca) ? cpOrder.get(ca) : 999;
-          const ib = cpOrder.has(cb) ? cpOrder.get(cb) : 999;
-          if (ia !== ib) return ia - ib;
-          const pa = BMS4.planById(a.deptPlanId || a.companyPlanId);
-          const pb = BMS4.planById(b.deptPlanId || b.companyPlanId);
-          return ((pa && pa.name) || "").localeCompare((pb && pb.name) || "", "zh");
-        });
-      const cpRun = [];
-      items.forEach((r, i) => {
-        const cid = cpIdOfReport(r);
-        if (!i || cpRun[cpRun.length - 1].cid !== cid) cpRun.push({ cid, start: i, len: 1 });
-        else cpRun[cpRun.length - 1].len += 1;
-      });
-      const runAt = new Map(cpRun.map((x) => [x.start, x]));
 
       items.forEach((r, ri) => {
         const pl = BMS4.planById(r.deptPlanId || r.companyPlanId);
-        const prev = prevKey ? BMS4.getPeriodReport(r.userId, periodType, prevKey, r.deptPlanId || r.companyPlanId) : null;
+        const prev = prevKey
+          ? BMS4.getPeriodReport(r.userId, periodType, prevKey, r.deptPlanId || r.companyPlanId)
+          : null;
         const prevTxt = (prev && prev.planText) || "";
-        const run = runAt.get(ri);
-        const cpCell = run
-          ? `<td class="cp-merge" rowspan="${run.len}">${companyPlanCellHtml(companyPlanById(run.cid))}</td>`
-          : "";
+        const prio = (pl && pl.priority) || "P2";
+        const st = pl && BMS4.resolvePlanStatus ? BMS4.resolvePlanStatus(pl) : (pl && pl.status) || "—";
         html += `<tr class="child-row">
           <td class="text-slate-400 whitespace-nowrap">${gi + 1}.${ri + 1}</td>
-          ${cpCell}
           <td>
-            <div class="pl-6">
+            <div class="nest-l1">
               ${
                 pl
-                  ? `<div class="font-medium text-slate-800">${escapeHtml(pl.name)}</div>${pl.dept ? `<div class="text-[11px] text-slate-400">${escapeHtml(pl.dept)}</div>` : ""}`
-                  : '<span class="name-link">—</span>'
+                  ? `<div class="font-medium text-slate-800">${escapeHtml(pl.name)}</div>
+                     ${pl.dept ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(pl.dept)}</div>` : ""}
+                     <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                       ${statusTagHtml(st)}
+                       <span class="${prioCls(prio)}">${escapeHtml(prio)}</span>
+                     </div>`
+                  : '<span class="empty-hint">—</span>'
               }
             </div>
           </td>
